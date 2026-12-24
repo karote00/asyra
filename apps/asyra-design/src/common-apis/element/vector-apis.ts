@@ -1,3 +1,4 @@
+import type { VectorPreview } from './vector-preview'
 import { scaleElementAroundCenter } from './scale'
 import { mutationReceipt, type MutationReceipt } from '../mutation-receipt'
 import type {
@@ -32,7 +33,6 @@ import {
   measureBrowserDragPhase
 } from '@asyra/utils'
 import { isEqual } from 'lodash'
-import { PresetSystemPropertyKeys } from '@asyra/preset'
 import core from '../../contexts'
 import {
   DEFAULT_VECTOR_STROKE_COLOR,
@@ -165,7 +165,7 @@ type VectorTopologyOperation =
 
 export interface VectorOperationIntentOptions {
   structuralOperationIntent?: StructuralVectorOperationPatchIntent | null
-  transientPreview?: boolean
+  transientPreview?: boolean | VectorPreview
 }
 
 type VectorPointMutationOptions = EVENT_OPTIONS &
@@ -235,9 +235,6 @@ const toVectorEventOptions = (
 
   return eventOptions
 }
-
-const transientWorkspaceTopologyCache = new Map<string, VectorTopology>()
-const transientComputedSnapshotCache = new Map<string, VectorComputedData>()
 
 const getDistanceSquared = (a: PositionData, b: PositionData) => {
   const dx = a.x - b.x
@@ -576,45 +573,8 @@ const createRecordComputedPatch = <T extends Record<string, unknown>>(
   return recordPatch
 }
 
-const isTransientVectorPointDragUpdate = (options?: VectorOperationOptions) => {
-  if (options?.transientPreview !== true || options.undoable !== false) {
-    return false
-  }
-
-  const pathEditingMode =
-    core.getSystemProperty<boolean>(
-      PresetSystemPropertyKeys.PATH_EDITING_MODE
-    ) ?? false
-
-  if (!pathEditingMode) {
-    return false
-  }
-
-  const mouseDragging =
-    core.getSystemProperty<boolean>(PresetSystemPropertyKeys.MOUSE_DRAGGING) ??
-    false
-  const mouseDown =
-    core.getSystemProperty<boolean>(PresetSystemPropertyKeys.MOUSE_DOWN) ??
-    false
-
-  return mouseDragging || mouseDown
-}
-
-const canReadTransientWorkspaceTopologyCache = () => {
-  const pathEditingMode =
-    core.getSystemProperty<boolean>(
-      PresetSystemPropertyKeys.PATH_EDITING_MODE
-    ) ?? false
-
-  if (!pathEditingMode) {
-    return false
-  }
-
-  return (
-    core.getSystemProperty<boolean>(PresetSystemPropertyKeys.MOUSE_DRAGGING) ??
-    false
-  )
-}
+const isTransientVectorPointDragUpdate = (options?: VectorOperationOptions) =>
+  options?.undoable === false && Boolean(options.transientPreview)
 
 const getVectorOffset = (computed: { x?: number; y?: number }) => ({
   x: typeof computed.x === 'number' ? computed.x : 0,
@@ -633,67 +593,15 @@ const getVectorComputed = (elementId: string) => {
   return computedRaw
 }
 
-const getVectorComputedForPointMutation = (elementId: string) => {
-  if (canReadTransientWorkspaceTopologyCache()) {
-    const cached = transientComputedSnapshotCache.get(elementId)
-
-    if (cached) {
-      return cached
-    }
-  }
-
-  return getVectorComputed(elementId)
-}
-
-const clearTransientVectorCaches = (elementId: string) => {
-  transientWorkspaceTopologyCache.delete(elementId)
-  transientComputedSnapshotCache.delete(elementId)
-}
-
-const updateTransientComputedSnapshotFromPatch = (
+const applyVectorPreview = (
   elementId: string,
-  patch: ComputedDataPatch
+  patch: ComputedDataPatch,
+  preview: VectorOperationOptions['transientPreview']
 ) => {
-  const cached = transientComputedSnapshotCache.get(elementId)
-
-  if (!cached) {
-    return
+  core.patchLocalComputedData([{ elementId, patch }])
+  if (typeof preview === 'object') {
+    preview.include(patch)
   }
-
-  const nextSnapshot = {
-    ...cached,
-    ...(patch.values ?? {})
-  } as VectorComputedData
-
-  Object.entries(patch.records ?? {}).forEach(([key, recordPatch]) => {
-    const currentRecord = nextSnapshot[key as keyof VectorComputedData]
-    const nextRecord =
-      currentRecord &&
-      typeof currentRecord === 'object' &&
-      !Array.isArray(currentRecord)
-        ? {
-            ...(currentRecord as unknown as Record<
-              string,
-              DataTypes | undefined
-            >)
-          }
-        : {}
-
-    Object.entries(recordPatch.set ?? {}).forEach(([recordId, value]) => {
-      nextRecord[recordId] = value
-    })
-    const removeIds = new Set(recordPatch.remove ?? [])
-    const retainedRecord = Object.fromEntries(
-      Object.entries(nextRecord).filter(
-        ([recordId]) => !removeIds.has(recordId)
-      )
-    )
-
-    ;(nextSnapshot as unknown as Record<string, DataTypes>)[key] =
-      retainedRecord
-  })
-
-  transientComputedSnapshotCache.set(elementId, nextSnapshot)
 }
 
 const getVectorTopologyLocal = (elementId: string): VectorTopology => {
@@ -723,26 +631,10 @@ const getVectorTopologyLocal = (elementId: string): VectorTopology => {
 
 const getVectorTopologyStored = (elementId: string): VectorTopology => {
   return measureBrowserDragPhase('vector-api:topology-read', () => {
-    if (canReadTransientWorkspaceTopologyCache()) {
-      const cachedTopology = transientWorkspaceTopologyCache.get(elementId)
-
-      if (cachedTopology) {
-        emitDiagnosticCounter('vector-api-transient-topology-cache-hit')
-
-        return cachedTopology
-      }
-
-      emitDiagnosticCounter('vector-api-transient-topology-cache-miss')
-    }
-
     const computed = getVectorComputed(elementId)
 
     if (!computed) {
       return createEmptyVectorTopology()
-    }
-
-    if (canReadTransientWorkspaceTopologyCache()) {
-      transientComputedSnapshotCache.set(elementId, computed)
     }
 
     return {
@@ -1002,7 +894,7 @@ const createVectorPointMutationPatch = (
   closed?: boolean
 ): ComputedDataPatch => {
   const geometry = getVectorGeometryMutationValues(
-    getVectorComputedForPointMutation(elementId),
+    getVectorComputed(elementId),
     previousTopology,
     nextTopology
   )
@@ -1289,15 +1181,8 @@ const commitVectorTopologyOperation = (
       )
       if (!hasComputedDataPatchOperations(patch)) {
         emitDiagnosticCounter('vector-api-operation-empty-patch-count')
-        if (!transientVectorPointDrag) {
-          clearTransientVectorCaches(elementId)
-        }
 
         return false
-      }
-
-      if (!transientVectorPointDrag) {
-        clearTransientVectorCaches(elementId)
       }
 
       const validatedPatchRequest = getValidatedVectorComputedPatchRequest({
@@ -1316,12 +1201,7 @@ const commitVectorTopologyOperation = (
       let changed = true
 
       if (transientVectorPointDrag) {
-        core.patchLocalComputedData([
-          {
-            elementId,
-            patch: commitPatch
-          }
-        ])
+        applyVectorPreview(elementId, commitPatch, options?.transientPreview)
       } else {
         changed = runTransaction(() => {
           reconcileVectorSelectionAfterTopologyChange(
@@ -1336,11 +1216,6 @@ const commitVectorTopologyOperation = (
             eventOptions
           ).changed
         })
-      }
-
-      if (transientVectorPointDrag) {
-        transientWorkspaceTopologyCache.set(elementId, nextTopology)
-        updateTransientComputedSnapshotFromPatch(elementId, commitPatch)
       }
 
       return changed
@@ -1425,12 +1300,7 @@ const commitVectorPointMutation = (
     let changed = true
 
     if (transientVectorPointDrag) {
-      core.patchLocalComputedData([
-        {
-          elementId,
-          patch: commitPatch
-        }
-      ])
+      applyVectorPreview(elementId, commitPatch, options?.transientPreview)
     } else {
       changed = runTransaction(() => {
         return commitCanonicalVectorPropertyPatch(
@@ -1439,13 +1309,6 @@ const commitVectorPointMutation = (
           eventOptions
         ).changed
       })
-    }
-
-    if (transientVectorPointDrag) {
-      transientWorkspaceTopologyCache.set(elementId, nextTopology)
-      updateTransientComputedSnapshotFromPatch(elementId, commitPatch)
-    } else {
-      clearTransientVectorCaches(elementId)
     }
 
     return changed
@@ -1629,6 +1492,16 @@ export const prepareVectorElementData = (
 }
 
 export const vectorApis = {
+  commitVectorPreview(elementId: string, preview: VectorPreview) {
+    const patch = preview.finalPatch((keys) =>
+      core.getElementComputedData(elementId, keys)
+    )
+
+    if (patch) {
+      commitCanonicalVectorPropertyPatch(elementId, patch)
+    }
+  },
+
   discardTransientVectorPreviews: (elementIds: readonly string[]): void => {
     const seenElementIds = new Set<string>()
 
@@ -1651,7 +1524,6 @@ export const vectorApis = {
       }
     })
 
-    elementIds.forEach(clearTransientVectorCaches)
     core.projectLocalComputedDataForElements(elementIds)
   },
 
@@ -1980,10 +1852,17 @@ export const vectorApis = {
       }
     )
 
-    return mutationReceipt(
-      vectorApis.getVectorAnchorPointById(elementId, point.id),
-      { acceptedIds: [elementId], changed }
-    )
+    const anchors = vectorTopologyToAnchorPoints(nextTopology)
+    const index = anchors.findIndex((anchor) => anchor.id === point.id)
+    const added =
+      index < 0
+        ? null
+        : projectStoredVectorAnchorPointToWorkspace(elementId, anchors[index])
+
+    return mutationReceipt(added ? { point: added, index } : null, {
+      acceptedIds: [elementId],
+      changed
+    })
   },
 
   getVectorAnchorEndpoint: (

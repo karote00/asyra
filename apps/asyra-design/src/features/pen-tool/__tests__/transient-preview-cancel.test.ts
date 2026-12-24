@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 interface CapturedSessionDefinition {
   readonly session?: {
+    readonly onStart?: (snapshot: unknown) => unknown
     readonly onUpdate?: (
       snapshot: unknown,
       state: Record<string, unknown>
@@ -19,7 +20,9 @@ interface CapturedSessionDefinition {
 }
 
 const mocks = vi.hoisted(() => ({
+  hit: vi.fn(() => null),
   definitions: new Map<string, CapturedSessionDefinition>(),
+  commitVectorPreview: vi.fn(),
   discardTransientVectorPreviews: vi.fn(),
   getMousePosInWorkspace: vi.fn(
     (position: { x: number; y: number }) => position
@@ -105,6 +108,11 @@ vi.mock('../../../common-apis', () => ({
     resetCanvasCursor: mocks.resetCanvasCursor
   },
   elementApis: {
+    getElementType: () => 'vector',
+
+    getVectorEditablePointAtClientPos: mocks.hit,
+    getVectorSegmentAtClientPos: mocks.hit,
+    commitVectorPreview: mocks.commitVectorPreview,
     discardTransientVectorPreviews: mocks.discardTransientVectorPreviews,
     getMousePosInWorkspace: mocks.getMousePosInWorkspace,
     getVectorAnchorPoints: mocks.getVectorAnchorPoints,
@@ -117,10 +125,30 @@ vi.mock('../../../common-apis', () => ({
     updateVectorAnchorPointPosition: mocks.updateVectorAnchorPointPosition
   },
   selectionApis: {
+    getSelectedIds: () => ['vector-1'],
+
+    getVectorPointSelectionIds: () => [],
+
+    getVectorSegmentSelectionIds: () => [],
+
+    clearVectorPointSelection: vi.fn(),
+    clearVectorSegmentSelection: vi.fn(),
     selectVectorPoints: mocks.selectVectorPoints,
     selectVectorSegments: mocks.selectVectorSegments
   },
   systemContextApis: {
+    getPathEditingVectorId: () => 'vector-1',
+
+    getPathEditingStartNewSubpath: () => false,
+
+    getPathEditingContinuation: () => null,
+
+    getHoveredVectorPoint: () => null,
+
+    getHoveredVectorSegment: () => null,
+
+    getHoveredVectorSegmentInsertPoint: () => null,
+
     getSnapshot: mocks.getSnapshot,
     setPathEditingVectorId: mocks.setPathEditingVectorId,
     setPathEditingStartNewSubpath: mocks.setPathEditingStartNewSubpath,
@@ -236,7 +264,7 @@ describe('Pen Tool transient preview cancellation', () => {
     expect(mocks.discardTransientVectorPreviews).not.toHaveBeenCalled()
   })
 
-  it('publishes existing vector anchor drag frames immediately while replacing only local History', () => {
+  it('previews existing anchors locally', () => {
     const session = mocks.definitions.get(
       FeatureNames.SELECT_VECTOR_POINT
     )?.session
@@ -266,17 +294,14 @@ describe('Pen Tool transient preview cancellation', () => {
       'point-a',
       { x: 40, y: 50 },
       {
-        sharedDelivery: 'immediate',
-        skipResult: true,
-        history: {
-          mode: 'replace-latest',
-          key: 'select-vector-point:target-position'
-        }
+        undoable: false,
+        transientPreview: expect.any(Object),
+        skipResult: true
       }
     )
   })
 
-  it('uses the same canonical immediate History contract for vector handle drag frames', () => {
+  it('previews vector handles locally', () => {
     const session = mocks.definitions.get(
       FeatureNames.SELECT_VECTOR_POINT
     )?.session
@@ -309,17 +334,14 @@ describe('Pen Tool transient preview cancellation', () => {
       'outHandle',
       { x: 45, y: 55 },
       {
-        sharedDelivery: 'immediate',
-        skipResult: true,
-        history: {
-          mode: 'replace-latest',
-          key: 'select-vector-point:target-position'
-        }
+        undoable: false,
+        transientPreview: expect.any(Object),
+        skipResult: true
       }
     )
   })
 
-  it('creates Pen handles once before replacing later stable record frames in History', () => {
+  it('previews Pen handles and settles them once', () => {
     const session = mocks.definitions.get(FeatureNames.PEN)?.session
     const state = {
       elementId: 'pen-vector',
@@ -348,8 +370,8 @@ describe('Pen Tool transient preview cancellation', () => {
       'pen-vector',
       expect.any(Array),
       {
-        undoable: true,
-        sharedDelivery: 'immediate',
+        undoable: false,
+        transientPreview: expect.any(Object),
         skipResult: true
       }
     )
@@ -367,14 +389,25 @@ describe('Pen Tool transient preview cancellation', () => {
       'pen-vector',
       expect.any(Array),
       {
-        undoable: true,
-        sharedDelivery: 'immediate',
-        skipResult: true,
-        history: {
-          mode: 'replace-latest',
-          key: 'pen-tool:create-point-handles'
-        }
+        undoable: false,
+        transientPreview: expect.any(Object),
+        skipResult: true
       }
     )
+    expect(mocks.commitVectorPreview).not.toHaveBeenCalled()
+    session?.onEnd?.({ detail: { cancelled: true } }, state)
+    expect(mocks.commitVectorPreview).toHaveBeenCalledExactlyOnceWith(
+      'pen-vector',
+      expect.any(Object)
+    )
   })
+})
+
+it('uses a known empty vector hover without repeating any point or segment pick on press', () => {
+  const session = mocks.definitions.get(
+    FeatureNames.SELECT_VECTOR_POINT
+  )?.session
+
+  expect(session?.onStart?.({ mousePosition: { x: 3, y: 8 } })).toBeNull()
+  expect(mocks.hit).not.toHaveBeenCalled()
 })
