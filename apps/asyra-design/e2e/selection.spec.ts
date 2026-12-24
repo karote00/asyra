@@ -1,9 +1,12 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import {
   createTestDocumentURL,
   waitForAppReady,
   resetCanvas,
   createRectangle,
+  getTransactionSnapshot,
+  undo,
+  redo,
   hasSelectedElement,
   clickCanvas,
   getContentsPanel,
@@ -87,9 +90,10 @@ test.describe('Element Selection', () => {
     expect(isSelected).toBe(false)
   })
 
-  test('projects area-selection preview before pointer release', async ({
-    page
-  }) => {
+  const checkAreaPreview = async (
+    page: Page,
+    finish: 'release' | 'wheel interruption'
+  ) => {
     await createRectangle(page, 0.5, 0.5)
     const rectangle = await getSelectedElementRect(page)
 
@@ -127,6 +131,7 @@ test.describe('Element Selection', () => {
       }
     }, rectangle)
 
+    const before = await getTransactionSnapshot(page)
     await page.mouse.move(drag.start.x, drag.start.y)
     await page.mouse.down()
     await page.mouse.move(drag.end.x, drag.end.y, { steps: 12 })
@@ -138,17 +143,42 @@ test.describe('Element Selection', () => {
       return readTestCapture('selection-preview-deliveries')
     })
 
-    expect(previewDeliveries).toContainEqual(
-      expect.objectContaining({
-        options: expect.objectContaining({ sharedDelivery: 'immediate' })
-      })
-    )
+    expect(previewDeliveries).toEqual([])
+    const settled = { undoCount: before.undoCount + 1, isIdle: true }
+    if (finish === 'wheel interruption') {
+      await page.mouse.wheel(0, 30)
+      await expect.poll(() => getTransactionSnapshot(page)).toEqual(settled)
+    }
     await page.mouse.up()
+    await expect.poll(() => getTransactionSnapshot(page)).toEqual(settled)
+    const committed = await page.evaluate(async () => {
+      const { readTestCapture } = await import('../src/testing/runtime-access')
+      return readTestCapture('selection-preview-deliveries')
+    })
+    expect(committed).toHaveLength(1)
     await page.evaluate(async () => {
       const { stopTestCapture } = await import('../src/testing/runtime-access')
 
       stopTestCapture('selection-preview-deliveries')
     })
+    await undo(page)
+    await expect.poll(() => hasSelectedElement(page)).toBe(false)
+    await redo(page)
+    await expect
+      .poll(async () => (await getSelectedElementRect(page))?.id)
+      .toBe(rectangle.id)
+  }
+
+  test('projects area-selection preview before pointer release', async ({
+    page
+  }) => {
+    await checkAreaPreview(page, 'release')
+  })
+
+  test('commits the current area-selection preview once on wheel interruption', async ({
+    page
+  }) => {
+    await checkAreaPreview(page, 'wheel interruption')
   })
 
   test('should drag selected element to a new position', async ({ page }) => {

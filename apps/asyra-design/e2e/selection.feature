@@ -23,6 +23,20 @@ Feature: Element Selection
     When I drag an empty canvas area covering the elements
     Then the elements inside the dragged area should be selected
 
+  # Test: playwright apps/asyra-design/e2e/selection.spec.ts :: Element Selection > projects area-selection preview before pointer release
+  Scenario: Preview area membership locally
+    Given I start an area selection on empty canvas
+    When the rectangle includes an element
+    Then I see the selection before any shared selection delivery
+    And release creates one reversible selection change
+
+  # Test: playwright apps/asyra-design/e2e/selection.spec.ts :: Element Selection > commits the current area-selection preview once on wheel interruption
+  Scenario: Interrupt a live area selection with the wheel
+    Given I have a new area selection while the pointer is down
+    When the wheel interrupts the gesture before release
+    Then the last selection is committed once and the later release has no effect
+    And Undo and Redo restore the previous and final memberships
+
   # Test: playwright apps/asyra-design/e2e/selection.spec.ts :: Element Selection > should drag selected element to a new position
   Scenario: Drag selected element to move
     Given an element is selected on canvas

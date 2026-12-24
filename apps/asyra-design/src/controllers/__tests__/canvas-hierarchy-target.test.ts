@@ -5,6 +5,7 @@ import { elementApis, hierarchyApis, selectionApis } from '../../common-apis'
 import * as selectionModule from '../element-selection'
 import core from '../../contexts'
 import {
+  captureCanvasSelectionScope,
   resolveCreateElementParent,
   resolveContainerChildTarget,
   resolveContainerChildAtClientPos,
@@ -140,11 +141,12 @@ describe('hierarchy admission work and invalidation', () => {
     )
     const admittedReads = input.reads()
 
-    expect(admittedReads).toBeGreaterThanOrEqual(input.ids.length)
+    expect(admittedReads).toBe(input.ids.length + 1)
     expect(resolveCurrentCanvasHierarchyTarget('rect-1', snapshot)).toBe(
       'rect-1'
     )
     expect(resolveCreateElementParentAtClientPos(snapshot)).toBe('workspace')
+    expect(elementApis.getRenderElementIdAtClientPos).not.toHaveBeenCalled()
     expect(input.reads() - admittedReads).toBeLessThan(10)
     const registration = cleanup.mock.calls.find(
       ([key]) => key === 'canvas-hierarchy-target'
@@ -187,6 +189,8 @@ describe('hierarchy admission work and invalidation', () => {
     )
     const first = input.reads()
 
+    expect(captureCanvasSelectionScope()).toEqual(new Set(['workspace']))
+    expect(input.reads()).toBe(first)
     expect(resolveCurrentCanvasHierarchyTarget('rect-1', snapshot)).toBe(
       'rect-1'
     )
@@ -488,6 +492,16 @@ describe('container double-click hierarchy target', () => {
     )
     vi.spyOn(hierarchyApis, 'getElementDataMap').mockReturnValue(elementDataMap)
     vi.spyOn(selectionApis, 'getSelectedIds')
+    vi.spyOn(selectionModule, 'selectedElements').mockReturnValue(
+      new Set<string>()
+    )
+    resolveCanvasHierarchyTargetAtClientPos({
+      mousePosition: { x: 10, y: 20 },
+      keyCtrl: false,
+      keyMeta: false
+    })
+    vi.mocked(hierarchyApis.getElementDataMap).mockClear()
+    vi.mocked(hierarchyApis.getFlattenedElementIds).mockClear()
     expect(resolveContainerChildAtClientPos('group-1', { x: 10, y: 20 })).toBe(
       'group-2'
     )

@@ -8,6 +8,7 @@ import { elementApis } from '../../common-apis/element'
 import { historyApis } from '../../common-apis/history'
 import {
   resolveCurrentCanvasHierarchyTarget,
+  resolveCanvasHierarchyTargetAtClientPos,
   resolveContainerChildAtClientPos,
   type CanvasHierarchyElementDataMap
 } from '../canvas-hierarchy-target'
@@ -96,6 +97,8 @@ it('reuses the real Preset projection and invalidates after reparent, history an
   const firstMap = original()
 
   expect(query()).toBe('group')
+  // Admission reads each published row once. Targeting reads only its two ancestors (including self).
+  expect(reads).toBeLessThanOrEqual(Object.keys(firstMap).length + 2)
   reads = 0
   expect(query()).toBe('group')
   expect(reads).toBe(2)
@@ -118,6 +121,11 @@ it('reuses the real Preset projection and invalidates after reparent, history an
   expect(query()).toBe('group')
   expect(reads).toBe(2)
   vi.spyOn(elementApis, 'getRenderElementIdAtClientPos').mockReturnValue('leaf')
+  resolveCanvasHierarchyTargetAtClientPos({
+    mousePosition: { x: 5, y: 5 },
+    keyMeta: false,
+    keyCtrl: false
+  })
   expect(resolveContainerChildAtClientPos('group', { x: 5, y: 5 })).toBe('leaf')
   elementApis.setElementLock('group', true)
   expect(resolveContainerChildAtClientPos('group', { x: 5, y: 5 })).toBeNull()

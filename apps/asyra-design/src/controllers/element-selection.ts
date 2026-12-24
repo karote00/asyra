@@ -1,5 +1,5 @@
 import { getFeatureRegistry } from '@asyra/core'
-import type { EVENT_OPTIONS } from '@asyra/utils'
+import type { EVENT_OPTIONS, Rect } from '@asyra/utils'
 import { SelectionChannels } from '@asyra/preset'
 import core from '../contexts'
 import { FeatureNames } from '../constants'
@@ -29,6 +29,12 @@ export function selectElements(
 
   select?.(elementIds, options)
 }
+
+export const selectArea = (
+  bounds: Rect,
+  initialIds: readonly string[],
+  options?: EVENT_OPTIONS
+) => selectionCommands().selectArea?.(bounds, initialIds, options)
 
 export const toggleElementSelection = (id: string) =>
   selectionCommands().toggleSelection?.(id)
