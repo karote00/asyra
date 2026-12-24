@@ -173,8 +173,10 @@ async function checkPages(origin, request, routes, expectedUrls) {
     const routeResponse = await request(new URL(route, origin))
 
     assert.equal(routeResponse.status, 200, route)
+    // Match ASCII script delimiters without Unicode backtracking over the
+    // multi-megabyte playground bundle, which exhausts V8's regexp stack.
     const html = (await routeResponse.text()).replace(
-      /<script\b[^>]*>[\s\S]*?<\/script>/giu,
+      /<script\b[^>]*>[\s\S]*?<\/script>/gi,
       ''
     )
 

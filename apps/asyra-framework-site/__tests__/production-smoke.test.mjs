@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { URL } from 'node:url'
 import { loadVerifiedPublicContent } from '../lib/content.mjs'
@@ -82,6 +83,24 @@ async function exercise(mutate, deployment, intercept) {
 
 test('production smoke follows the current content inventory instead of a frozen page count', async () => {
   assert.match(await exercise(), /Production smoke passed: \d+ public pages/u)
+})
+
+test('production smoke verifies the complete first article with its embedded playground', async () => {
+  const article = readFileSync(
+    new URL('../public/blog/How-Much-Asyra.html', import.meta.url),
+    'utf8'
+  )
+
+  await exercise(({ routes }) => routes.set('/blog/How-Much-Asyra', article))
+  await assert.rejects(
+    exercise(({ routes }) =>
+      routes.set(
+        '/blog/How-Much-Asyra',
+        '<SCRIPT type="module">\nconst title = "How much Asyra do you need?"\n</SCRIPT>'
+      )
+    ),
+    /\/blog\/How-Much-Asyra/
+  )
 })
 
 const sourceSha = 'a'.repeat(40)
