@@ -90,14 +90,13 @@ shape admission contract; position and material are not shape dependencies.
 
 Use InputSystem for supported interactions, including canvas drag, hover, wheel
 actions and shortcuts. Native transport is allowed only where the current public
-contract lacks the operation. Current canvas exceptions are pointer capture and
-capture-loss/cancellation, native subpixel
-pointer coordinates, and wheel `deltaMode` metadata. Compatibility MouseEvent
+contract lacks the operation. Current canvas exceptions are pointer capture,
+capture loss, cancellation and native subpixel pointer coordinates. Compatibility MouseEvent
 coordinates lose fractional values; consume the matching PointerEvent metadata
 without changing input ordering or introducing a gesture controller.
 These adapters provide input to the same Framework session
 or registered callback; they do not own document state, history or rendering.
-The wheel metadata adapter performs no zoom. Input System routes all three
+Input System routes all three
 buttons through the same drag session with a four CSS pixel threshold.
 Pan, orbit, create, move and marquee are separate exclusive Features in that
 priority order. Session Manager picks the first accepting Feature once.
@@ -454,6 +453,16 @@ replace-latest history; Escape/outside close and selection/disposal retire the
 interaction. Popup focus protects scene shortcuts. Appearance edits skip the
 unchanged aggregate geometry budget; changed geometry retains full admission.
 
+One `INPUT_WHEEL_SCROLL` binding supplies each event's position, deltas and
+modifiers to the wheel Features. BIM converts `raw.pointer.deltaMode` to CSS
+pixels using 16 pixels per line or the canvas width and height per page.
+Scrolling pans both axes. Ctrl or Meta selects cursor-anchored zoom, including
+trackpad pinch delivered as Ctrl+wheel. For pixel-mode Ctrl+wheel, camera
+distance scales by `exp(deltaY / 100)` to follow the encoded pinch scale.
+Other zoom inputs use `exp(deltaY / 500)` after unit conversion. Both limit
+each sample to ±100 pixels. Alt and captured drags suppress wheel
+navigation. Camera movement leaves the model, history and selection unchanged.
+
 Viewport navigation follows Blender's middle-drag orbit and Shift-middle-drag
 pan bindings, independently of the active tool. Touchpad users can use
 Option/Alt-left drag to orbit and Option/Alt-Shift-left drag to pan. These
@@ -596,13 +605,15 @@ Group hover publishes the canonical organizational group identity. Feedback deri
 
 ## Direct manipulation and exposed surfaces
 
-In Select, a primary drag beginning on a member moves the selected members, or
-selects and moves that member when it was not selected. A blank-space drag boxes
-members; Shift/Mod drag remains additive box selection. Movement retains initial
-positions only for the active gesture, previews computed pose changes through
-Core, reuses prepared geometry, and commits one net change on release. Escape, blur, pointer
-cancellation and tool replacement commit the current valid operation. Render and
-feedback observe the resulting state, never a second gesture render loop.
+In Select, a primary drag moves the current selection when the forward pointer
+ray intersects its aggregate 3D world bounds, even if another member is closer.
+When the ray misses, dragging a member selects and moves it. Dragging empty
+space starts a marquee. Shift/Mod drag remains additive box selection. Movement
+retains initial positions only for the active gesture, previews computed pose
+changes through Core, reuses prepared geometry, and commits one net change on
+release. Escape, blur, pointer cancellation and tool replacement commit the
+current valid operation. Render and feedback observe the resulting state, never
+a second gesture render loop.
 
 Hover plus Tab cycles unique element identities in the public raycast's depth
 order; click selects the highlighted identity. Pointer movement restarts normal
@@ -702,8 +713,8 @@ no applied reorder. The Input System routes Escape to the active tree gesture
 first. A subsequent Escape clears selection.
 
 The registered modeling Feature finalizes the last pointer sample before commit.
-Selection-bound gaps may initiate movement on a view-parallel plane through the
-aggregate center; a real selected surface hit keeps its exact grabbed depth.
+A hit on a selected surface keeps its exact grabbed depth. Other hits on the
+selection box use a view-parallel plane through the aggregate center.
 Undo/Redo, load, tool replacement, modal entry, Escape, blur and capture loss settle
 incomplete edits before another action can write. Creation interruptions commit
 the current size. A click without movement uses defaults only on normal release.

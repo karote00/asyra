@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import type { Core } from '@asyra/core'
+import { createMemberPicking } from '../../common-apis/selection.js'
 import {
   MemberGeometry,
   groupCenter
@@ -21,6 +22,57 @@ it('draws exactly the twelve distinct edges of the world bounds', () => {
     expect(
       points[a].filter((value, axis) => value !== points[b][axis])
     ).toHaveLength(1)
+  }
+})
+
+it('gives the selection drag priority only where the pointer ray meets its world box', () => {
+  // With this oblique projection the enclosing rectangle spans [-2, 2] on
+  // both axes, but every point in the box satisfies |screenX - screenY| <= 2.
+  const projectSpatialPoint = vi.fn(([x, y, z]: number[]) => ({
+    point: { x: x + z, y: y + z },
+    depth: 0
+  }))
+  const getSpatialRayAtClientPoint = vi.fn(({ x, y }) => ({
+    origin: [x + 5, y + 5, -5],
+    direction: [-1, -1, 1]
+  }))
+  const core = {
+    projectSpatialPoint,
+    getSpatialRayAtClientPoint,
+    pickSpatialAtClientPoint: vi.fn(({ x, y }) => ({
+      kind: 'spatial',
+      hit: { elementId: 'cylinder', point: [x + 3, y + 3, -3] }
+    })),
+    unregisterRenderLayer: vi.fn()
+  } as unknown as Core
+  const readBounds = vi.fn(() => ({ min: [-1, -1, -1], max: [1, 1, 1] }))
+  const ids = new Set(['box'])
+  const feedback = createSelectionFeedback(
+    core,
+    { readBounds } as unknown as MemberGeometry,
+    () => ({ ids, hover: null })
+  )
+  const picking = createMemberPicking(
+    core,
+    () => [...ids],
+    feedback.moveAnchor,
+    () => true
+  )
+
+  try {
+    expect(picking.moveTarget({ x: 1.5, y: -1.5 }, null)).toEqual({
+      id: 'cylinder',
+      plane: [4.5, 1.5, -3]
+    })
+    expect(picking.moveTarget({ x: 1.5, y: 1.5 }, null)).toEqual({
+      id: 'box',
+      plane: [0, 0, 0]
+    })
+    expect(readBounds).toHaveBeenCalledOnce()
+    expect(getSpatialRayAtClientPoint).toHaveBeenCalledTimes(2)
+    expect(projectSpatialPoint).not.toHaveBeenCalled()
+  } finally {
+    feedback.dispose()
   }
 })
 

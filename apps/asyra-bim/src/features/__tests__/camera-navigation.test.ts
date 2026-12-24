@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Core } from '@asyra/core'
 import { readSpatialCamera, spatialCameraDistance } from '@asyra/preset/spatial'
 import { cameraNavigation } from '../../common-apis/camera-navigation.js'
+import { MemberKeys } from '../../domain/member.js'
+import { wheelNavigation } from '../wheel-navigation.js'
 
 describe('camera navigation reference ownership', () => {
   const fixture = () => {
@@ -71,6 +73,39 @@ describe('camera navigation reference ownership', () => {
     expect(read().position).toEqual([0, 0, 2.5])
     expect(read().target).toEqual([0, 0, 0])
     expect(raycast.mock.calls).toHaveLength(2)
+  })
+
+  it('applies the same pinch scale over many small samples and keeps wheel zoom separate', () => {
+    const { navigation, raycast, read } = fixture()
+    const defineFeature = vi.fn()
+
+    wheelNavigation({ defineFeature }, navigation)
+    const zoom = defineFeature.mock.calls.find(
+      ([name]) => name === MemberKeys.wheelZoom
+    )?.[2].execution
+
+    const send = (y: number, deltaMode: number, ctrl: boolean) =>
+      zoom({
+        detail: {
+          wheel: {
+            point: { x: 400, y: 300 },
+            delta: { x: 0, y },
+            deltaMode,
+            modifiers: { ctrl, meta: !ctrl }
+          }
+        }
+      })
+
+    for (let i = 0; i < 20; i++) {
+      send((-100 * Math.log(2)) / 20, 0, true)
+    }
+
+    expect(read().position[2]).toBeCloseTo(5, 8)
+    expect(raycast).toHaveBeenCalledTimes(20)
+    send(80, 1, true)
+    expect(read().position[2]).toBeCloseTo(5 * Math.exp(0.16), 8)
+    send(-80, 0, false)
+    expect(read().position[2]).toBeCloseTo(5, 8)
   })
 
   it('empty space preserves the current target plane and rejects invalid zoom factors', () => {

@@ -11062,6 +11062,7 @@
             "defineRelation",
             "delete",
             "delta",
+            "deltaMode",
             "deltaX",
             "deltaY",
             "deltaZ",

@@ -36,6 +36,7 @@ export interface MouseEventData {
 }
 
 export interface WheelEventData {
+  deltaMode: number
   deltaX: number
   deltaY: number
   deltaZ: number
@@ -46,6 +47,8 @@ export interface WheelEventData {
 export interface PointerEventData {
   /** Native mouse click count for semantic click-sequence admission. */
   clickCount?: number
+  /** Native delta unit on wheel input only (0 pixels, 1 lines, 2 pages). */
+  deltaMode?: number
   clientX: number
   clientY: number
   deltaX: number

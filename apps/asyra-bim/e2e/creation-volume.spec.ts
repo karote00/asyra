@@ -92,11 +92,13 @@ for (const tool of ['box', 'cylinder']) {
     await page.mouse.up()
     await page.click('#focus')
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.keyboard.down('Control')
     for (let step = 0; step < 7; step++) {
       await page.mouse.wheel(0, 200)
       await page.waitForTimeout(50)
     }
 
+    await page.keyboard.up('Control')
     await page.waitForTimeout(150)
     await page.screenshot({ path: info.outputPath('solid-perspective.png') })
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)

@@ -15,9 +15,9 @@ it('delivers trackpad zoom and pan through wheel bindings without latching modif
   input.attachBrowserHost(window, surface)
   try {
     for (const data of [
-      { ctrlKey: true, deltaY: -10 },
-      { shiftKey: true, deltaX: 7, deltaY: 12 },
-      { ctrlKey: true, deltaY: 10 }
+      { ctrlKey: true, deltaMode: 1, deltaY: -10 },
+      { shiftKey: true, deltaMode: 2, deltaX: 7, deltaY: 0.25, deltaZ: -1 },
+      { ctrlKey: true, deltaMode: 0, deltaY: 10 }
     ]) {
       const event = new WheelEvent('wheel', { cancelable: true, ...data })
 
@@ -28,11 +28,12 @@ it('delivers trackpad zoom and pan through wheel bindings without latching modif
     expect(samples).toHaveBeenCalledTimes(3)
     expect(samples.mock.calls[1][0]).toMatchObject({
       keys: [PointerKey.WHEEL],
-      pointer: { deltaX: 7, deltaY: 12 },
+      pointer: { deltaMode: 2, deltaX: 7, deltaY: 0.25, deltaZ: -1 },
       modifiers: { ctrl: false, shift: true, meta: false, alt: false }
     })
-    expect(zoom.mock.calls.map(([raw]) => raw.pointer.deltaY)).toEqual([
-      -10, 10
+    expect(zoom.mock.calls.map(([raw]) => raw.pointer)).toMatchObject([
+      { deltaMode: 1, deltaY: -10 },
+      { deltaMode: 0, deltaY: 10 }
     ])
 
     input.registry.unregister('navigate')

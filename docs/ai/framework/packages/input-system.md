@@ -39,6 +39,9 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
   eligible until release, lost capture, pointer cancellation or detach. Measure
   from the press in client space independently of zoom. Hover stays independent.
   Route supported phases through Input System before considering native glue.
+- Wheel input delivers the native `deltaX`, `deltaY`, `deltaZ` and `deltaMode`
+  together on `raw.pointer`. Units are pixels (0), lines (1) or pages (2).
+  The App owns unit conversion. Other pointer events omit `deltaMode`.
 - Wheel events use their own current modifier flags, without stale key state, for that
   event's matching and normalized payload. Trackpad pinch can supply `ctrlKey`
   without a keyboard event. These flags never mutate held-key state or survive

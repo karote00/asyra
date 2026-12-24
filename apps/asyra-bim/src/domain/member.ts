@@ -27,6 +27,8 @@ export const MemberKeys = Object.freeze({
   areaGesture: 'model-area-select',
   panGesture: 'model-view-pan',
   orbitGesture: 'model-view-orbit',
+  wheelPan: 'model-view-wheel-pan',
+  wheelZoom: 'model-view-wheel-zoom',
   version: '8.0.0',
   storage: 'building-model.document.v1'
 })

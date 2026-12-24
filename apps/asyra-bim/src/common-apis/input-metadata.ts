@@ -1,26 +1,22 @@
 import type { RawInputEvent } from '@asyra/utils'
 
-/** Supplement metadata absent from the current public mouse input transport. */
+export interface WheelInput {
+  point: { x: number; y: number }
+  delta: { x: number; y: number }
+  deltaMode: number | undefined
+  modifiers: RawInputEvent['modifiers']
+}
+
+/** Retain subpixel pointer coordinates and interpret wheel units for BIM. */
 export function bindInputMetadata(canvas: HTMLCanvasElement) {
   let pointer: PointerEvent | undefined
-  let wheelUnit = 1
   const pointerEvents = ['pointerdown', 'pointermove', 'pointerup'] as const
 
   const retain = (event: Event) => {
     pointer = event as PointerEvent
   }
 
-  const wheel = (event: WheelEvent) => {
-    wheelUnit = 1
-    if (event.deltaMode === 1) {
-      wheelUnit = 16
-    } else if (event.deltaMode === 2) {
-      wheelUnit = canvas.clientHeight
-    }
-  }
-
   pointerEvents.forEach((name) => canvas.addEventListener(name, retain, true))
-  canvas.addEventListener('wheel', wheel, { capture: true, passive: true })
 
   return {
     point(raw: RawInputEvent) {
@@ -40,13 +36,25 @@ export function bindInputMetadata(canvas: HTMLCanvasElement) {
       return { x: raw.pointer.clientX, y: raw.pointer.clientY }
     },
 
-    wheelDelta: (raw: RawInputEvent) => raw.pointer.deltaY * wheelUnit,
+    wheel(raw: RawInputEvent): WheelInput {
+      const { clientX, clientY, deltaMode, deltaX, deltaY } = raw.pointer
+      const unit = deltaMode === 1 ? 16 : 1
+
+      return {
+        point: { x: clientX, y: clientY },
+        deltaMode,
+        delta: {
+          x: deltaX * (deltaMode === 2 && deltaX ? canvas.clientWidth : unit),
+          y: deltaY * (deltaMode === 2 && deltaY ? canvas.clientHeight : unit)
+        },
+        modifiers: raw.modifiers
+      }
+    },
 
     dispose() {
       pointerEvents.forEach((name) =>
         canvas.removeEventListener(name, retain, true)
       )
-      canvas.removeEventListener('wheel', wheel, true)
       pointer = undefined
     }
   }

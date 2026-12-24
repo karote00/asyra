@@ -41,8 +41,10 @@ unobstructed panel; the desktop layout shows all three. There is no bottom statu
 bar. Errors remain visible; ordinary command feedback disappears automatically.
 
 Option/Alt-left drag orbits and Option/Alt-Shift-left drag pans on a touchpad.
-Middle drag and Shift-middle drag provide the same mouse gestures; scrolling zooms. The default
-Select tool uses left drag for box selection; Shift/Mod adds to selection.
+Middle drag and Shift-middle drag provide the same mouse gestures. Scroll to
+pan horizontally or vertically. To zoom at the cursor, hold Ctrl or Command
+while scrolling, or pinch on a trackpad that sends Ctrl + wheel.
+The default Select tool uses left drag for box selection. Shift/Mod adds to selection.
 Space-left drag temporarily pans. V/H/O select the pointer/pan/orbit tool. F frames selection;
 Home or Mod+1 frames the model. 1/3/7/0 select front/right/top/perspective camera
 directions, all still perspective projection. Mod+Z/Mod+Shift+Z and Ctrl+Y replay

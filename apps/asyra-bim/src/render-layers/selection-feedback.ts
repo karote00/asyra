@@ -1,3 +1,4 @@
+import { rayIntersectsBounds } from '../domain/drag.js'
 import {
   coordinateKeys,
   type CoordinateKey
@@ -349,34 +350,25 @@ export function createSelectionFeedback(
 
     snapshot: () => ({ ...snapshot }),
 
-    moveAnchor(point: Point): [number, number, number] | null {
+    moveAnchor(clientPoint: Point): [number, number, number] | null {
       resolveSelectedBounds(read())
-      if (!selectedBounds) {
-        return null
-      }
-
-      const projected = project(selectedBounds).flatMap((value) =>
-        value.point &&
-        value.depth !== null &&
-        value.depth >= -1 &&
-        value.depth <= 1
-          ? [value.point]
-          : []
-      )
+      const bounds = selectedBounds
 
       if (
-        !projected.length ||
-        point.x < Math.min(...projected.map((p) => p.x)) ||
-        point.x > Math.max(...projected.map((p) => p.x)) ||
-        point.y < Math.min(...projected.map((p) => p.y)) ||
-        point.y > Math.max(...projected.map((p) => p.y))
+        !bounds ||
+        !rayIntersectsBounds(
+          core.getSpatialRayAtClientPoint(clientPoint),
+          bounds
+        )
       ) {
         return null
       }
 
-      return selectedBounds.min.map(
-        (v, i) => (v + (selectedBounds?.max[i] ?? v)) / 2
-      ) as [number, number, number]
+      return [
+        (bounds.min[0] + bounds.max[0]) / 2,
+        (bounds.min[1] + bounds.max[1]) / 2,
+        (bounds.min[2] + bounds.max[2]) / 2
+      ]
     },
 
     marquee(value: Marquee | null) {

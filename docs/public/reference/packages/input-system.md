@@ -45,6 +45,14 @@ listeners and clears transient state, timers and input mappings. Every listener
 removal is attempted before cleanup failure is reported. Core uses this explicit
 boundary for complete runtime replacement; ordinary reset/dispose are unchanged.
 
+## Wheel input
+
+Bind `InputType.WHEEL` with `keys: [PointerKey.WHEEL]`. Read
+`raw.pointer.deltaMode` alongside `deltaX`, `deltaY` and `deltaZ` on every
+event. The deltas keep their native units of pixels (0), lines (1) or pages
+(2). Your App decides how to convert them. The binding receives
+`raw.modifiers` even when it has no modifier requirement.
+
 ## Continuous keyboard controls
 
 Use Core's `registerInputKeyCombinations` and retain its unregister callback for
