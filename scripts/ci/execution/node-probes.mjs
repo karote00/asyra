@@ -233,16 +233,16 @@ const history = new Map([
   [
     'scripts/__tests__/release-guidance.test.mjs',
     {
-      init: 23,
-      config: 46,
-      add: 66,
-      commit: 67,
-      'rev-parse': 292,
-      diff: 142,
-      'ls-files': 72,
-      'ls-tree': 142,
-      show: 320,
-      'merge-base': 69,
+      init: 24,
+      config: 48,
+      add: 70,
+      commit: 71,
+      'rev-parse': 318,
+      diff: 156,
+      'ls-files': 79,
+      'ls-tree': 156,
+      show: 360,
+      'merge-base': 76,
       revert: 1
     }
   ],
