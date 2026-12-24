@@ -182,6 +182,64 @@ export function curves() {
   )
 }
 
+export async function vectorPreviewCommit() {
+  const {
+    editor,
+    api: { element, viewport },
+    equal,
+    tx
+  } = globalThis.parity
+  const start = { x: 20, y: 30 }
+  const id = editor.createPath([start, { x: 100, y: 30 }, { x: 100, y: 100 }])
+  const [a, b] = element.getVectorAnchorPoints(id)
+  const hit = element.sampleVectorEditingHit(
+    id,
+    viewport.getCanvasPositionFromWorkspace(start),
+    { anchorsOnly: true, segments: false }
+  )
+
+  equal(hit.point.point.id, a.id)
+  // One sample supplies the complete edit for this gesture.
+  let change
+  const preview = {
+    include(patch) {
+      change = patch
+    },
+
+    finalPatch() {
+      return change
+    }
+  }
+
+  async function verifyPosition(expected) {
+    const data = editor.getElementProperties(id, ['points', 'width'])
+
+    equal(data.points[b.id].x, expected)
+    equal(data.width, expected - start.x)
+    // Workspace coordinates depend on the rendered element's current transform.
+    await new Promise((resolve) => globalThis.requestAnimationFrame(resolve))
+    equal(element.getVectorAnchorPointById(id, b.id).point.x, expected)
+  }
+
+  element.updateVectorAnchorPointPosition(
+    id,
+    b.id,
+    { x: 105, y: 32 },
+    {
+      skipResult: true,
+      transientPreview: preview,
+      undoable: false
+    }
+  )
+  await verifyPosition(105)
+  tx(() => element.commitVectorPreview(id, preview))
+  await verifyPosition(105)
+  await editor.undo()
+  await verifyPosition(100)
+  await editor.redo()
+  await verifyPosition(105)
+}
+
 export function vectorEditing() {
   const {
     editor: e,

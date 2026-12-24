@@ -165,7 +165,7 @@ type VectorTopologyOperation =
 
 export interface VectorOperationIntentOptions {
   structuralOperationIntent?: StructuralVectorOperationPatchIntent | null
-  transientPreview?: boolean | VectorPreview
+  transientPreview?: boolean | Pick<VectorPreview, 'include'>
 }
 
 type VectorPointMutationOptions = EVENT_OPTIONS &
@@ -1605,7 +1605,10 @@ export function sampleVectorEditingHit(
 }
 
 export const vectorApis = {
-  commitVectorPreview(elementId: string, preview: VectorPreview) {
+  commitVectorPreview(
+    elementId: string,
+    preview: Pick<VectorPreview, 'finalPatch'>
+  ) {
     const patch = preview.finalPatch((keys) =>
       core.getElementComputedData(elementId, keys)
     )

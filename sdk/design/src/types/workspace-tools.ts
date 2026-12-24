@@ -114,6 +114,12 @@ export interface WorkspaceObservations<
     import('../common.js').PathEditingContinuationState | null
   disabledFeatures: readonly Feature[]
   elementSelection: ReadonlySet<string>
+  selectionInspector: {
+    title: string
+    dimensionsUnavailable: boolean
+    ownerId: string | null
+    singleType?: string
+  } | null
   elementDataMap: Readonly<Record<string, Layer<Catalog>>>
   flattenedElementIds: readonly string[]
   hoveredElementId: string | null

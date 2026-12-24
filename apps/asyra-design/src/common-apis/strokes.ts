@@ -1,4 +1,4 @@
-import { previewPaint, discardPaintPreview } from './paint-preview'
+import { previewStroke, discardPaintPreview } from './paint-preview'
 import { CommonApiInputError } from './common-api-input-error'
 import {
   PropertyTypes,
@@ -71,9 +71,7 @@ const getPrimaryStroke = (elementId: string): StrokeAttrs | null => {
 export const strokeApis = {
   discardPaintPreview,
 
-  previewStroke(elementId: string, id: string, patch: StrokePatch) {
-    previewPaint('strokes', [{ elementId, id, patch }])
-  },
+  previewStroke,
 
   addStroke: (
     elementId: string,

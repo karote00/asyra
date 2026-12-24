@@ -90,6 +90,81 @@ export async function documentEdits() {
   equal(e.getLayers().ids, [])
 }
 
+export async function selectionPreview() {
+  const {
+    editor,
+    api: { selection },
+    equal,
+    ok,
+    tx
+  } = globalThis.parity
+  const id = editor.drawRectangle({ x: 80, y: 80, width: 100, height: 100 })
+  const area = { x: 70, y: 70, width: 120, height: 120 }
+
+  editor.select([])
+  await new Promise((resolve) =>
+    globalThis.requestAnimationFrame(() =>
+      globalThis.requestAnimationFrame(resolve)
+    )
+  )
+  equal(selection.getAreaMembers(area, []), [id])
+  equal(selection.getSelectedIds(), [])
+  const preview = selection.beginAreaSelection([], new Set())
+
+  preview.update(area, false)
+  equal(selection.getSelectedIds(), [id])
+  preview.cancel()
+  equal(selection.getSelectedIds(), [])
+  const final = selection.beginAreaSelection([], new Set())
+
+  final.update(area, false)
+  tx(() => final.commit())
+  equal(selection.getSelectedIds(), [id])
+  await editor.undo()
+  equal(selection.getSelectedIds(), [])
+  tx(() => selection.selectArea(area, []))
+  equal(selection.getSelectedIds(), [id])
+  const active = selection.beginAreaSelection([], new Set())
+
+  await editor.setDisabledFeatures(['select'])
+  for (const action of [
+    () => selection.beginAreaSelection([], new Set()),
+    () => tx(() => selection.selectArea({ ...area, x: 350 }, [])),
+    () => active.update({ ...area, x: 350 }, false),
+    () => tx(() => active.commit())
+  ]) {
+    let rejected
+
+    try {
+      action()
+    } catch (error) {
+      rejected = error.message
+    }
+
+    ok(
+      rejected?.includes('Disabled Design feature: select'),
+      'selection is disabled'
+    )
+  }
+
+  active.cancel()
+  equal(selection.getSelectedIds(), [id])
+  await editor.setDisabledFeatures([])
+  const stale = selection.beginAreaSelection([], new Set())
+
+  await editor.reset()
+  let aborted
+
+  try {
+    stale.update(area, false)
+  } catch (error) {
+    aborted = error
+  }
+
+  ok(aborted, 'preview cannot update a replacement workspace')
+  selection.beginAreaSelection([], new Set()).cancel()
+}
+
 export async function contextAndSelection() {
   const {
     editor: e,
@@ -206,6 +281,16 @@ export function appearance() {
     { elementId: b, fillId: other }
   ]
 
+  const original = f.getFillById(a, id).opacity
+
+  f.previewFill(a, id, { opacity: 0.25 })
+  equal(f.getFillById(a, id).opacity, 0.25)
+  f.previewFills(targets, { opacity: 0.5 })
+  equal(f.getFillById(a, id).opacity, 0.5)
+  equal(f.getFillById(b, other).opacity, 0.5)
+  f.discardPaintPreview([a, b])
+  equal(f.getFillById(a, id).opacity, original)
+  equal(f.getFillById(b, other).opacity, original)
   tx(() => f.updateFillField(a, id, 'opacity', 0.7))
   equal(f.getFillById(a, id).opacity, 0.7)
   tx(() => f.updateFillFields(a, id, { visible: false }))
@@ -289,6 +374,17 @@ export function appearance() {
   tx(() => f.removeFills(f.getFillTargetsAtIndex([b], index)))
   const stroke = tx(() => s.addStroke(a)).value
 
+  const readWidth = () =>
+    e
+      .getElementProperties(a, ['strokes'])
+      .strokes.find((row) => row.id === stroke).width
+
+  const width = readWidth()
+
+  s.previewStroke(a, stroke, { width: 8 })
+  equal(readWidth(), 8)
+  s.discardPaintPreview([a])
+  equal(readWidth(), width)
   tx(() => s.updateStrokeField(a, stroke, 'width', 7))
   tx(() => s.updateStrokeFields(a, stroke, { joinType: 'round' }))
   tx(() =>

@@ -54,6 +54,31 @@ export function createCommonSession(signal: AbortSignal) {
       return own(() => result())
     }
 
+    if (group === 'selection' && method === 'beginAreaSelection') {
+      const preview = result as ReturnType<
+        typeof common.selection.beginAreaSelection
+      >
+      const cancel = own(preview.cancel)
+      const policy = commonPolicy(group, method)
+
+      return {
+        cancel,
+
+        update(bounds, deep) {
+          signal.throwIfAborted()
+          check(policy, [])
+          preview.update(bounds, deep)
+        },
+
+        commit(options) {
+          signal.throwIfAborted()
+          check(policy, [])
+          cleanup.delete(cancel)
+          preview.commit(options)
+        }
+      } satisfies typeof preview
+    }
+
     if (group === 'transaction' || group === 'properties') {
       return result
     }

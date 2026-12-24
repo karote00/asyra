@@ -43,7 +43,7 @@ This inventory follows the maintained app in `apps/asyra-design/src` and the pub
 | Load and save                     | document lifecycle   | Host-supplied document, rendered canvas, layers and properties                               | —                        | document at mount, save                                                                                      | Preflight, component/property schemas, text migration, scene loading and rendering own existing content. These paths are independent of local authoring commands.                |
 | Collaboration and recovery        | collaboration option | Session status toast, Retry saving and Download recovery file when saving pauses             | —                        | collaboration option, observe, getCollaborationState, retrySaving, downloadRecoveryFile                      | Collaboration owns bootstrap, remote delivery, durable saving and recovery. Local editor feature choices must not filter incoming document content.                              |
 | Custom actions and extensions     | registered action ID | Default or configured action buttons, or host UI                                             | Host-owned               | actions, extensions, runAction                                                                               | Registered callbacks receive this instance's public tools. Explicit toolbar order and panel visibility change presentation.                                                      |
-| Workspace and lifecycle           | hideUI (chrome)      | Container, custom element, React component, Angular custom-element template           | —                        | createDesign, design-ready event on element, destroy on editor                                               | Session owns sizing, startup, isolation and cleanup. Theme control exists in the app toolbar but is visually hidden. AI conversation is standalone-app only.                     |
+| Workspace and lifecycle           | hideUI (chrome)      | Container, custom element, React component, Angular custom-element template                  | —                        | createDesign, design-ready event on element, destroy on editor                                               | Session owns sizing, startup, isolation and cleanup. Theme control exists in the app toolbar but is visually hidden. AI conversation is standalone-app only.                     |
 
 ## Boundaries to verify
 
@@ -81,7 +81,7 @@ The catalog groups callable operations, including geometry utilities and special
 
 ### element
 
-`appendVectorAnchorPoint`, `changeElementGeometry`, `connectVectorAnchorEndpoints`, `connectVectorAnchorPoints`, `createElement`, `createElementsInParent`, `createElements`, `createVectorElementFromSinglePoint`, `createVectorElement`, `createVectorElementsInParent`, `deleteElement`, `deleteElements`, `discardTransientVectorPreviews`, `getElementBounds`, `getElementClientBounds`, `getElementIdAtClientPos`, `getElementIdAtWorkspacePos`, `getElementIdsInBounds`, `getElementPosition`, `getElementType`, `getMousePosInWorkspace`, `getPositionInParent`, `getRenderElementIdAtClientPos`, `getVectorAnchorContinuation`, `getVectorAnchorEndpoint`, `getVectorAnchorPointAtClientPos`, `getVectorAnchorPointAtWorkspacePos`, `getVectorAnchorPointById`, `getVectorAnchorPointHandleMode`, `getVectorAnchorPoints`, `getVectorAnchorSubpaths`, `getVectorEditablePointAtClientPos`, `getVectorEditablePointAtWorkspacePos`, `getVectorSegmentAtClientPos`, `getVectorSegmentAtWorkspacePos`, `getVectorSegmentHitAtClientPos`, `getVectorSegmentHitAtWorkspacePos`, `getVectorTopology`, `hasMovedBeyondThreshold`, `hasSizeEdit`, `isContainerType`, `isElementLocked`, `isElementVisible`, `isPointInsideElement`, `isPointNearVectorPathAtClientPos`, `isPointNearVectorPathAtWorkspacePos`, `normalizeGroupGeometryForElements`, `patchElementProperties`, `removeLastSinglePointSubpath`, `removeVectorAnchorPoint`, `requireSizeEditTarget`, `resetElementSize`, `scaleElementAroundCenter`, `scaleVectorElementAroundCenter`, `setElementLock`, `setElementPositions`, `setElementVisible`, `setElementsVisible`, `setVectorAnchorPointHandleMode`, `setVectorClosed`, `setVectorElementPosition`, `setVectorElementPositions`, `splitVectorSegmentAtWorkspacePos`, `supportsSizeEdits`, `toggleElementLock`, `toggleElementVisible`, `updateElementProperties`, `updateVectorAnchorPointHandlePosition`, `updateVectorAnchorPointHandles`, `updateVectorAnchorPointPosition`, `updateVectorAnchorPointType`
+`appendVectorAnchorPoint`, `changeElementGeometry`, `commitVectorPreview`, `connectVectorAnchorEndpoints`, `connectVectorAnchorPoints`, `createElement`, `createElementsInParent`, `createElements`, `createVectorElementFromSinglePoint`, `createVectorElement`, `createVectorElementsInParent`, `deleteElement`, `deleteElements`, `discardTransientVectorPreviews`, `getElementBounds`, `getElementClientBounds`, `getElementIdAtClientPos`, `getElementIdAtWorkspacePos`, `getElementIdsInBounds`, `getElementPosition`, `getElementType`, `getMousePosInWorkspace`, `getPositionInParent`, `getRenderElementIdAtClientPos`, `getVectorAnchorContinuation`, `getVectorAnchorEndpoint`, `getVectorAnchorPointAtClientPos`, `getVectorAnchorPointAtWorkspacePos`, `getVectorAnchorPointById`, `getVectorAnchorPointHandleMode`, `getVectorAnchorPoints`, `getVectorAnchorSubpaths`, `getVectorEditablePointAtClientPos`, `getVectorEditablePointAtWorkspacePos`, `getVectorSegmentAtClientPos`, `getVectorSegmentAtWorkspacePos`, `getVectorSegmentHitAtClientPos`, `getVectorSegmentHitAtWorkspacePos`, `getVectorTopology`, `hasMovedBeyondThreshold`, `hasSizeEdit`, `isContainerType`, `isElementLocked`, `isElementVisible`, `isPointInsideElement`, `isPointNearVectorPathAtClientPos`, `isPointNearVectorPathAtWorkspacePos`, `normalizeGroupGeometryForElements`, `patchElementProperties`, `removeLastSinglePointSubpath`, `removeVectorAnchorPoint`, `requireSizeEditTarget`, `resetElementSize`, `sampleVectorEditingHit`, `scaleElementAroundCenter`, `scaleVectorElementAroundCenter`, `setElementLock`, `setElementPositions`, `setElementVisible`, `setElementsVisible`, `setVectorAnchorPointHandleMode`, `setVectorClosed`, `setVectorElementPosition`, `setVectorElementPositions`, `splitVectorSegmentAtWorkspacePos`, `supportsSizeEdits`, `toggleElementLock`, `toggleElementVisible`, `updateElementProperties`, `updateVectorAnchorPointHandlePosition`, `updateVectorAnchorPointHandles`, `updateVectorAnchorPointPosition`, `updateVectorAnchorPointType`
 
 ### viewport
 
@@ -89,7 +89,7 @@ The catalog groups callable operations, including geometry utilities and special
 
 ### selection
 
-`clearSelection`, `clearVectorPointSelection`, `clearVectorSegmentSelection`, `decodeVectorPointSelectionId`, `decodeVectorSegmentSelectionId`, `encodeVectorPointSelectionId`, `encodeVectorSegmentSelectionId`, `getSelectedIds`, `getSelectedVectorPoints`, `getSelectedVectorSegments`, `getVectorPointSelectionIds`, `getVectorSegmentSelectionIds`, `selectElements`, `selectVectorPoint`, `selectVectorPoints`, `selectVectorSegment`, `selectVectorSegments`, `toggleSelection`
+`beginAreaSelection`, `clearSelection`, `clearVectorPointSelection`, `clearVectorSegmentSelection`, `decodeVectorPointSelectionId`, `decodeVectorSegmentSelectionId`, `encodeVectorPointSelectionId`, `encodeVectorSegmentSelectionId`, `getAreaMembers`, `getSelectedIds`, `getSelectedVectorPoints`, `getSelectedVectorSegments`, `getVectorPointSelectionIds`, `getVectorSegmentSelectionIds`, `selectArea`, `selectElements`, `selectVectorPoint`, `selectVectorPoints`, `selectVectorSegment`, `selectVectorSegments`, `toggleSelection`
 
 ### hierarchy
 
@@ -97,11 +97,11 @@ The catalog groups callable operations, including geometry utilities and special
 
 ### fills
 
-`addFill`, `addFills`, `detachFillsAtIndex`, `getCanvasBounds`, `getCanvasPositionFromClient`, `getFillById`, `getFillTargetsAtIndex`, `getGradientHandleGeometry`, `getGradientHandleHitAtClientPos`, `getGradientStopHitAtClientPos`, `getNextGradientForHandleAtClientPosition`, `getPrimaryFillColor`, `removeFill`, `removeFills`, `shareFillAtIndex`, `updateFillField`, `updateFillFields`, `updateFillFieldsBatch`, `updateFillsAtIndex`, `updateGradientHandleAtClientPosition`, `updatePrimaryFillColor`, `updatePrimaryFillColors`
+`addFill`, `addFills`, `detachFillsAtIndex`, `discardPaintPreview`, `getCanvasBounds`, `getCanvasPositionFromClient`, `getFillById`, `getFillTargetsAtIndex`, `getGradientHandleGeometry`, `getGradientHandleHitAtClientPos`, `getGradientStopHitAtClientPos`, `getNextGradientForHandleAtClientPosition`, `getPrimaryFillColor`, `previewFill`, `previewFills`, `removeFill`, `removeFills`, `shareFillAtIndex`, `updateFillField`, `updateFillFields`, `updateFillFieldsBatch`, `updateFillsAtIndex`, `updateGradientHandleAtClientPosition`, `updatePrimaryFillColor`, `updatePrimaryFillColors`
 
 ### strokes
 
-`addStroke`, `getPrimaryStrokeColor`, `removeStroke`, `updatePrimaryStrokeColor`, `updatePrimaryStrokeColors`, `updateStrokeField`, `updateStrokeFields`, `updateStrokeFieldsBatch`
+`addStroke`, `discardPaintPreview`, `getPrimaryStrokeColor`, `previewStroke`, `removeStroke`, `updatePrimaryStrokeColor`, `updatePrimaryStrokeColors`, `updateStrokeField`, `updateStrokeFields`, `updateStrokeFieldsBatch`
 
 ### systemContext
 
@@ -125,7 +125,7 @@ The catalog groups callable operations, including geometry utilities and special
 
 ### text
 
-`beginCreate`, `beginEdit`, `cancel`, `createWorkspaceText`, `finish`, `getDraftSnapshot`, `getSnapshot`, `isCurrent`, `measureTextBox`, `projectTextLayoutUpdate`, `subscribe`, `updateDraft`
+`affectsTextLayout`, `beginCreate`, `beginEdit`, `cancel`, `createWorkspaceText`, `finish`, `getDraftSnapshot`, `getSnapshot`, `isCurrent`, `measureTextBox`, `projectTextLayoutUpdate`, `subscribe`, `updateDraft`
 
 ### inspection
 

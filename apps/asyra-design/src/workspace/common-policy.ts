@@ -70,6 +70,7 @@ export const commonPolicies = {
   },
   selection: {
     beginAreaSelection: 'select',
+    selectArea: 'select',
     clearSelection: 'select',
     toggleSelection: 'select',
     selectElements: 'select',

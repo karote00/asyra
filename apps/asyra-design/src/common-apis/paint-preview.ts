@@ -1,7 +1,9 @@
+import type { FillPatch, FillTarget } from './fills'
+import type { StrokePatch } from './strokes'
 import core from '../contexts'
 import { CommonApiInputError } from './common-api-input-error'
 
-export const previewPaint = (
+const previewPaint = (
   key: 'fills' | 'strokes',
   updates: readonly { elementId: string; id: string; patch: object }[]
 ) => {
@@ -31,3 +33,29 @@ export const previewPaint = (
 
 export const discardPaintPreview = (ids: readonly string[]) =>
   core.projectLocalComputedDataForElements(ids)
+
+export const previewFill = (
+  elementId: string,
+  id: string,
+  patch: FillPatch
+) => {
+  previewPaint('fills', [{ elementId, id, patch }])
+}
+
+export const previewFills = (
+  targets: readonly FillTarget[],
+  patch: FillPatch
+) => {
+  previewPaint(
+    'fills',
+    targets.map(({ elementId, fillId }) => ({ elementId, id: fillId, patch }))
+  )
+}
+
+export const previewStroke = (
+  elementId: string,
+  id: string,
+  patch: StrokePatch
+) => {
+  previewPaint('strokes', [{ elementId, id, patch }])
+}
