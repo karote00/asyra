@@ -1,3 +1,4 @@
+import { arePropertyValuesEqual } from '@asyra/utils'
 import {
   SpatialFields,
   SpatialCoordinateKeys,
@@ -30,6 +31,7 @@ export {
 import {
   SPATIAL_MODEL_REGISTRATION,
   SpatialMeshPropertyOwners,
+  spatialPropertyFields,
   type SpatialMeshData
 } from './model-properties.js'
 export const SPATIAL_MESH_COMPONENT_DEFINITION: ComponentDefinition = {
@@ -247,17 +249,24 @@ export const presentSpatialMesh = (
 
     const before = state.mesh.getEngineProperties()
     const after = accepted as unknown as Record<string, unknown>
-    const fields = (data.changedFields ?? SpatialFields).filter((field) => {
-      if (field === 'position' && data.scalarCoordinates) {
-        return (
-          before[SpatialCoordinateKeys.x] !== accepted.position[0] ||
-          before[SpatialCoordinateKeys.y] !== accepted.position[1] ||
-          before[SpatialCoordinateKeys.z] !== accepted.position[2]
-        )
-      }
+    // Only a full re-presentation has no field notification. Compare against
+    // the attached mesh, whose descriptor may contain normalized copies.
+    const fields =
+      data.changedFields ??
+      SpatialFields.filter((field) => {
+        if (field === 'position' && data.scalarCoordinates) {
+          return (
+            before[SpatialCoordinateKeys.x] !== accepted.position[0] ||
+            before[SpatialCoordinateKeys.y] !== accepted.position[1] ||
+            before[SpatialCoordinateKeys.z] !== accepted.position[2]
+          )
+        }
 
-      return before[SpatialFieldKeys[field]] !== after[field]
-    })
+        return !arePropertyValuesEqual(
+          before[SpatialFieldKeys[field]],
+          after[field]
+        )
+      })
 
     if (fields.length) {
       state.mesh.update(properties(fields))
@@ -267,72 +276,33 @@ export const presentSpatialMesh = (
   graphic.visible = data.visible
 }
 
-// Dependency receipts belong to the retained adapter, not a second scene model.
-const modelInputs = new WeakMap<RenderGraphics, Map<string, unknown>>()
-
-const applyModelField = (
-  graphic: RenderGraphics,
-  key: string,
-  before: unknown,
-  after: unknown
-): void => {
-  if (key === 'geometry' || key === 'appearance') {
-    const previous = before as Record<string, unknown>
-    const next = after as Record<string, unknown>
-    const patch: Record<string, unknown> = {}
-
-    for (const field of new Set([
-      ...Object.keys(previous),
-      ...Object.keys(next)
-    ])) {
-      if (previous[field] !== next[field]) {
-        patch[field] = next[field]
-      }
-    }
-
-    updateSpatialMesh(graphic, patch)
-  } else {
-    updateSpatialMesh(graphic, { [key]: after })
-  }
-
-  modelInputs.get(graphic)?.set(key, after)
-}
-
 export const SPATIAL_MESH_RENDER_STRATEGY: EngineNeutralRenderStrategy<
   SpatialMeshData
 > = (graphic, data) => {
-  const previous = modelInputs.get(graphic)
-  const keys = Object.keys(
-    SpatialMeshPropertyOwners
-  ) as (keyof SpatialMeshData)[]
-
-  if (!previous) {
-    presentSpatialMesh(graphic, {
-      id: data.id,
-      descriptor: {
-        kind: 'mesh',
-        position: data.position,
-        rotation: data.rotation,
-        scale: data.scale,
-        selectable: data.selectable,
-        ...data.geometry,
-        ...data.appearance
-      },
-      visible: data.visible !== false
-    })
-    modelInputs.set(graphic, new Map(keys.map((key) => [key, data[key]])))
-  } else {
-    for (const key of keys) {
-      if (previous.get(key) !== data[key]) {
-        applyModelField(graphic, key, previous.get(key), data[key])
-      }
-    }
-
-    graphic.visible = data.visible !== false
-  }
+  presentSpatialMesh(graphic, {
+    id: data.id,
+    descriptor: {
+      kind: 'mesh',
+      position: data.position,
+      rotation: data.rotation,
+      scale: data.scale,
+      selectable: data.selectable,
+      ...data.geometry,
+      ...data.appearance
+    },
+    visible: data.visible !== false
+  })
 }
 
 Object.assign(SPATIAL_MESH_RENDER_STRATEGY, {
   directPropertyKeys: Object.keys(SpatialMeshPropertyOwners),
-  updateProperty: applyModelField
+
+  updateProperty(
+    graphic: RenderGraphics,
+    key: string,
+    before: unknown,
+    after: unknown
+  ) {
+    updateSpatialMesh(graphic, spatialPropertyFields(key, before, after))
+  }
 })
