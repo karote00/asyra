@@ -27,6 +27,7 @@ it.each([0.25, 1, 4])(
       const origins = vi.spyOn(core, 'readElementPropertyValues')
       const apply = vi.spyOn(core, 'updateLocalComputedData')
 
+      controller.hover(point(0))
       await controller.begin(point(0))
       await controller.move(point(2), false, true)
       expect(origins).not.toHaveBeenCalled()
@@ -64,6 +65,7 @@ it('uses one grid displacement and honors temporary bypass without a release jum
 
     controller.select(ids)
     controller.zoom(2, { x: 0, y: 0 })
+    controller.hover({ x: 280, y: 280 })
     await controller.begin({ x: 280, y: 280 })
     const point = { x: 289, y: 291 }
 

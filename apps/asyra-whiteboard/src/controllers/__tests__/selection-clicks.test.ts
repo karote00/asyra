@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { vi, expect, it } from 'vitest'
 import { createSession } from '../../init/session'
 import { createBoardController } from '../board'
 
@@ -37,6 +37,7 @@ it.each([false, true])(
       session.setReadOnly(readOnly)
       const depth = session.core.getUndoHistoryDepth()
 
+      controller.hover(point)
       await controller.begin(point)
       expect(controller.get('selected')).toEqual(ids)
       await controller.end(point)
@@ -51,6 +52,7 @@ it('preserves all selected members during a drag and commits one move', async ()
     controller.select(ids)
     const depth = session.core.getUndoHistoryDepth()
 
+    controller.hover(point)
     await controller.begin(point)
     await controller.move({ x: 180, y: 270 })
     await controller.end({ x: 180, y: 270 })
@@ -64,9 +66,11 @@ it('preserves all selected members during a drag and commits one move', async ()
 it('does not collapse Shift clicks and preserves selection after cancellation', async () => {
   await fixture(async (_session, controller, ids) => {
     controller.select(ids)
+    controller.hover(point)
     await controller.begin(point, true)
     await controller.end(point, true)
     expect(controller.get('selected')).toEqual(ids)
+    controller.hover(point)
     await controller.begin(point)
     await controller.cancel()
     expect(controller.get('selected')).toEqual(ids)
@@ -74,22 +78,32 @@ it('does not collapse Shift clicks and preserves selection after cancellation', 
 })
 
 it('reserves a double-click sequence begun on multiple members for narrowing', async () => {
-  await fixture(async (_session, controller, ids) => {
+  await fixture(async (session, controller, ids) => {
     controller.select(ids)
+    controller.hover(point)
+    const pointHits = vi.spyOn(session.core, 'getElementIdAtClientPos')
+    const regionHits = vi.spyOn(session.core, 'getElementIdsInBounds')
+
     for (const clickCount of [1, 2]) {
       await controller.begin(point, false, false, clickCount)
       await controller.end(point)
     }
 
     controller.edit(point)
+    expect(pointHits).not.toHaveBeenCalled()
+    expect(regionHits).not.toHaveBeenCalled()
     expect(controller.get('selected')).toEqual([ids[0]])
     expect(controller.get('draft')).toBeNull()
+    controller.hover(point)
     for (const clickCount of [1, 2]) {
       await controller.begin(point, false, false, clickCount)
       await controller.end(point)
     }
 
+    const queries = vi.spyOn(session.core, 'getElementIdsInBounds')
+
     controller.edit(point)
+    expect(queries).not.toHaveBeenCalled()
     expect(controller.get('draft')?.id).toBe(ids[0])
   })
 })

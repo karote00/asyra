@@ -26,13 +26,19 @@ it('accepts a precise selected render hit without constructing the marquee index
     session.core.getElementIdAtClientPos = vi.fn(() => a)
     const regions = vi.spyOn(session.core, 'getElementIdsInBounds')
 
+    controller.hover({ x: 125, y: 125 })
     await controller.begin({ x: 125, y: 125 })
     expect(regions).not.toHaveBeenCalled()
     await controller.cancel()
     session.core.getElementIdAtClientPos = vi.fn(() => b)
+    controller.hover({ x: 301, y: 101 })
     await controller.begin({ x: 301, y: 101 })
     expect(regions).toHaveBeenCalledTimes(1)
     expect(controller.get('selected')).toEqual([])
+    await controller.cancel()
+    regions.mockClear()
+    await controller.begin({ x: 401, y: 202 })
+    expect(regions).not.toHaveBeenCalled()
   } finally {
     await controller.dispose()
     await session.dispose()
@@ -70,6 +76,7 @@ it.each([0, 1])(
       const restore = vi.spyOn(session.interactionCommands, 'restorePreview')
       const depth = core.getUndoHistoryDepth()
 
+      controller.hover({ x: 125, y: 125 })
       await controller.begin({ x: 125, y: 125 })
       const getReader = vi.spyOn(core, 'getElementComputedReader')
 
@@ -84,6 +91,7 @@ it.each([0, 1])(
       expect(restore).not.toHaveBeenCalled()
       expect(projection.geometryBuilds).toBe(routes)
       expect(core.getUndoHistoryDepth()).toBe(depth + 1)
+      controller.hover({ x: 135, y: 145 })
       await controller.begin({ x: 135, y: 145 })
       await controller.move({ x: 175, y: 165 })
       await controller.end({ x: 135 + residual, y: 155 })

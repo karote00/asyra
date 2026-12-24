@@ -191,11 +191,21 @@ it('bounds marquee work to indexed candidates across a large unrelated scene', a
     const scan = vi.spyOn(session.projection.worldNodes, 'values')
     const builds = session.projection.worldBuilds
 
+    controller.hover({ x: 50, y: 50 })
     await controller.begin({ x: 50, y: 50 })
+    query.mockClear()
+    const snapshots = vi.spyOn(session.core, 'getElementComputedData')
+
     await controller.move({ x: 210, y: 210 })
-    await controller.end({ x: 210, y: 210 })
+    snapshots.mockClear()
+    const outlines = vi.spyOn(session.projection, 'outline')
+
+    await controller.move({ x: 211, y: 210 })
+    expect(snapshots).not.toHaveBeenCalled()
+    expect(outlines).not.toHaveBeenCalled()
+    await controller.end({ x: 410, y: 210 })
     expect(controller.get('selected')).toEqual([ids[0]])
-    expect(query).toHaveBeenCalledTimes(3)
+    expect(query).toHaveBeenCalledTimes(2)
     expect(read.mock.calls.length).toBeLessThan(10)
     expect(scan).not.toHaveBeenCalled()
     expect(session.projection.worldBuilds).toBe(builds)

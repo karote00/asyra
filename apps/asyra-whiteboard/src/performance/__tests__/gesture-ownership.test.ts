@@ -38,6 +38,7 @@ it('preserves the presented displacement and spacing through release and replay'
     const depth = core.getUndoHistoryDepth()
     const reads = vi.spyOn(core, 'getElementComputedReader')
 
+    controller.hover({ x: 350, y: 220 })
     await controller.begin({ x: 350, y: 220 })
     reads.mockClear()
     await controller.move({ x: 357, y: 229 })
@@ -81,6 +82,7 @@ it('does not restore previews or scan the same unrelated frame per member', asyn
     controller.select(ids)
     const reads = vi.spyOn(core, 'getElementComputedData')
 
+    controller.hover({ x: 140, y: 140 })
     await controller.begin({ x: 140, y: 140 })
     await controller.move({ x: 156, y: 147 })
     const preview = vi.spyOn(core, 'updateLocalComputedData')
@@ -149,6 +151,7 @@ it('snaps the shared origin during movement only at a visible two-axis grid inte
 
     controller.select([a, b])
     await controller.zoom(2, { x: 0, y: 0 })
+    controller.hover({ x: 260, y: 260 })
     await controller.begin({ x: 260, y: 260 })
     await controller.move({ x: 278, y: 274 })
     expect(projection.get(a)).toMatchObject({ x: 109, y: 107 })
@@ -270,6 +273,7 @@ it('reuses a moved endpoint within a sample and keeps rigid bounds when only an 
     })
 
     controller.select([a, b])
+    controller.hover({ x: 135, y: 140 })
     await controller.begin({ x: 135, y: 140 })
     const read = vi.spyOn(projection.worldNodes, 'read')
 
@@ -284,6 +288,7 @@ it('reuses a moved endpoint within a sample and keeps rigid bounds when only an 
     expect(read.mock.calls.filter(([id]) => id === a)).toHaveLength(0)
     await controller.end({ x: 176, y: 180 })
     controller.select([a, arrow])
+    controller.hover({ x: 175, y: 184 })
     await controller.begin({ x: 175, y: 184 })
     await controller.move({ x: 206, y: 198 })
     expect(projection.selectionShift).toBeUndefined()
@@ -322,6 +327,7 @@ it('reads live connection fields across consecutive samples without reacquiring 
     const reads = vi.spyOn(core, 'getElementComputedReader')
     const has = vi.spyOn(projection.nodes, 'has')
 
+    controller.hover({ x: 125, y: 125 })
     await controller.begin({ x: 125, y: 125 })
     await controller.move({ x: 135, y: 135 })
     const initial = projection.geometryBuilds
@@ -339,6 +345,7 @@ it('reads live connection fields across consecutive samples without reacquiring 
     commands.update([b], { width: 150 })
     reads.mockClear()
     controller.select([a])
+    controller.hover({ x: 155, y: 165 })
     await controller.begin({ x: 155, y: 165 })
     await controller.move({ x: 165, y: 175 })
     expect(reads.mock.calls.some(([id]) => id === b)).toBe(true)

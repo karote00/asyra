@@ -22,7 +22,11 @@ export function pointerCombinations(
   scope: HTMLElement,
   panning: () => boolean = () => false
 ): Parameters<Core['registerInputKeyCombinations']>[0] {
-  function admit(raw: RawInputEvent, start = false, dragAdmitted = false) {
+  function admit(
+    raw: RawInputEvent,
+    source?: EventTarget | null,
+    dragAdmitted = false
+  ) {
     if (!scope.isConnected) {
       return false
     }
@@ -50,11 +54,11 @@ export function pointerCombinations(
       pan: raw.pointer.button === MouseButton.MIDDLE || panning()
     }
 
-    if (start) {
-      const root = scope.getRootNode() as Document | ShadowRoot
-      const target = root
-        .elementFromPoint(raw.pointer.clientX, raw.pointer.clientY)
-        ?.closest<HTMLElement>('[data-board-pointer]')
+    if (source) {
+      const target =
+        source instanceof Element
+          ? source.closest<HTMLElement>('[data-board-pointer]')
+          : null
 
       if (!target || !scope.contains(target)) {
         return false
@@ -116,7 +120,7 @@ export function pointerCombinations(
         type: InputType.POINTER,
         keys: [PointerKey.MOUSE_DOUBLE_CLICK],
 
-        callback: (raw) => admit(raw, true)
+        callback: (raw, source) => !!source && admit(raw, source)
       }
     ]
   }
@@ -137,14 +141,14 @@ export function pointerCombinations(
       type: InputType.POINTER,
       keys: [down],
 
-      callback: (raw) => admit(raw, true)
+      callback: (raw, source) => !!source && admit(raw, source)
     })
     combinations[INTERACTION_INPUT + '.update']?.push({
       type: InputType.POINTER,
       keys: [down, move],
       dragThreshold: DRAG_THRESHOLD_PX,
 
-      callback: (raw) => admit(raw, false, true)
+      callback: (raw) => admit(raw, undefined, true)
     })
     combinations[INTERACTION_INPUT + '.end']?.push({
       type: InputType.POINTER,

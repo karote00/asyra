@@ -206,7 +206,9 @@ it('replays grouped edits and result selection from the same outer transaction',
 
   controller.select([first, second])
   controller.group()
+  controller.hover({ x: 400, y: 300 })
   await controller.begin({ x: 400, y: 300 })
+  await controller.move({ x: 450, y: 350 })
   await controller.end({ x: 450, y: 350 })
   controller.duplicate()
   controller.ungroup()

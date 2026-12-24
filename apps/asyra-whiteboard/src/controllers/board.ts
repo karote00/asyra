@@ -235,7 +235,7 @@ export function createBoardController(
       }
 
       const node = screen
-        ? operations.textTarget(screen)
+        ? operations.textTarget()
         : session.projection.get(get('selected')[0] ?? '')
 
       if (node && node.kind !== 'group') {

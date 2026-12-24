@@ -1,4 +1,4 @@
-import { frameDrop, type Movement } from './frame-drop'
+import { frameDrop, applyMovement, type PositionEdit } from './frame-drop'
 import { transformPoint } from '../domain/geometry'
 import type { Core, ComputedUpdateBatch } from '@asyra/core'
 import { PropertyTypes } from '@asyra/utils'
@@ -19,7 +19,8 @@ interface MovementOrigins {
   origin?: Point
   bounds?: { minX: number; minY: number; maxX: number; maxY: number }
   batch?: ComputedUpdateBatch
-  movement?: Movement
+  destinations?: Map<string, string>
+  keys?: ('x' | 'y')[]
   drop?: ReturnType<typeof frameDrop>
 }
 
@@ -134,9 +135,9 @@ export function moved(origins: MovementOrigins, dx: number, dy: number) {
   })
 }
 
-// Sampled fields describe the change since presentation. The edit list
-// describes the net change since gesture start. A reversal can have both a
-// real preview and an empty edit list.
+// The sample covers changes since the last presentation. Keep only the
+// names of net changes for release. Returning to the origin can therefore
+// require a preview but no authored write.
 export function movementPreview(
   board: BoardGeometry,
   origins: MovementOrigins,
@@ -166,13 +167,11 @@ export function movementPreview(
     }))
   })
   const [xs, ys] = batch.fields
-  const movement = (origins.movement ??= {
-    edits: [],
-    destinations: new Map<string, string>()
-  } as Movement)
-  let accepted = 0
 
-  movement.destinations.clear()
+  origins.destinations?.clear()
+  let netX = false,
+    netY = false
+
   if (invalidated) {
     origins.drop = undefined
   }
@@ -230,53 +229,93 @@ export function movementPreview(
 
     xs.values[i] = x
     ys.values[i] = y
-    if (!editX && !editY) {
-      continue
-    }
+    netX ||= editX
+    netY ||= editY
+    if (drop && (editX || editY)) {
+      const target = drop(id, x, y, parent?.parentId ?? origins.workspace)
 
-    let edit = movement.edits[accepted]
-
-    if (
-      !edit ||
-      edit.elementId !== id ||
-      editX !== (edit.values.x !== undefined) ||
-      editY !== (edit.values.y !== undefined) ||
-      edit.values.rotation !== undefined
-    ) {
-      const values: Partial<Point> = {}
-
-      if (editX) {
-        values.x = x
-      }
-
-      if (editY) {
-        values.y = y
-      }
-
-      edit = movement.edits[accepted] = { elementId: id, values }
-    } else {
-      if (editX) {
-        edit.values.x = x
-      }
-
-      if (editY) {
-        edit.values.y = y
+      if (target) {
+        origins.destinations ??= new Map()
+        origins.destinations.set(id, target)
       }
     }
-
-    if (drop) {
-      drop(edit, x, y, parent?.parentId ?? origins.workspace, movement)
-    }
-
-    accepted++
   }
 
-  movement.edits.length = accepted
+  const keys = (origins.keys ??= [])
+
+  keys.length = 0
+  if (netX) {
+    keys.push('x')
+  }
+
+  if (netY) {
+    keys.push('y')
+  }
+
   if (!changeX && !changeY) {
     return []
   }
 
-  return changeX && changeY
-    ? batch
-    : { elementIds: batch.elementIds, fields: [changeX ? xs : ys] }
+  const fields = changeX && changeY ? batch.fields : [changeX ? xs : ys]
+
+  if (parents) {
+    return { elementIds, fields }
+  }
+
+  return {
+    elementIds,
+    fields: fields.map((field) => ({
+      ...field,
+      offset:
+        field === xs
+          ? { origins: originX, from: previous.x - start.x, to: dx }
+          : { origins: originY, from: previous.y - start.y, to: dy }
+    }))
+  }
+}
+
+export function commitMovement(core: Core, origins: MovementOrigins) {
+  const { keys, elementIds, destinations, drop } = origins
+
+  if (!keys?.length) {
+    return
+  }
+
+  if (!destinations?.size || !drop) {
+    core.syncComputedToProperty(elementIds, keys)
+
+    return
+  }
+
+  // Capture every source pose before the first move changes parent space.
+  const edits = elementIds.map((elementId, i): PositionEdit => {
+    const pose = core.getElementComputedData(elementId, keys)
+    const values: PositionEdit['values'] = {}
+
+    for (const key of keys) {
+      const value = pose?.[key]
+
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        throw new Error('Invalid frame drop coordinate for ' + elementId)
+      }
+
+      values[key] = value
+    }
+
+    const target = destinations.get(elementId)
+
+    return {
+      elementId,
+      values: target
+        ? drop.place(
+            elementId,
+            target,
+            values.x ?? origins.authored[0][i],
+            values.y ?? origins.authored[1][i]
+          )
+        : values
+    }
+  })
+
+  applyMovement(core, { edits, destinations })
 }

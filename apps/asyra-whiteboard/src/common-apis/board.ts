@@ -169,6 +169,31 @@ export function createBoardCommands(
     }
   }
 
+  function validatedEdits(
+    id: string,
+    node: ReturnType<typeof projection.get>,
+    patch: Partial<BoardValues>,
+    transformOnly: boolean
+  ) {
+    if (!node) {
+      throw new Error('Unknown board object')
+    }
+
+    if (node.kind === 'group' && !transformOnly) {
+      throw new Error('Groups expose transform properties only')
+    }
+
+    const next = { ...node, ...patch }
+
+    admitBindings(next, id)
+    admitImage(next)
+    nodeRegistry.validate(next)
+
+    return planTransform(core, projection, id, patch, node).map(
+      ({ id, values }) => ({ elementId: id, values })
+    )
+  }
+
   function frameFor(values: BoardValues) {
     const frames = [...projection.frameIds]
       .flatMap((id) => {
@@ -248,13 +273,13 @@ export function createBoardCommands(
       }
 
       const boxes = ids.map((id) => {
-        const node = projection.worldNodes.get(id)
+        const node = projection.worldNodes.read(id)
 
         if (!node) {
           throw new Error('Missing object pose')
         }
 
-        return { id, ...worldBounds(node) }
+        return { id, world: node, ...worldBounds(node) }
       })
       const horizontal = ['left', 'center', 'right'].includes(alignment)
       const low = Math.min(...boxes.map((b) => (horizontal ? b.x : b.y))),
@@ -270,12 +295,7 @@ export function createBoardCommands(
         middle: (low + high) / 2
       }[alignment]
       const updates = boxes.map((box) => {
-        const local = projection.get(box.id),
-          world = projection.worldNodes.get(box.id)
-
-        if (!local || !world) {
-          throw new Error('Missing object pose')
-        }
+        const { world } = box
 
         const edge = {
           left: box.x,
@@ -287,7 +307,7 @@ export function createBoardCommands(
         }[alignment]
         const dx = horizontal ? target - edge : 0,
           dy = horizontal ? 0 : target - edge
-        const parent = projection.worldNodes.get(local.parentId),
+        const parent = projection.worldNodes.read(world.parentId),
           point = parent
             ? inversePoint(parent, { x: world.x + dx, y: world.y + dy })
             : { x: world.x + dx, y: world.y + dy }
@@ -442,10 +462,14 @@ export function createBoardCommands(
     copy(ids) {
       existing(ids)
       const copied = subtreeIds(core, ids)
+      const workspace = core.getCurrentWorkspaceId()
 
       return [...copied].map((id) => {
-        const local = projection.get(id),
-          world = projection.worldNodes.get(id)
+        const local = projection.get(id)
+        const world =
+          local && local.parentId === workspace
+            ? local
+            : projection.worldNodes.read(id)
 
         if (!local || !world) {
           throw new Error('Missing projected object')
@@ -648,10 +672,15 @@ export function createBoardCommands(
         : values
       const contained =
         kind === 'frame'
-          ? [...projection.worldNodes.values()].filter(
-              (node) =>
-                node.parentId === workspace && containsNode(values, node)
-            )
+          ? core
+              .getElementChildren(workspace, 0, Number.MAX_SAFE_INTEGER)
+              .elementIds.flatMap((id) => {
+                const node = projection.nodes.read(id)
+
+                return node && containsNode(values, node)
+                  ? [{ id, x: node.x, y: node.y }]
+                  : []
+              })
           : []
 
       return runTransaction(
@@ -688,32 +717,30 @@ export function createBoardCommands(
     setFillVisibility(ids, visible) {
       admit()
       validatePatch({ fillVisible: visible })
-      const updates = ids.map((id) => {
+      const batch = ids.flatMap((id) => {
         const node = projection.get(id)
 
         if (!node) {
           throw new Error('Unknown board object')
         }
 
-        return {
-          id,
-          values: {
-            fillVisible: visible,
-            ...(visible && node.fill === 'none'
-              ? { fill: createValues(node.kind).fill }
-              : {})
-          }
+        const patch = {
+          fillVisible: visible,
+          ...(visible && node.fill === 'none'
+            ? { fill: createValues(node.kind).fill }
+            : {})
         }
+
+        validatePatch(patch)
+
+        return validatedEdits(id, node, patch, false)
       })
 
-      runTransaction(
-        () => {
-          for (const { id, values } of updates) {
-            api.update([id], values)
-          }
-        },
-        { failureKind: 'handler-error' }
-      )
+      if (batch.length) {
+        runTransaction(() => core.updateElementProperties(batch), {
+          failureKind: 'handler-error'
+        })
+      }
     },
 
     update(ids, patch) {
@@ -726,27 +753,9 @@ export function createBoardCommands(
       const transformOnly = Object.keys(patch).every((key) =>
         ['x', 'y', 'width', 'height', 'rotation'].includes(key)
       )
-      const batch = ids
-        .flatMap((id) => {
-          const node = projection.get(id)
-
-          if (!node) {
-            throw new Error('Unknown board object')
-          }
-
-          if (node.kind === 'group' && !transformOnly) {
-            throw new Error('Groups expose transform properties only')
-          }
-
-          const next = { ...node, ...patch }
-
-          admitBindings(next, id)
-          admitImage(next)
-          nodeRegistry.validate(next)
-
-          return planTransform(core, projection, id, patch, node)
-        })
-        .map(({ id, values }) => ({ elementId: id, values }))
+      const batch = ids.flatMap((id) =>
+        validatedEdits(id, projection.get(id), patch, transformOnly)
+      )
 
       runTransaction(() => core.updateElementProperties(batch), {
         failureKind: 'handler-error'
@@ -794,7 +803,17 @@ export function createBoardCommands(
             throw new Error('Missing object')
           }
 
-          drop.consider(edit, x ?? node.x, y ?? node.y, node.parentId, movement)
+          const target = drop.consider(
+            id,
+            x ?? node.x,
+            y ?? node.y,
+            node.parentId
+          )
+
+          if (target) {
+            movement.destinations.set(id, target)
+            edit.values = drop.place(id, target, x ?? node.x, y ?? node.y)
+          }
         }
 
         movement.edits.push(edit)

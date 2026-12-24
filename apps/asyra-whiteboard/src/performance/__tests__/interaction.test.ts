@@ -30,6 +30,7 @@ it('moves distinct scene elements without reading whole elements on each preview
     controller.select([first, second])
     const depth = session.core.getUndoHistoryDepth()
 
+    controller.hover({ x: 128, y: 125 })
     await controller.begin({ x: 128, y: 125 })
     const preview = vi.fn(session.interactionCommands.preview)
 
@@ -58,6 +59,7 @@ it('moves distinct scene elements without reading whole elements on each preview
     expect(session.projection.get(first)).toMatchObject({ x: 100, y: 100 })
     expect(session.projection.get(second)).toMatchObject({ x: 400, y: 100 })
     expect(session.core.getUndoHistoryDepth()).toBe(depth)
+    controller.hover({ x: 128, y: 125 })
     await controller.begin({ x: 128, y: 125 })
     await controller.move({ x: 148, y: 135 })
     await controller.end({ x: 148, y: 135 })

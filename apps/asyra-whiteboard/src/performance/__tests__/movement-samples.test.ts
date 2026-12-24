@@ -3,6 +3,56 @@ import { movementOrigins } from '../../common-apis/movement'
 import { createBoardController } from '../../controllers/board'
 import { createSession } from '../../init/session'
 
+it('keeps fractional movement uniform after zoom without changing any authored value', async () => {
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const c = createBoardController(session)
+  const { core, projection, commands } = session
+
+  try {
+    const ids = [7, 10000].map((x) =>
+      commands.create('rectangle', { x, y: 100 })
+    )
+
+    c.select(ids)
+    const depth = core.getUndoHistoryDepth()
+    const notify = vi.spyOn(core, 'updateLocalComputedData')
+
+    c.zoom(0.37)
+    expect(notify).not.toHaveBeenCalled()
+    const origins = movementOrigins(core, projection, ids)
+    const { movementPreview } = await import('../../common-apis/movement')
+    const translate = vi.spyOn(projection, 'translate')
+    const start = { x: 0, y: 0 }
+    let last = start
+
+    for (const x of [584.439024390244, 1168.878048780488, 0]) {
+      const next = { x, y: 0 }
+      const sample = movementPreview(
+        projection,
+        origins,
+        start,
+        last,
+        next,
+        false
+      )
+
+      assert('fields' in sample)
+      session.interactionCommands.preview(sample)
+      expect(core.getElementComputedData(ids[1], ['x'])?.x).toBe(10000 + x)
+      last = next
+    }
+
+    expect(translate).toHaveBeenCalledTimes(3)
+    expect(core.getUndoHistoryDepth()).toBe(depth)
+  } finally {
+    vi.restoreAllMocks()
+    await c.dispose()
+    await session.dispose()
+  }
+})
+
 it('uses ordered edit origins without consulting preview fields or allocating workspace bases', async () => {
   const session = createSession()
 
@@ -45,7 +95,8 @@ it('uses ordered edit origins without consulting preview fields or allocating wo
     expect([...back.fields[1].values]).toEqual([30, 20])
     expect([...original[1]]).toEqual([30, 20])
     expect(sample).toHaveBeenCalledTimes(1)
-    expect(targets.movement?.edits).toEqual([])
+    expect(targets).not.toHaveProperty('movement')
+    expect(targets.destinations?.size ?? 0).toBe(0)
   } finally {
     vi.restoreAllMocks()
     await session.dispose()
@@ -106,6 +157,7 @@ it('reuses drag targets, skips identical samples and sends only changed local ax
     const b = commands.create('rectangle', { x: 400, y: 100 })
 
     controller.select([a, b])
+    controller.hover({ x: 140, y: 140 })
     await controller.begin({ x: 140, y: 140 })
     const read = vi.spyOn(projection, 'get')
     const parent = vi.spyOn(projection.worldNodes, 'get')
@@ -114,7 +166,13 @@ it('reuses drag targets, skips identical samples and sends only changed local ax
     await controller.move({ x: 150, y: 140 })
     expect(apply.mock.calls[0]?.[0]).toEqual({
       elementIds: [a, b],
-      fields: [{ key: 'x', values: Float64Array.of(110, 410) }]
+      fields: [
+        {
+          key: 'x',
+          values: Float64Array.of(110, 410),
+          offset: { origins: Float64Array.of(100, 400), from: 0, to: 10 }
+        }
+      ]
     })
     expect(parent).not.toHaveBeenCalledWith(core.getCurrentWorkspaceId())
     read.mockClear()
@@ -124,7 +182,13 @@ it('reuses drag targets, skips identical samples and sends only changed local ax
     await controller.move({ x: 150, y: 160 })
     expect(apply.mock.calls[1]?.[0]).toEqual({
       elementIds: [a, b],
-      fields: [{ key: 'y', values: Float64Array.of(120, 120) }]
+      fields: [
+        {
+          key: 'y',
+          values: Float64Array.of(120, 120),
+          offset: { origins: Float64Array.of(100, 100), from: 0, to: 20 }
+        }
+      ]
     })
     await controller.end({ x: 150, y: 160 })
     expect(projection.get(a)).toMatchObject({ x: 110, y: 120 })
@@ -152,12 +216,14 @@ it('keeps a repeated sample stable and starts the next gesture from the last com
     controller.select([id])
     const apply = vi.spyOn(session.core, 'updateLocalComputedData')
 
+    controller.hover({ x: 130, y: 130 })
     await controller.begin({ x: 130, y: 130 })
     await controller.move({ x: 155, y: 130 })
     await controller.move({ x: 155, y: 130 })
     await controller.end({ x: 155, y: 130 })
     expect(apply).toHaveBeenCalledOnce()
     expect(session.projection.get(id)).toMatchObject({ x: 125, y: 100 })
+    controller.hover({ x: 155, y: 130 })
     await controller.begin({ x: 155, y: 130 })
     await controller.move({ x: 170, y: 140 })
     expect(session.projection.get(id)).toMatchObject({ x: 140, y: 110 })
@@ -199,6 +265,7 @@ it('projects a horizontal pointer displacement onto both axes of a rotated frame
     }
 
     expect(origin.parentId).toBe(frame)
+    controller.hover({ x: 300, y: 312 })
     await controller.begin({ x: 300, y: 312 })
     await controller.move({ x: 320, y: 312 })
     expect(session.projection.get(child)?.x).toBeCloseTo(
@@ -210,6 +277,7 @@ it('projects a horizontal pointer displacement onto both axes of a rotated frame
     await controller.cancel()
     session.commands.update([frame], { rotation: Math.PI / 2 })
     controller.select([child])
+    controller.hover({ x: 150, y: 250 })
     await controller.begin({ x: 150, y: 250 })
     await controller.move({ x: 170, y: 250 })
     expect(session.projection.get(child)?.x).toBeCloseTo(origin.x)
@@ -244,10 +312,12 @@ it('restores the editing origin after a partial reversal and samples the next dr
     const origins = vi.spyOn(scene, 'readElementPropertyValues')
 
     controller.select([id])
+    controller.hover({ x: 128, y: 125 })
     await controller.begin({ x: 128, y: 125 })
     await controller.end({ x: 128, y: 125 })
     expect(targets).not.toHaveBeenCalled()
     expect(origins).not.toHaveBeenCalled()
+    controller.hover({ x: 128, y: 125 })
     await controller.begin({ x: 128, y: 125 })
     expect(origins).not.toHaveBeenCalled()
     const read = vi.spyOn(projection, 'get')
@@ -275,6 +345,7 @@ it('restores the editing origin after a partial reversal and samples the next dr
       y: 100
     })
     expect(origins).toHaveBeenCalledTimes(1)
+    controller.hover({ x: 128, y: 125 })
     await controller.begin({ x: 128, y: 125 })
     await controller.move({ x: 148, y: 145 })
     await controller.end({ x: 148, y: 125 })
@@ -311,19 +382,21 @@ it('finalizes only the changed axis or width without restoring the last sample',
 
     controller.select([id])
     const apply = vi.spyOn(core, 'updateElementProperties')
+    const sync = vi.spyOn(core, 'syncComputedToProperty')
     const restore = vi.spyOn(core, 'projectLocalComputedDataForElements')
 
+    controller.hover({ x: 130, y: 130 })
     await controller.begin({ x: 130, y: 130 })
     await controller.move({ x: 150, y: 130 })
-    expect(apply).not.toHaveBeenCalled()
+    expect(sync).not.toHaveBeenCalled()
     await controller.end({ x: 150, y: 130 })
-    expect(apply.mock.calls[0]?.[0]).toEqual([
-      { elementId: id, values: { x: 120 } }
-    ])
+    expect(sync).toHaveBeenCalledExactlyOnceWith([id], ['x'])
+    expect(apply).not.toHaveBeenCalled()
+    expect(projection.get(id)).toMatchObject({ x: 120, y: 100 })
     await controller.beginTransform('resize', { x: 220, y: 200 })
     await controller.move({ x: 250, y: 200 })
     await controller.end({ x: 250, y: 200 })
-    expect(apply.mock.calls[1]?.[0]).toEqual([
+    expect(apply.mock.calls[0]?.[0]).toEqual([
       { elementId: id, values: { width: 130 } }
     ])
     expect(restore).not.toHaveBeenCalled()
@@ -414,14 +487,12 @@ it('commits the last absolute fields once and recomputes only when release diffe
 
   expect(preview).toHaveProperty('fields')
   rotation.mockClear()
-  expect(targets.movement?.edits).toEqual([
-    { elementId: 'a', values: { x: 23, y: 42 } }
-  ])
+  expect(targets.batch?.fields.map((f) => f.values[0])).toEqual([23, 42])
+  expect(targets.keys).toEqual(['x', 'y'])
   expect(rotation).not.toHaveBeenCalled()
   movementPreview(board, targets, origin, point, { x: 33, y: 40 }, false)
-  expect(targets.movement?.edits).toEqual([
-    { elementId: 'a', values: { x: 35, y: 43 } }
-  ])
+  expect(targets.batch?.fields.map((f) => f.values[0])).toEqual([35, 43])
+  expect(targets.keys).toEqual(['x', 'y'])
   expect(rotation).toHaveBeenCalledTimes(1)
 })
 
@@ -441,11 +512,13 @@ it('skips target reads inside the click tolerance and commits a release without 
     )
     const preview = vi.spyOn(session.core, 'updateLocalComputedData')
 
+    controller.hover({ x: 130, y: 130 })
     await controller.begin({ x: 130, y: 130 })
     await controller.move({ x: 131, y: 131 })
     await controller.end({ x: 131, y: 131 })
     expect(reads).not.toHaveBeenCalled()
     expect(preview).not.toHaveBeenCalled()
+    controller.hover({ x: 130, y: 130 })
     await controller.begin({ x: 130, y: 130 })
     await controller.end({ x: 150, y: 140 })
     expect(reads).toHaveBeenCalledTimes(1)
@@ -539,7 +612,7 @@ it('rejects the entire translated extent before testing individual drops and adm
       { x: 32, y: 18 },
       false
     )
-    if (!targets.drop || !targets.movement) {
+    if (!targets.drop) {
       throw new Error('Missing frame plan')
     }
 
@@ -562,7 +635,7 @@ it('rejects the entire translated extent before testing individual drops and adm
       { x: 700, y: 44 },
       false
     )
-    expect([...targets.movement.destinations.values()]).toEqual([id, id])
+    expect(Array.from(targets.destinations?.values() ?? [])).toEqual([id, id])
     movementPreview(
       projection,
       targets,
@@ -571,8 +644,8 @@ it('rejects the entire translated extent before testing individual drops and adm
       { x: 30, y: 44 },
       false
     )
-    expect(targets.movement.destinations.size).toBe(0)
-    expect(targets.movement.edits[0].values).toEqual({ x: 130, y: 184 })
+    expect(targets.destinations?.size).toBe(0)
+    expect(targets.batch?.fields.map((f) => f.values[0])).toEqual([130, 184])
   } finally {
     await session.dispose()
   }

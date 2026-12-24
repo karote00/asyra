@@ -64,6 +64,7 @@ it('owns a drag in Feature session arbitration and cancels before history', asyn
   try {
     const id = session.commands.create('rectangle', { x: 100, y: 100 })
 
+    controller.hover({ x: 120, y: 120 })
     await controller.begin({ x: 120, y: 120 })
     expect(getSessionManager().getAllActiveSessions().size).toBe(1)
     await controller.move({ x: 220, y: 120 })
@@ -107,6 +108,7 @@ it('uses indexed live marquee hits without moving the initial selection', async 
     const index = vi.spyOn(session.core, 'getElementIdsInBounds')
     const scan = vi.spyOn(session.projection.worldNodes, 'values')
 
+    controller.hover({ x: 50, y: 50 })
     await controller.begin({ x: 50, y: 50 }, true)
     await controller.move({ x: 100, y: 120 }, true)
     expect(controller.get('selected')).toEqual([first, second])
@@ -128,11 +130,18 @@ it('uses indexed live marquee hits without moving the initial selection', async 
       height: 150 + MAX_BORDER_WIDTH
     })
     expect(session.core.getUndoHistoryDepth()).toBe(2)
+    controller.hover({ x: 50, y: 50 })
     await controller.begin({ x: 50, y: 50 }, true)
+    await controller.move({ x: 120, y: 120 }, true)
+    expect(controller.get('selected')).toEqual([first])
+    index.mockClear()
     await controller.end({ x: 120, y: 120 }, true)
+    expect(index).not.toHaveBeenCalled()
     expect(controller.get('selected')).toEqual([first])
     session.setReadOnly(true)
+    controller.hover({ x: 200, y: 200 })
     await controller.begin({ x: 200, y: 200 })
+    await controller.move({ x: 120, y: 120 })
     await controller.end({ x: 120, y: 120 })
     expect(controller.get('selected')).toEqual([second])
   } finally {
@@ -158,6 +167,7 @@ it('restores computed previews when a Feature handler fails', async () => {
       throw new Error('Preview producer failed')
     }
 
+    controller.hover({ x: 120, y: 120 })
     await controller.begin({ x: 120, y: 120 })
     await expect(controller.move({ x: 220, y: 120 })).rejects.toThrow(
       'Preview producer failed'
@@ -191,6 +201,7 @@ it('allows a higher priority Feature to own the same pointer session exclusively
   })
   try {
     await controller.tool('rectangle')
+    controller.hover({ x: 100, y: 100 })
     await controller.begin({ x: 100, y: 100 })
     expect(
       getSessionManager().isFeatureActive('board-test-exclusive-tool')
@@ -281,6 +292,7 @@ it('publishes transient preview changes through Core without document history or
   const controller = createBoardController(session)
 
   try {
+    controller.hover({ x: 100, y: 100 })
     await controller.begin({ x: 100, y: 100 })
     await controller.move({ x: 200, y: 200 })
     expect(session.core.getSystemProperty('drawingPreview')).toEqual(
@@ -314,7 +326,10 @@ it('excludes locked and hidden objects from a canvas marquee', async () => {
 
     session.core.updateElementData(locked, { lock: true })
     session.core.updateElementData(hidden, { visible: false })
+    controller.hover({ x: 50, y: 50 })
     await controller.begin({ x: 50, y: 50 })
+    await controller.move({ x: 400, y: 200 })
+    expect(controller.get('selected')).toEqual([visible])
     await controller.end({ x: 400, y: 200 })
     expect(controller.get('selected')).toEqual([visible])
   } finally {
@@ -338,6 +353,7 @@ it('keeps toolbar, automatic tool return and external Core changes on one primar
     expect(session.core.getSystemProperty(key)).toBe('rectangle')
     expect(session.core.getUIProperty(key)).toBe('rectangle')
     expect(change).toHaveBeenCalledTimes(1)
+    controller.hover({ x: 100, y: 100 })
     await controller.begin({ x: 100, y: 100 })
     await controller.end({ x: 200, y: 200 })
     expect(session.core.getSystemProperty(key)).toBe('select')
@@ -401,6 +417,7 @@ it('projects live geometry through UI Context during a Feature and restores on c
     const stop = session.core.onUIPropertyChange('width', width)
 
     width.mockClear()
+    controller.hover({ x: 120, y: 120 })
     await controller.begin({ x: 120, y: 120 })
     await controller.move({ x: 220, y: 170 })
     expect(session.core.getUIProperty('y')).toBe(150)

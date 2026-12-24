@@ -94,13 +94,7 @@ export function frameDrop(
     )
   }
 
-  function consider(
-    edit: PositionEdit,
-    x: number,
-    y: number,
-    parentId: string,
-    movement: Movement
-  ) {
+  function consider(id: string, x: number, y: number, parentId: string) {
     if (
       parentId === workspace &&
       (x < left || y < top || x > right || y > bottom)
@@ -108,7 +102,6 @@ export function frameDrop(
       return
     }
 
-    const { elementId: id } = edit
     const parent = frames.get(parentId)
 
     if ((parentId !== workspace && !parent) || board.frameIds.has(id)) {
@@ -151,10 +144,27 @@ export function frameDrop(
       return
     }
 
+    return target
+  }
+
+  // Compute the destination-local pose once from the effective source pose,
+  // before reparenting changes the coordinate system.
+  function place(id: string, target: string, x: number, y: number) {
+    const node = board.nodes.read(id)
+
+    if (!node) {
+      throw new Error('Missing object')
+    }
+
+    const parent = frames.get(node.parentId)
+    const origin = parent ? transformPoint(parent, { x, y }) : { x, y }
+    const pose = {
+      ...origin,
+      rotation: node.rotation + (parent?.rotation ?? 0)
+    }
     const destination = frames.get(target)
 
-    movement.destinations.set(id, target)
-    edit.values = destination
+    return destination
       ? {
           ...inversePoint(destination, pose),
           rotation: pose.rotation - destination.rotation
@@ -162,5 +172,5 @@ export function frameDrop(
       : pose
   }
 
-  return { intersects, consider }
+  return { intersects, consider, place }
 }

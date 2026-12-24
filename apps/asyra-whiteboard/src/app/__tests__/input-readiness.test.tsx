@@ -44,7 +44,7 @@ it('selects a connection from native input at the first committed canvas layout'
       }
 
       document.elementFromPoint = () => canvas
-      for (const type of ['mousedown', 'mouseup']) {
+      for (const type of ['mousemove', 'mousedown', 'mouseup']) {
         canvas.dispatchEvent(
           new MouseEvent(type, {
             bubbles: true,

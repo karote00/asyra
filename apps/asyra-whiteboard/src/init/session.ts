@@ -82,6 +82,7 @@ export function createSession(
   let disposal: Promise<void> | undefined
 
   applyPreset(core, {
+    enginePointerEvents: 'move',
     pointerMoveDuringDrag: false,
     defaults: [
       PresetDefaults.BASIC_SHAPES,

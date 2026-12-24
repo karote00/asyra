@@ -237,13 +237,13 @@ try {
 
       const target = document.querySelector('[data-board-pointer="canvas"]')
 
-      function mouse(type, dx, dy) {
+      function mouse(type, dx, dy, buttons = type === 'mouseup' ? 0 : 1) {
         target.dispatchEvent(
           new MouseEvent(type, {
             bubbles: true,
             cancelable: true,
             button: 0,
-            buttons: type === 'mouseup' ? 0 : 1,
+            buttons,
             clientX: 224 + (128 + dx) / scale,
             clientY: 224 + dy / scale
           })
@@ -253,6 +253,8 @@ try {
       const history = core.getUndoHistoryDepth()
       const phases = profile ? window.profileDrag(session) : undefined
 
+      mouse('mousemove', 0, 0, 0)
+      await window.next()
       phases?.start('press')
       const before = performance.now()
 
