@@ -56,9 +56,9 @@ export class BoardGeometry {
     return this.worldNodes.compositions
   }
 
-  outline(id: string) {
+  outline(id: string, node?: BoardNode) {
     return this.paths.has(id)
-      ? this.nodes.derived<readonly Point[]>(id, 'shapeOutline')
+      ? this.nodes.derived<readonly Point[]>(id, 'shapeOutline', node)
       : undefined
   }
 
@@ -128,10 +128,10 @@ export class BoardGeometry {
     this.labelViewport = new LabelViewport(core)
   }
 
-  getTextLayout(id: string) {
-    return this.nodes.read(id)?.kind === 'arrow'
+  getTextLayout(id: string, node = this.nodes.read(id)) {
+    return node?.kind === 'arrow'
       ? this.arrowPresentations.get(id)?.label
-      : this.nodes.derived<LabelLayout>(id, 'labelLayout')
+      : this.nodes.derived<LabelLayout>(id, 'labelLayout', node)
   }
 
   private fitted?: { revision: number; bounds?: Bounds }

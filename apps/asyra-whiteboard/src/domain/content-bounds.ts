@@ -5,7 +5,6 @@ import { ARROW_LABEL_PADDING, type ArrowPresentation } from './arrow-label'
 export { ARROW_LABEL_PADDING } from './arrow-label'
 
 export type BoardRenderValues = BoardValues & {
-  labelInViewport?: boolean
   editingText?: boolean
   resolvedPoints?: Point[]
   arrowPresentation?: ArrowPresentation

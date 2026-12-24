@@ -274,6 +274,13 @@ it('reuses a verified selection translation and invalidates on changed membershi
     draw(canvas)
     const boxes = vi.spyOn(bounds, 'worldBounds')
 
+    commands.select([a, b, c])
+    draw(canvas)
+    expect(boxes).toHaveBeenCalledOnce()
+    commands.select([a, b])
+    draw(canvas)
+    boxes.mockClear()
+
     const move = (id: string, x: number) => ({ id, values: { x } })
 
     commands.preview([move(a, 110), move(b, 210)])

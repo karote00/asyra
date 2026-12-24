@@ -55,6 +55,7 @@ it('prepares once per preview revision, projects only on change and clears cance
     points: []
   }
   update(canvas)
+  expect(prepare).toHaveBeenCalledOnce()
   expect(canvas.polygon).toHaveBeenCalledWith(
     [
       { x: 50, y: 60 },
