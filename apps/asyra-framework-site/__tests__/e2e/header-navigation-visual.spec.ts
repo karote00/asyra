@@ -100,6 +100,9 @@ test('homepage navigation works with keyboard and no JavaScript at desktop and m
       const nav = page.getByRole('navigation', { name: 'Primary navigation' })
 
       await expect(
+        nav.getByRole('link', { name: 'Blog', exact: true })
+      ).toBeVisible()
+      await expect(
         nav.getByRole('link', { name: 'Docs', exact: true })
       ).toBeVisible()
       expect(
@@ -208,6 +211,7 @@ test('mobile menu presents every destination as one uniform full-height list', a
 
   expect(await links.allTextContents()).toEqual([
     'Docs',
+    'Blog',
     'Runtime Atlas',
     'Asyra Design',
     'Releases',

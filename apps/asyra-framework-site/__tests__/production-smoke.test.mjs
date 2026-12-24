@@ -12,6 +12,7 @@ async function exercise(mutate) {
       '/',
       'An idea worth building. Change the rule. Keep the work. Choose your starting point.'
     ],
+    ['/blog', 'Asyra Blog'],
     ['/atlas', 'Don’t take the architecture on faith. Run it.'],
     ['/engineering/ci', 'CI Atlas'],
     ['/docs', 'Asyra Framework'],

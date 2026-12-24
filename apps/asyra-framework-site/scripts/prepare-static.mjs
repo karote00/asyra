@@ -4,7 +4,10 @@ import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { siteSecurityHeaders } from '../lib/site-security-headers.mjs'
+import {
+  blogDocumentHeaders,
+  siteSecurityHeaders
+} from '../lib/site-security-headers.mjs'
 
 const siteRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -18,6 +21,12 @@ await writeFile(
   [
     '/*',
     ...headers.map(({ key, value }) => `  ${key}: ${value}`),
+    ...blogDocumentHeaders().flatMap(({ source, headers: overrides }) => [
+      source,
+      '  ! Content-Security-Policy',
+      ...overrides.map(({ key, value }) => `  ${key}: ${value}`),
+      '  Cache-Control: public, max-age=0, must-revalidate, no-transform'
+    ]),
     ...['/docs', '/docs/*'].flatMap((route) => [
       route,
       '  Cache-Control: public, max-age=0, must-revalidate, no-transform'

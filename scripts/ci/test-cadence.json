@@ -744,6 +744,13 @@
         }
       },
       {
+        "reason": "site-blog",
+        "pattern": "apps/asyra-framework-site/((app|public)/blog/.+|lib/site-security-headers\\.mjs)",
+        "proofs": {
+          "apps/asyra-framework-site": ["__tests__/e2e/blog.spec.ts"]
+        }
+      },
+      {
         "reason": "site-links",
         "pattern": "apps/asyra-framework-site/(app/sitemap\\..*|lib/(routes|links|navigation)[^/]*\\..*)",
         "proofs": {
@@ -1457,6 +1464,7 @@
       "daily": [
         "__tests__/e2e/action-film.spec.ts",
         "__tests__/e2e/architecture-story.spec.ts",
+        "__tests__/e2e/blog.spec.ts",
         "__tests__/e2e/brand-story.spec.ts",
         "__tests__/e2e/ci-atlas.spec.ts",
         "__tests__/e2e/development-shell.spec.ts",

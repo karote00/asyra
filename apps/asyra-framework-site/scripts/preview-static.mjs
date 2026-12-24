@@ -5,7 +5,10 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 import { gzipSync } from 'node:zlib'
-import { siteSecurityHeaders } from '../lib/site-security-headers.mjs'
+import {
+  blogDocumentHeaders,
+  siteSecurityHeaders
+} from '../lib/site-security-headers.mjs'
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -28,6 +31,7 @@ const types = {
   '.txt': 'text/plain; charset=utf-8',
   '.json': 'application/json',
   '.xml': 'application/xml',
+  '.zip': 'application/zip',
   '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
@@ -35,6 +39,7 @@ const types = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2'
 }
+const documents = blogDocumentHeaders()
 const server = createServer(async (request, response) => {
   try {
     const route = decodeURIComponent(new URL(request.url, origin).pathname)
@@ -74,6 +79,12 @@ const server = createServer(async (request, response) => {
         ({ key, value }) => [key, value]
       )
     )
+
+    const document = documents.find(({ source }) => source === route)
+
+    for (const { key, value } of document?.headers ?? []) {
+      headers[key] = value
+    }
 
     headers['Content-Type'] = type
     if (
