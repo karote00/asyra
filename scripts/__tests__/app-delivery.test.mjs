@@ -1,50 +1,95 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { copyTemplateSources } from '../copy-template-sources.mjs'
+import {
+  existsSync,
+  readFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { join } from 'node:path'
 import { URL } from 'node:url'
 import test from 'node:test'
 
 for (const product of ['asyra-design', 'asyra-whiteboard']) {
-  test(product + ' delivers App sources without repository build tools', () => {
-    const root = join('create-app', product, 'template')
-    const manifest = JSON.parse(
-      readFileSync(join(root, 'package.json'), 'utf8')
-    )
-
-    const app = JSON.parse(
-      readFileSync(join('apps', product, 'package.json'), 'utf8')
-    )
-
-    assert.deepEqual(app.exports, manifest.exports)
-    assert.deepEqual(manifest.exports, { './workspace': './src/workspace.tsx' })
-    assert.doesNotMatch(
-      JSON.stringify(manifest),
-      /workspace:|\.\.\/\.\.\/node_modules/
-    )
-    for (const name of [
-      'test-data/knowledge-evaluation/README.md',
-      'sdk-build.mjs',
-      'sdk.config.mjs',
-      'sdk-types.mjs',
-      'packages',
-      '.env',
-      '.local'
-    ]) {
-      assert.equal(existsSync(join(root, name)), false, name)
-    }
-
-    for (const name of [
-      '.env.example',
-      'src/workspace.tsx',
-      'vite.build.config.ts',
-      'vite.config.ts'
-    ]) {
-      assert.deepEqual(
-        readFileSync(join(root, name)),
-        readFileSync(join('apps', product, name))
+  test(
+    product + ' delivers App sources without repository build tools',
+    (t) => {
+      const root = join('create-app', product, 'template')
+      const manifest = JSON.parse(
+        readFileSync(join(root, 'package.json'), 'utf8')
       )
+
+      const app = JSON.parse(
+        readFileSync(join('apps', product, 'package.json'), 'utf8')
+      )
+
+      assert.deepEqual(app.exports, manifest.exports)
+      assert.deepEqual(manifest.exports, {
+        './workspace': './src/workspace.tsx'
+      })
+      assert.doesNotMatch(
+        JSON.stringify(manifest),
+        /workspace:|\.\.\/\.\.\/node_modules/
+      )
+      for (const name of [
+        'test-data/knowledge-evaluation/README.md',
+        'sdk-build.mjs',
+        'sdk.config.mjs',
+        'sdk-types.mjs',
+        'packages',
+        '.env',
+        '.local'
+      ]) {
+        assert.equal(existsSync(join(root, name)), false, name)
+      }
+
+      // Release checks compare the entire committed template. During development
+      // exercise the same copy step with current sources in an isolated directory.
+      mkdirSync('tmp', { recursive: true })
+      const scratch = mkdtempSync('tmp/editor-sources-')
+
+      t.after(() => rmSync(scratch, { recursive: true, force: true }))
+      const input = join(scratch, 'input')
+      const output = join(scratch, 'output')
+
+      mkdirSync(join(input, 'src'), { recursive: true })
+      mkdirSync(join(input, '.local'))
+      const files = new Map()
+
+      for (const name of [
+        '.env.example',
+        'src/workspace.tsx',
+        'vite.build.config.ts',
+        'vite.config.ts'
+      ]) {
+        const bytes = readFileSync(join('apps', product, name))
+        const committed = readFileSync(join(root, name))
+
+        if (name === manifest.exports['./workspace'].slice(2)) {
+          const entry =
+            product === 'asyra-design'
+              ? 'export function mount('
+              : 'export async function mountWorkspace('
+
+          assert.ok(bytes.includes(entry))
+          assert.ok(committed.includes(entry))
+        } else {
+          assert.deepEqual(committed, bytes)
+        }
+
+        files.set(name, bytes)
+        writeFileSync(join(input, name), bytes)
+      }
+
+      copyTemplateSources(input, output, true)
+      assert.equal(existsSync(join(output, '.local')), false)
+      for (const [name, bytes] of files) {
+        assert.deepEqual(readFileSync(join(output, name)), bytes)
+      }
     }
-  })
+  )
 }
 
 for (const directory of [

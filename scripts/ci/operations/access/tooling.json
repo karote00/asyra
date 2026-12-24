@@ -139,7 +139,9 @@
       "import": {
         "pathToFileURL(file)": "scratch"
       },
+      "presence": { "join(output, '.local')": "scratch" },
       "read": {
+        "join(output, name)": "scratch",
         "file": "scratch",
         "identical": "scratch",
         "next": "scratch",
@@ -516,6 +518,13 @@
   },
   "scripts/__tests__/release-guidance-squash.test.mjs": {
     "scratch": ["tmp"]
+  },
+  "scripts/copy-template-sources.mjs": {
+    "runtime": {
+      "metadata": {
+        "source": "scratch"
+      }
+    }
   },
   "scripts/docs/__tests__/release-update-guidance.test.mjs": {
     "scratch": ["tmp"]

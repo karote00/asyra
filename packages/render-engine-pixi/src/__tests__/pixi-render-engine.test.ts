@@ -1,4 +1,7 @@
-import { registerTextLifecycleCases } from './text-lifecycle-cases.js'
+import {
+  verifyTextLifecycle,
+  verifyOffscreenText
+} from './text-lifecycle-cases.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runRenderEngineContract } from '@asyra/render-engine/testing'
 import type { RenderEngineInteractionEvent } from '@asyra/render-engine'
@@ -913,7 +916,11 @@ describe('PixiRenderEngine', () => {
     engine.destroy()
   })
 
-  registerTextLifecycleCases(pixiState.texts)
+  it('retains text across overview zoom, edits and fill removal, and releases the final owner', () =>
+    verifyTextLifecycle(pixiState.texts))
+
+  it('prepares original text off screen and upgrades only when the viewport or the label reaches it', () =>
+    verifyOffscreenText(pixiState.texts))
 
   it('materializes literal text and releases only owned text on clear and destroy', async () => {
     const engine = new PixiRenderEngine()
