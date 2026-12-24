@@ -750,6 +750,18 @@
           ]
         },
         {
+          "id": "functional.selection.wheel-interruption",
+          "stepId": "select-elements",
+          "testFile": "apps/asyra-design/e2e/selection.spec.ts",
+          "testName": "Element Selection commits the current area-selection preview once on wheel interruption",
+          "projectName": "chromium",
+          "implementationPaths": [
+            "apps/asyra-design/src/features/selection/feature.ts",
+            "apps/asyra-design/src/common-apis/selection.ts",
+            "apps/asyra-design/src/controllers/canvas-hierarchy-target.ts"
+          ]
+        },
+        {
           "id": "functional.selection.b29f5ef7b90d",
           "stepId": "select-elements",
           "testFile": "apps/asyra-design/e2e/selection.spec.ts",
@@ -2039,7 +2051,7 @@
           "id": "functional.properties.382a7a042b49",
           "stepId": "edit-fills",
           "testFile": "apps/asyra-design/e2e/properties.spec.ts",
-          "testName": "Property Management gradient strip stop drag publishes canonical frames without a mouse-up replay",
+          "testName": "Property Management gradient strip stop drag previews locally and commits only the last position",
           "projectName": "chromium",
           "implementationPaths": [
             "apps/asyra-design/src/common-apis/fills.ts",
