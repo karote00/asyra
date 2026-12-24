@@ -61,14 +61,22 @@ it('gives the selection drag priority only where the pointer ray meets its world
   )
 
   try {
-    expect(picking.moveTarget({ x: 1.5, y: -1.5 }, null)).toEqual({
+    const outside = { x: 1.5, y: -1.5 }
+    const inside = { x: 1.5, y: 1.5 }
+
+    expect(picking.hover(outside, null)).toBe('cylinder')
+    expect(picking.moveTarget(outside, null)).toEqual({
       id: 'cylinder',
       plane: [4.5, 1.5, -3]
     })
-    expect(picking.moveTarget({ x: 1.5, y: 1.5 }, null)).toEqual({
+    expect(picking.hover(inside, null)).toBe('cylinder')
+    expect(picking.moveTarget(inside, null)).toEqual({
       id: 'box',
-      plane: [0, 0, 0]
+      plane: [0, 0, 0],
+      selected: ['box'],
+      clickId: 'cylinder'
     })
+    expect(core.pickSpatialAtClientPoint).toHaveBeenCalledTimes(2)
     expect(readBounds).toHaveBeenCalledOnce()
     expect(getSpatialRayAtClientPoint).toHaveBeenCalledTimes(2)
     expect(projectSpatialPoint).not.toHaveBeenCalled()
