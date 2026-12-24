@@ -626,7 +626,7 @@ export async function mountStudio(
       renderWindow(new Set(ids))
     }
 
-    const count = runtime.model.rows.size
+    const count = apis.getModelIds().length
 
     element('count').textContent = String(count)
     element('scene-empty').hidden = count > 0
