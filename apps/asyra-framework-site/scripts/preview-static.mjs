@@ -5,6 +5,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 import { gzipSync } from 'node:zlib'
+import { blogEntry } from '../lib/blog-entry.mjs'
 import {
   blogDocumentHeaders,
   siteSecurityHeaders
@@ -42,7 +43,15 @@ const types = {
 const documents = blogDocumentHeaders()
 const server = createServer(async (request, response) => {
   try {
-    const route = decodeURIComponent(new URL(request.url, origin).pathname)
+    const url = new URL(request.url, origin)
+    const route = decodeURIComponent(url.pathname)
+
+    if (route === '/blog' || route === '/blog/') {
+      response.writeHead(302, { Location: blogEntry + url.search }).end()
+
+      return
+    }
+
     const requested = path.resolve(root, `.${route}`)
 
     if (!requested.startsWith(`${root}${path.sep}`) && requested !== root) {

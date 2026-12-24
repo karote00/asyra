@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { NextConfig } from 'next'
+import { blogEntry } from './lib/blog-entry.mjs'
 import {
   blogDocumentHeaders,
   siteSecurityHeaders
@@ -21,6 +22,14 @@ const nextConfig: NextConfig = {
   ...(process.env.SITE_OUTPUT === 'export'
     ? { output: 'export' as const }
     : {
+        async redirects() {
+          return [{ source: '/blog', destination: blogEntry, permanent: false }]
+        },
+
+        async rewrites() {
+          return [{ source: blogEntry, destination: blogEntry + '.html' }]
+        },
+
         async headers() {
           return [
             { source: '/(.*)', headers: siteSecurityHeaders() },

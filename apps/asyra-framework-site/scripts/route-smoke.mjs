@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import process from 'node:process'
 import { loadVerifiedPublicContent } from '../lib/content.mjs'
+import { blogEntry } from '../lib/blog-entry.mjs'
 
 const baseUrl = process.env.SITE_URL ?? 'http://127.0.0.1:3020'
 
@@ -14,7 +15,7 @@ const publicRoutes = new Set([
   '/asyra-design',
   '/releases',
   '/roadmap',
-  '/blog',
+  blogEntry,
   ...pages.map(({ href }) => href)
 ])
 const discovery = ['/robots.txt', '/sitemap.xml', '/llms.txt']
@@ -57,7 +58,7 @@ assert.doesNotMatch(homeText, /2025|2026|MIT License|Open source/i)
 assert.doesNotMatch(home, /2025|Open source|Asyra Systems?|Inc\.|Company/i)
 
 for (const [route, copy] of [
-  ['/blog', 'Asyra Blog'],
+  [blogEntry, 'How much Asyra do you need?'],
   ['/atlas', 'Don’t take the architecture on faith. Run it.'],
   ['/engineering/ci', 'CI Atlas'],
   ['/docs', 'Asyra Framework'],

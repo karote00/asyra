@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { loadVerifiedPublicContent } from '../lib/content.mjs'
+import { blogEntry } from '../lib/blog-entry.mjs'
 
 export async function checkProduction(suppliedUrl, request) {
   assert.ok(suppliedUrl, 'SITE_URL is required for production verification')
@@ -62,7 +63,7 @@ export async function checkProduction(suppliedUrl, request) {
         '/asyra-design',
         '/releases',
         '/roadmap',
-        '/blog',
+        blogEntry,
         ...pages.map(({ href }) => href)
       ].map((route) => new URL(route, origin).href)
     )
@@ -78,7 +79,7 @@ export async function checkProduction(suppliedUrl, request) {
   )
 
   for (const [route, copy] of [
-    ['/blog', 'Asyra Blog'],
+    [blogEntry, 'How much Asyra do you need?'],
     ['/atlas', 'Don’t take the architecture on faith. Run it.'],
     ['/engineering/ci', 'CI Atlas'],
     ['/docs', 'Asyra Framework'],

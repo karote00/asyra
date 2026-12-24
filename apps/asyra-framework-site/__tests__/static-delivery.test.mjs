@@ -50,7 +50,7 @@ artifactTest(
       '/asyra-design',
       '/releases',
       '/roadmap',
-      '/blog',
+      '/blog/How-Much-Asyra',
       ...manifest.pages.map((page) =>
         page.id === 'overview' ? '/docs' : `/docs/${page.id}`
       )
@@ -72,7 +72,11 @@ artifactTest(
       assert.ok(page.includes('<html'))
       const canonical = page.match(/<link rel="canonical" href="([^"]+)"/u)?.[1]
 
-      assert.equal(new URL(canonical).href, url, `Canonical URL for ${route}`)
+      if (route === '/blog/How-Much-Asyra') {
+        assert.equal(canonical, route)
+      } else {
+        assert.equal(new URL(canonical).href, url, `Canonical URL for ${route}`)
+      }
     }
 
     const robots = await readFile(path.join(root, 'robots.txt'), 'utf8')
@@ -118,6 +122,17 @@ artifactTest(
     const root = path.resolve(import.meta.dirname, '../out')
     const headers = await readFile(path.join(root, '_headers'), 'utf8')
     const directory = path.join(root, 'blog')
+
+    await assert.rejects(readFile(path.join(root, 'blog.html')), {
+      code: 'ENOENT'
+    })
+    await assert.rejects(readFile(path.join(directory, 'index.html')), {
+      code: 'ENOENT'
+    })
+    const redirects = await readFile(path.join(root, '_redirects'), 'utf8')
+
+    assert.match(redirects, /^\/blog \/blog\/How-Much-Asyra 302$/m)
+    assert.match(redirects, /^\/blog\/ \/blog\/How-Much-Asyra 302$/m)
     const { checksums } = JSON.parse(
       await readFile(path.join(directory, 'Asyra-Examples-v18.json'), 'utf8')
     )

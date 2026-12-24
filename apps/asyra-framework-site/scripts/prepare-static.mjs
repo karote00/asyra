@@ -4,6 +4,7 @@ import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { blogEntry } from '../lib/blog-entry.mjs'
 import {
   blogDocumentHeaders,
   siteSecurityHeaders
@@ -15,6 +16,11 @@ const siteRoot = path.resolve(
 )
 const outputRoot = path.join(siteRoot, 'out')
 const headers = siteSecurityHeaders({ ...process.env, NODE_ENV: 'production' })
+
+await writeFile(
+  path.join(outputRoot, '_redirects'),
+  `/blog ${blogEntry} 302\n/blog/ ${blogEntry} 302\n`
+)
 
 await writeFile(
   path.join(outputRoot, '_headers'),
