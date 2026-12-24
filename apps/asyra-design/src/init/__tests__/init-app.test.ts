@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as preset from '@asyra/preset'
 import core from '../../contexts'
+import { SystemPropertyKeys } from '../../constants'
 import * as textCapability from '../capabilities/init-text'
 import * as areaSelection from '../capabilities/init-area-selection'
 import * as aiDrawingProgress from '../capabilities/init-ai-drawing-progress'
@@ -113,6 +114,7 @@ describe('initApp preset composition', () => {
   })
 
   afterEach(() => {
+    core.unregisterSystemProperty(SystemPropertyKeys.CONVERSATION_DRAFTS)
     vi.restoreAllMocks()
   })
 

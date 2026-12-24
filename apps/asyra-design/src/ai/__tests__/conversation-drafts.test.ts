@@ -10,6 +10,7 @@ const owners: ReturnType<typeof createConversationDrafts>[] = []
 afterEach(() => {
   owners.forEach((owner) => owner.dispose())
   owners.length = 0
+  core.unregisterSystemProperty(SystemPropertyKeys.CONVERSATION_DRAFTS)
   vi.restoreAllMocks()
 })
 
