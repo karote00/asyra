@@ -22,6 +22,12 @@ interface Slot {
   indices: number[]
 }
 
+function hasNoPaint(graphic: Graphics) {
+  return (
+    !graphic.context.customShader && graphic.context.instructions.length === 0
+  )
+}
+
 /** Native tessellation remains authoritative. A single solid stroke can reuse
  * its index range when every local index is identical. Never keep a reference
  * to the source index array: Pixi recycles it on context update or unload. */
@@ -31,7 +37,9 @@ export class RetainedGraphicsPipe implements RenderPipe<RetainedGraphics> {
     name: pipeName
   }
 
-  private slots = new WeakMap<Graphics, Slot>()
+  // null owns no draw instruction. Pixi still visits children and applies
+  // their parent's transform, effects and interaction rules.
+  private slots = new WeakMap<Graphics, Slot | null>()
 
   constructor(private readonly renderer: WebGLRenderer | WebGPURenderer) {}
 
@@ -64,6 +72,12 @@ export class RetainedGraphicsPipe implements RenderPipe<RetainedGraphics> {
   }
 
   addRenderable(graphic: Graphics, instructions: InstructionSet) {
+    if (hasNoPaint(graphic)) {
+      this.slots.set(graphic, null)
+
+      return
+    }
+
     const source = this.stroke(graphic)
 
     if (!source) {
@@ -87,6 +101,14 @@ export class RetainedGraphicsPipe implements RenderPipe<RetainedGraphics> {
 
   validateRenderable(graphic: Graphics) {
     const slot = this.slots.get(graphic)
+
+    if (slot === null) {
+      return !hasNoPaint(graphic)
+    }
+
+    if (hasNoPaint(graphic)) {
+      return true
+    }
 
     if (!slot) {
       return this.renderer.renderPipes.graphics.validateRenderable(graphic)
@@ -122,6 +144,10 @@ export class RetainedGraphicsPipe implements RenderPipe<RetainedGraphics> {
 
   updateRenderable(graphic: Graphics) {
     const slot = this.slots.get(graphic)
+
+    if (slot === null) {
+      return
+    }
 
     if (slot) {
       slot.batch._batcher.updateElement(slot.batch)

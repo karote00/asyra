@@ -109,3 +109,36 @@ it('retains one stroke slot only while all native indices and batch inputs match
     pipe.destroy()
   }
 })
+
+it('keeps an empty parent out of child batches and restores its own paint when it gains geometry', () => {
+  const { graphic, pipe, batch, graphics, instructions } = fixture()
+
+  try {
+    graphic.clear()
+    expect(pipe.validateRenderable(graphic)).toBe(true)
+    pipe.addRenderable(graphic, instructions)
+    pipe.updateRenderable(graphic)
+    expect(graphics.addRenderable).not.toHaveBeenCalled()
+    expect(graphics.updateRenderable).not.toHaveBeenCalled()
+    expect(batch.addToBatch).toHaveBeenCalledOnce()
+    expect(pipe.validateRenderable(graphic)).toBe(false)
+
+    graphic.rect(0, 0, 100, 80).fill(0xabcdef)
+    expect(pipe.validateRenderable(graphic)).toBe(true)
+    pipe.addRenderable(graphic, instructions)
+    expect(graphics.addRenderable).toHaveBeenCalledOnce()
+    pipe.updateRenderable(graphic)
+    expect(graphics.updateRenderable).toHaveBeenCalledOnce()
+    graphic.clear()
+    expect(pipe.validateRenderable(graphic)).toBe(true)
+    pipe.addRenderable(graphic, instructions)
+    expect(graphics.addRenderable).toHaveBeenCalledOnce()
+    pipe.destroyRenderable(graphic)
+    graphic.moveTo(0, 0).lineTo(10, 10).stroke({ width: 2 })
+    pipe.addRenderable(graphic, instructions)
+    expect(batch.addToBatch).toHaveBeenCalledTimes(2)
+  } finally {
+    pipe.destroy()
+    graphic.destroy()
+  }
+})
