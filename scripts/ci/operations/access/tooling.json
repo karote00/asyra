@@ -472,7 +472,10 @@
     "data": ["packages/*/package.json"]
   },
   "scripts/__tests__/release-generator.test.mjs": {
-    "data": ["scripts/release-template.js"],
+    "data": [
+      "scripts/release-template.js",
+      "scripts/copy-template-sources.mjs"
+    ],
     "tools": ["glob"],
     "scratch": ["tmp"],
     "runtime": {
