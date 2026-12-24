@@ -158,22 +158,21 @@ export function bindNavigation(
           }
         }
       ],
-      'model.navigation.zoom': [
+      [InputSystemEvents.INPUT_WHEEL_SCROLL]: [
         {
           type: InputType.WHEEL,
           keys: [PointerKey.WHEEL],
 
           callback(raw) {
-            if (capture || raw.modifiers.alt || raw.modifiers.meta) {
+            if (
+              capture ||
+              raw.modifiers.alt ||
+              (!raw.pointer.deltaX && !raw.pointer.deltaY)
+            ) {
               return false
             }
 
-            runtime.actions.zoom(
-              Math.exp(
-                Math.max(-100, Math.min(100, metadata.wheelDelta(raw))) * 0.002
-              ),
-              { x: raw.pointer.clientX, y: raw.pointer.clientY }
-            )
+            raw.detail = { wheel: metadata.wheel(raw) }
           }
         }
       ],

@@ -15,7 +15,8 @@ editing text fields. Completed document edits save automatically in this browser
 | Clear / cancel active drag                      | Escape                                                                              |
 | Orbit freely                                    | Option/Alt+left-drag, middle-drag, or O then left-drag                              |
 | Pan                                             | Option/Alt+Shift+left-drag, Space+left-drag, right-drag, or H then left-drag        |
-| Zoom                                            | Touchpad scrolling or mouse wheel                                                   |
+| Pan horizontally or vertically                  | Touchpad scrolling or mouse wheel                                                   |
+| Zoom at the cursor                              | Ctrl or Command + wheel, or trackpad pinch delivered as Ctrl + wheel                |
 | Frame selection / entire model                  | F / Mod+1 or Home, or toolbar framing icons                                                  |
 | Front / Right / Top / Perspective               | 1 / 3 / 7 / 0                                                                       |
 | Orient camera                                   | Click a cube face or axis; drag the cube; arrow keys while focused                  |

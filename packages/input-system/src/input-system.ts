@@ -12,6 +12,7 @@ import {
   KeyboardKey,
   arrEqual,
   PointerEventData,
+  WheelEventData,
   DefaultPointerEventData,
   measureBrowserDragPhase
 } from '@asyra/utils'
@@ -838,18 +839,16 @@ class InputSystem {
   }
 
   private handleWheel = (event: WheelEvent) => {
-    const deltaX = event.deltaX
-    const deltaY = event.deltaY
-
     if (this.keyMap.isSpecialEvent(SpecialEvent.WHEEL)) {
       event.preventDefault()
       const key = SpecialEvent.WHEEL
 
       this.activeKeys.add(key)
 
-      const wheelData: PointerEventData = {
-        deltaX,
-        deltaY,
+      const wheelData: PointerEventData & WheelEventData = {
+        deltaMode: event.deltaMode,
+        deltaX: event.deltaX,
+        deltaY: event.deltaY,
         deltaZ: event.deltaZ,
         clientX: event.clientX,
         clientY: event.clientY,

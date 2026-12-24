@@ -90,14 +90,13 @@ shape admission contract; position and material are not shape dependencies.
 
 Use InputSystem for supported interactions, including canvas drag, hover, wheel
 actions and shortcuts. Native transport is allowed only where the current public
-contract lacks the operation. Current canvas exceptions are pointer capture and
-capture-loss/cancellation, native subpixel
-pointer coordinates, and wheel `deltaMode` metadata. Compatibility MouseEvent
+contract lacks the operation. Current canvas exceptions are pointer capture,
+capture loss, cancellation and native subpixel pointer coordinates. Compatibility MouseEvent
 coordinates lose fractional values; consume the matching PointerEvent metadata
 without changing input ordering or introducing a gesture controller.
 These adapters provide input to the same Framework session
 or registered callback; they do not own document state, history or rendering.
-The wheel metadata adapter performs no zoom. Input System routes all three
+Input System routes all three
 buttons through the same drag session with a four CSS pixel threshold.
 Pan, orbit, create, move and marquee are separate exclusive Features in that
 priority order. Session Manager picks the first accepting Feature once.
@@ -453,6 +452,13 @@ gestures use command-owned transactions with immediate state delivery and
 replace-latest history; Escape/outside close and selection/disposal retire the
 interaction. Popup focus protects scene shortcuts. Appearance edits skip the
 unchanged aggregate geometry budget; changed geometry retains full admission.
+
+One `INPUT_WHEEL_SCROLL` binding supplies each event's position, deltas and
+modifiers to the wheel Features. BIM converts `raw.pointer.deltaMode` to CSS
+pixels using 16 pixels per line or the canvas width and height per page.
+Scrolling pans both axes. Ctrl or Meta selects cursor-anchored zoom, including
+trackpad pinch delivered as Ctrl+wheel. Alt and captured drags suppress wheel
+navigation. Camera movement leaves the model, history and selection unchanged.
 
 Viewport navigation follows Blender's middle-drag orbit and Shift-middle-drag
 pan bindings, independently of the active tool. Touchpad users can use

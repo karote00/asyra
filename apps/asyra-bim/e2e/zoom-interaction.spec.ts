@@ -114,43 +114,109 @@ for (const scale of [1, 0.1, 0.001]) {
   })
 }
 
-test('zoom-aware wheel preserves the cursor anchor and uses visible depth', async ({
-  page
-}) => {
-  const point = await inspectSurface(page)
-  const before = await hitAt(page, point)
+async function afterWheel(
+  page: Page,
+  before: Awaited<ReturnType<typeof hitAt>>,
+  send: () => Promise<void>
+) {
+  // The camera changes before the renderer can project the new view.
+  const frame = await page.evaluateHandle((eye) => {
+    const r = window.modelStudio
 
-  await page.mouse.move(point.x, point.y)
-  await page.mouse.wheel(0, -80)
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      )
-  )
-  const after = await page.evaluate((before) => {
+    return {
+      done: new Promise<void>((resolve) => {
+        const off = r.core.subscribeToFrameComplete(() => {
+          if (r.getCamera().position.some((v, i) => v !== eye[i])) {
+            off()
+            resolve()
+          }
+        })
+      })
+    }
+  }, before.camera.position)
+
+  try {
+    await send()
+    await frame.evaluate(({ done }) => done)
+  } finally {
+    await frame.dispose()
+  }
+
+  return page.evaluate((before) => {
     const r = window.modelStudio
     const p = r.core.projectSpatialPoint(before.point).point
     const box = document.querySelector('#viewport')?.getBoundingClientRect()
 
     if (!p || !box) {
-      throw new Error('Missing zoom anchor')
+      throw new Error('Missing wheel reference')
     }
 
+    const camera = r.getCamera()
     const distance = (eye: readonly number[]) =>
       Math.hypot(...before.point.map((v, i) => v - eye[i]))
 
     return {
       x: p.x + box.x,
       y: p.y + box.y,
-      ratio: distance(r.getCamera().position) / distance(before.camera.position)
+      camera,
+      ratio: distance(camera.position) / distance(before.camera.position),
+      revision: r.getRevision(),
+      builds: r.model.preparation.builds
     }
   }, before)
+}
 
-  expect(after.x).toBeCloseTo(point.x, 1)
-  expect(after.y).toBeCloseTo(point.y, 1)
-  expect(after.ratio).toBeCloseTo(Math.exp(-80 * 0.002), 4)
+test('wheel pans both axes without zooming or editing the model', async ({
+  page
+}) => {
+  const point = await inspectSurface(page)
+  const before = await hitAt(page, point)
+
+  await page.mouse.move(point.x, point.y)
+  const after = await afterWheel(page, before, () => page.mouse.wheel(24, -16))
+
+  expect(after.x).toBeCloseTo(point.x - 24, 1)
+  expect(after.y).toBeCloseTo(point.y + 16, 1)
+  after.camera.position.forEach((v, i) =>
+    expect(v - after.camera.target[i]).toBeCloseTo(
+      before.camera.position[i] - before.camera.target[i],
+      8
+    )
+  )
+  expect(after.revision).toBe(before.revision)
+  expect(after.builds).toBe(before.builds)
 })
+
+for (const modifier of ['ctrlKey', 'metaKey'] as const) {
+  test(`zoom-aware wheel with ${modifier} preserves the cursor anchor and uses visible depth`, async ({
+    page
+  }) => {
+    const point = await inspectSurface(page)
+    const before = await hitAt(page, point)
+    const canvas = page.locator('#viewport canvas').first()
+    const cursor = { clientX: point.x, clientY: point.y }
+
+    const after = await afterWheel(page, before, () =>
+      canvas.dispatchEvent('wheel', {
+        ...cursor,
+        [modifier]: true,
+        deltaMode: 1,
+        deltaY: -5
+      })
+    )
+
+    expect(after.x).toBeCloseTo(point.x, 1)
+    expect(after.y).toBeCloseTo(point.y, 1)
+    expect(after.ratio).toBeCloseTo(Math.exp(-80 * 0.002), 4)
+
+    const pan = await afterWheel(page, { ...before, camera: after.camera }, () =>
+      canvas.dispatchEvent('wheel', { ...cursor, deltaY: 12 })
+    )
+
+    expect(pan.y).toBeCloseTo(point.y - 12, 1)
+    expect(pan.revision).toBe(before.revision)
+  })
+}
 
 test('zoom-aware orbit uses visible depth without moving the initial view', async ({
   page

@@ -11,6 +11,7 @@ import { modelingOperation } from '../common-apis/modeling-gesture.js'
 import { createGestureCommands } from '../common-apis/interaction.js'
 import { createViewAPIs } from '../common-apis/view.js'
 import { canvasGesture } from '../features/canvas-gesture.js'
+import { wheelNavigation } from '../features/wheel-navigation.js'
 import {
   CameraViews,
   creationTool,
@@ -458,6 +459,7 @@ export async function startModel(
     )
 
     releases.push(navigation.endNavigation)
+    wheelNavigation(core, navigation)
 
     const operation = modelingOperation(
       core,
