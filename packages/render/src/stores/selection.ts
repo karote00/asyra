@@ -1,23 +1,109 @@
+import type { SelectionDelta } from '@asyra/utils'
 import render from '../render.js'
 import selectionManager, { SelectionManager } from '@asyra/selection'
+
+/** Keep the public mutable view isolated from the selection owner. */
+class RenderSelectionChannel {
+  private ids = new Set<string>()
+
+  private previewSize?: number
+
+  get value() {
+    if (this.previewSize !== undefined) {
+      this.value = new Set(this.ids)
+    }
+
+    return this.ids
+  }
+
+  set value(ids: Set<string>) {
+    this.previewSize = undefined
+    this.ids = ids
+  }
+
+  reset() {
+    if (this.previewSize === undefined) {
+      this.ids.clear()
+    } else {
+      this.value = new Set()
+    }
+  }
+
+  update(ids: Set<string>, delta?: SelectionDelta) {
+    if (delta?.current === ids) {
+      this.ids = ids
+      this.previewSize = ids.size
+
+      return true
+    }
+
+    // An ordinary clear can empty the last preview Set in place.
+    const previous = this.ids
+    const size = this.previewSize ?? previous.size
+
+    if (size === ids.size) {
+      if (ids === previous) {
+        return false
+      }
+
+      let same = true
+
+      for (const id of ids) {
+        if (!previous.has(id)) {
+          same = false
+          break
+        }
+      }
+
+      if (same) {
+        return false
+      }
+    }
+
+    this.value = new Set(ids)
+
+    return true
+  }
+}
 
 class RenderSelection {
   selectionManager: SelectionManager
 
-  elementSelection: Set<string>
+  private readonly element = new RenderSelectionChannel()
 
-  vectorPointSelection: Set<string>
+  private readonly vectorPoint = new RenderSelectionChannel()
 
-  vectorSegmentSelection: Set<string>
+  private readonly vectorSegment = new RenderSelectionChannel()
 
   constructor(
     private readonly renderer = render,
     owner = selectionManager
   ) {
     this.selectionManager = owner
-    this.elementSelection = new Set()
-    this.vectorPointSelection = new Set()
-    this.vectorSegmentSelection = new Set()
+  }
+
+  get elementSelection() {
+    return this.element.value
+  }
+
+  set elementSelection(ids: Set<string>) {
+    this.element.value = ids
+  }
+
+  get vectorPointSelection() {
+    return this.vectorPoint.value
+  }
+
+  set vectorPointSelection(ids: Set<string>) {
+    this.vectorPoint.value = ids
+  }
+
+  get vectorSegmentSelection() {
+    return this.vectorSegment.value
+  }
+
+  set vectorSegmentSelection(ids: Set<string>) {
+    this.vectorSegment.value = ids
   }
 
   getElementSelection() {
@@ -27,51 +113,28 @@ class RenderSelection {
   }
 
   resetRuntime(): void {
-    this.elementSelection.clear()
-    this.vectorPointSelection.clear()
-    this.vectorSegmentSelection.clear()
+    this.element.reset()
+    this.vectorPoint.reset()
+    this.vectorSegment.reset()
   }
 
-  updateSelection(type: string) {
-    const selection = this.selectionManager.get(type)
-
-    if (!selection) {
-      return
-    }
-
-    const selectedIds = selection.getSelectedIds()
-
-    let previous: Set<string> | undefined
-
-    if (type === 'element') {
-      previous = this.elementSelection
-    } else if (type === 'vectorPoint') {
-      previous = this.vectorPointSelection
-    } else if (type === 'vectorSegment') {
-      previous = this.vectorSegmentSelection
-    }
-
+  updateSelection(type: string, delta?: SelectionDelta) {
     if (
-      !previous ||
-      (previous.size === selectedIds.size &&
-        [...selectedIds].every((id) => previous.has(id)))
+      type !== 'element' &&
+      type !== 'vectorPoint' &&
+      type !== 'vectorSegment'
     ) {
       return
     }
 
-    switch (type) {
-      case 'element':
-        this.elementSelection = new Set(selectedIds)
-        break
-      case 'vectorPoint':
-        this.vectorPointSelection = new Set(selectedIds)
-        break
-      case 'vectorSegment':
-        this.vectorSegmentSelection = new Set(selectedIds)
-        break
-    }
+    const selection = this.selectionManager.get(type)
 
-    this.renderer.requestRender()
+    if (
+      selection &&
+      this[type].update(selection.getSelectedIds('snapshot'), delta)
+    ) {
+      this.renderer.requestRender()
+    }
   }
 }
 

@@ -1,9 +1,12 @@
+import { RankedSnapshot } from './ranked-snapshot.js'
+import { RankedMembership } from './ranked-membership.js'
 import {
+  type RankedChanges,
   type EvnetOptions,
   type SelectionAction,
   type SelectionChannel
 } from '@asyra/utils'
-import type { SelectionChange } from '@asyra/utils'
+import type { SelectionChange, SelectionDelta } from '@asyra/utils'
 
 export interface SelectionDefinition {
   selectionType: SelectionChannel
@@ -30,6 +33,72 @@ export default class BaseSelection {
     }
 
     return nextIds.every((id) => this.selectedIds.has(id))
+  }
+
+  private replacePreview(current: Set<string>) {
+    if (this.selectedIds instanceof RankedSnapshot) {
+      this.selectedIds.retire()
+    }
+
+    this.prevSelectedIds = this.selectedIds
+    this.selectedIds = current
+  }
+
+  /** Replace local membership without creating a transaction change. */
+  preview(ids: readonly string[]): SelectionDelta | undefined {
+    const previous = this.selectedIds
+    const current = new Set(ids)
+    const added: string[] = []
+
+    for (const id of current) {
+      if (!previous.has(id)) {
+        added.push(id)
+      }
+    }
+
+    if (!added.length && previous.size === current.size) {
+      return
+    }
+
+    const removed: string[] = []
+
+    if (current.size - added.length < previous.size) {
+      for (const id of previous) {
+        if (!current.has(id)) {
+          removed.push(id)
+        }
+      }
+    }
+
+    this.replacePreview(current)
+
+    return { previous, current, added, removed }
+  }
+
+  beginRankedPreview() {
+    let membership: RankedMembership | undefined
+
+    return (
+      changes: RankedChanges,
+      resolve: (id: string) => string | null,
+      initialIds: readonly string[] = []
+    ) => {
+      if (changes.reset) {
+        membership = new RankedMembership(initialIds)
+      }
+
+      if (!membership) {
+        throw new Error('A ranked preview must start with a reset')
+      }
+
+      const delta = membership.apply(this.selectedIds, changes, resolve)
+
+      if (delta) {
+        this.replacePreview(delta.current)
+      }
+
+      return delta
+    }
   }
 
   select(ids: string[], options?: EvnetOptions): void {
@@ -81,12 +150,17 @@ export default class BaseSelection {
     this.addChange(this.metadata.selectAction, before, [], options)
   }
 
-  getSelectedIds(): Set<string> {
-    return this.selectedIds
+  /** Local preview consumers share the published view. Public reads retain a native Set. */
+  getSelectedIds(view?: 'snapshot'): Set<string> {
+    return !view && this.selectedIds instanceof RankedSnapshot
+      ? this.selectedIds.native()
+      : this.selectedIds
   }
 
   getPrevSelectedIds(): Set<string> {
-    return this.prevSelectedIds
+    return this.prevSelectedIds instanceof RankedSnapshot
+      ? this.prevSelectedIds.native()
+      : this.prevSelectedIds
   }
 
   getSelectionType(): SelectionChannel {
