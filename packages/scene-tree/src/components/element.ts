@@ -275,6 +275,7 @@ export function applyComputedFields(
 export function applyComputedSample(
   element: IElement,
   keys: readonly string[],
+  before: readonly Float64Array[],
   after: readonly Float64Array[],
   index: number,
   token: object,
@@ -293,7 +294,7 @@ export function applyComputedSample(
     component.set === Computed.prototype.set &&
     component.applyValue === Computed.prototype.applyValue
   ) {
-    component.applySample(keys, after, index, token, member, options)
+    component.applySample(keys, before, after, index, token, member, options)
 
     return true
   }

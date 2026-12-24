@@ -6093,13 +6093,17 @@ class SceneTree {
         )
       }
 
-      if (
-        this.preparedBatch.apply(
-          updates,
-          () => revision === this.localUpdateRevision,
-          options
-        )
-      ) {
+      const applied = this.preparedBatch.apply(
+        updates,
+        () => revision === this.localUpdateRevision,
+        options
+      )
+
+      if (applied !== false) {
+        if (applied !== true) {
+          this.applyLocalComputedChanges(applied, options)
+        }
+
         return
       }
 
@@ -6453,6 +6457,10 @@ class SceneTree {
     )
 
     if (fields) {
+      if ('fields' in fields && this.preparedBatch?.matchesProjection(fields)) {
+        return
+      }
+
       this.updateLocalComputedData(fields, options)
 
       return

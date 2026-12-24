@@ -1,3 +1,4 @@
+import type { ComputedUpdateBatch } from '../computed-batch.js'
 import propsManager, { type PropsManager } from '@asyra/props-manager'
 import {
   arePropertyValuesEqual,
@@ -6,6 +7,7 @@ import {
   IComputed,
   IProps,
   Setter,
+  type ElementInstanceTypes,
   type DataTypes,
   type EVENT_OPTIONS,
   type SetterChangeRecord,
@@ -13,6 +15,12 @@ import {
 } from '@asyra/utils'
 
 export type PreparedField = UpdateElementBatchChange['changes'][number]
+
+export interface AcceptedField {
+  values: Float64Array
+  spare: Float64Array
+  sample: object
+}
 
 class Computed<T extends ComputedAttrs>
   extends Setter<T>
@@ -32,8 +40,164 @@ class Computed<T extends ComputedAttrs>
     )
   }
 
+  static stillOwnsSamples(
+    targets: readonly ElementInstanceTypes[],
+    membership: object,
+    reversed: boolean
+  ) {
+    for (let i = 0; i < targets.length; i++) {
+      const source = targets[i].computed
+
+      if (!(
+        source instanceof Computed &&
+        source.ownsSample(membership, reversed ? targets.length - 1 - i : i)
+      )) {
+        return false
+      }
+    }
+
+    return true
+  }
+
+  // Compute the transition once, before any member is changed. Each field owns
+  // two buffers. The last accepted values become the next before image.
+  static prepareSamples(
+    targets: readonly ElementInstanceTypes[],
+    fields: ComputedUpdateBatch['fields'],
+    previous: Map<string, AcceptedField> | undefined,
+    membership: object,
+    reversed: boolean
+  ) {
+    const n = targets.length
+
+    if (previous && !Computed.stillOwnsSamples(targets, membership, reversed)) {
+      previous = undefined
+    }
+
+    const retained = previous ?? new Map<string, AcceptedField>()
+    const missing = fields.filter(({ key }) => !retained.has(key))
+    const initial = missing.map(() => new Float64Array(n))
+
+    if (missing.length) {
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < missing.length; j++) {
+          const old = readComputedField(targets[i].computed, missing[j].key)
+
+          if (typeof old !== 'number' || !Number.isFinite(old)) {
+            return
+          }
+
+          initial[j][i] = old
+        }
+      }
+    }
+
+    const keys: string[] = []
+    const before: Float64Array[] = []
+    const after: Float64Array[] = []
+    const offsets: number[] = []
+    let partial: Map<number, Uint8Array> | undefined
+    let uniform = true
+    let cursor = 0
+
+    for (const { key, values, offset } of fields) {
+      const prior = retained.get(key)
+      const base = prior?.values ?? initial[cursor++]
+      const differs = values[0] !== base[0]
+      const delta = offset ? offset.to - offset.from : values[0] - base[0]
+
+      if (!Number.isFinite(delta)) {
+        uniform = false
+      }
+
+      let changed: Uint8Array | undefined
+
+      for (let i = 0; i < n; i++) {
+        const value = values[i]
+
+        if (!Number.isFinite(value)) {
+          throw new Error('[SceneTree] Expected finite local computed samples')
+        }
+
+        const effective = value !== base[i]
+
+        if (effective !== differs) {
+          if (!changed) {
+            changed = new Uint8Array(n)
+            if (differs) {
+              changed.fill(1)
+            }
+          }
+
+          changed[i] = Number(effective)
+        }
+
+        // Subtraction loses precision at different magnitudes. Prove both
+        // absolute samples against the same origin without an epsilon.
+        if (
+          uniform &&
+          (offset
+            ? offset.origins[i] + offset.from !== base[i] ||
+              offset.origins[i] + offset.to !== value
+            : value - base[i] !== delta)
+        ) {
+          uniform = false
+        }
+      }
+
+      if (changed) {
+        partial ??= new Map()
+        partial.set(keys.length, changed)
+      } else if (!differs) {
+        continue
+      }
+
+      const accepted = prior?.spare ?? new Float64Array(n)
+
+      accepted.set(values)
+      keys.push(key)
+      offsets.push(delta)
+      before.push(base)
+      after.push(accepted)
+    }
+
+    // A sparse transition still owns its original before images. Deliver
+    // ordinary ordered rows without running admission or getters a second time.
+    if (partial) {
+      const changesFor = (i: number) => {
+        const changes: PreparedField[] = []
+
+        for (let j = 0; j < keys.length; j++) {
+          if (partial.get(j)?.[i] === 0) {
+            continue
+          }
+
+          changes.push({
+            owner: 'computed',
+            key: keys[j],
+            before: before[j][i],
+            after: after[j][i]
+          })
+        }
+
+        return changes
+      }
+
+      return { changesFor }
+    }
+
+    return {
+      keys,
+      before,
+      after,
+      retained,
+      translation: uniform ? offsets : undefined
+    }
+  }
+
   applySample(
     keys: readonly string[],
+    before: readonly Float64Array[],
     after: readonly Float64Array[],
     i: number,
     token: object,
@@ -42,7 +206,20 @@ class Computed<T extends ComputedAttrs>
   ) {
     if (this.hasChangeListeners) {
       for (let j = 0; j < keys.length; j++) {
-        this.set(keys[j] as keyof T, after[j][i] as T[keyof T], options)
+        const key = keys[j]
+        const value = after[j][i]
+
+        this.applyValue(
+          key as keyof T,
+          value as T[keyof T],
+          {
+            key,
+            owner: 'computed',
+            before: before[j][i],
+            after: value
+          },
+          options
+        )
       }
 
       return

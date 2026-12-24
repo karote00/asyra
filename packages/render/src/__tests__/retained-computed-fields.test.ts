@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { subscribeToDiagnosticCounters } from '@asyra/utils'
+import { type DataTypes, subscribeToDiagnosticCounters } from '@asyra/utils'
 import { resolveFieldRowUpdate } from '../stores/field-row-update.js'
 import { RenderStrategyRegistry } from '../registries/render-strategy.js'
 import { applyComputedFieldChanges } from '../stores/computed-field-changes.js'
@@ -40,7 +40,7 @@ const fixture = () => {
       computedDataMirror: {
         get(id: string): {
           rawDataSnapshot: Record<string, unknown>
-          computedDataSnapshot: Record<string, unknown>
+          computedDataSnapshot: Record<string, DataTypes>
           renderDataSnapshot: Record<string, unknown>
         }
       }
@@ -161,7 +161,7 @@ it.each(['number', 'tuple', 'record array'] as const)(
 it('updates existing retained fields without redefining their property descriptors', () => {
   const { store, mirror, position } = fixture()
   const entry = mirror.get('member')
-  const retained = new Set([
+  const retained = new Set<unknown>([
     entry.rawDataSnapshot,
     entry.computedDataSnapshot,
     entry.renderDataSnapshot
@@ -601,7 +601,7 @@ it('seeds writable own fields once without inheriting property data or dropping 
   scene.getElementById.mockReturnValue({
     ...element,
 
-    getAllComputedData: () => computed
+    getAllComputedData: vi.fn(() => computed)
   })
   store.addElementById('member')
   const entry = mirror.get('member')
@@ -653,7 +653,7 @@ it('dispatches arbitrary subsets of declared keys once, including a single field
   ).toBeUndefined()
 })
 
-it('reads a field once across accepted samples and rechecks lost or intervening writes', () => {
+it('applies admitted samples without rereading fields and detects lost or intervening writes', () => {
   const { store, mirror, renderer, scene } = fixture()
   const registry = new RenderStrategyRegistry()
   const submit = vi.fn(() => true)
@@ -701,6 +701,8 @@ it('reads a field once across accepted samples and rechecks lost or intervening 
     enumerable: true
   })
 
+  const resolve = vi.fn()
+
   const send = (before: number, after: number) => {
     const changes = ['x', 'y'].map((key) => ({
       owner: 'computed' as const,
@@ -724,17 +726,42 @@ it('reads a field once across accepted samples and rechecks lost or intervening 
     }
 
     Object.assign(scene, {
-      getAppliedFieldBatch: (source: unknown) =>
-        source === rows ? numeric : undefined
+      getAppliedFieldBatch: (source: unknown) => {
+        resolve()
+
+        return source === rows ? numeric : undefined
+      }
     })
     previous = sample
 
     return store.tryUpdateFieldRows(rows)
   }
 
+  const records = [entry.computedDataSnapshot, entry.renderDataSnapshot]
+  const lookups = vi.fn()
+
+  for (const [index, key] of [
+    'computedDataSnapshot',
+    'renderDataSnapshot'
+  ].entries()) {
+    Object.defineProperty(entry, key, {
+      configurable: true,
+
+      get() {
+        lookups()
+
+        return records[index]
+      }
+    })
+  }
+
   expect(send(0, 1)).toBe(true)
+  lookups.mockClear()
   expect(send(1, 2)).toBe(true)
-  expect(read).toHaveBeenCalledTimes(1)
+  // Only the head's render type is inspected for live strategy dispatch.
+  expect.soft(lookups).toHaveBeenCalledTimes(1)
+  expect.soft(resolve).toHaveBeenCalledTimes(2)
+  expect(read).not.toHaveBeenCalled()
   submit.mockReturnValueOnce(false)
   expect(send(2, 3)).toBe(false)
   expect(send(3, 4)).toBe(false)

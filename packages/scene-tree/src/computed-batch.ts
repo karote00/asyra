@@ -12,22 +12,17 @@ import {
   type EVENT_OPTIONS
 } from '@asyra/utils'
 import { applyComputedSample } from './components/element.js'
-import Computed, { readComputedField } from './components/computed.js'
+import Computed, { type AcceptedField } from './components/computed.js'
 
 // Registration is private to the applying owner. The exact arrays carry
 // evidence only for this dispatch, including nested dispatch and failure.
 type AppliedFields = Readonly<
   Pick<
     PreparedComputedBatch,
-    | 'owner'
-    | 'rows'
-    | 'keys'
-    | 'before'
-    | 'after'
-    | 'order'
-    | 'inverseOrder'
-    | 'translation'
+    'owner' | 'rows' | 'keys' | 'order' | 'inverseOrder' | 'translation'
   > & {
+    before: Float64Array[]
+    after: Float64Array[]
     sample: object
     prior: readonly (object | undefined)[]
   }
@@ -39,14 +34,15 @@ export function readAppliedFieldBatch(rows: object) {
   return active.get(rows)
 }
 
-interface AcceptedField {
-  values: Float64Array
-  sample: object
-}
-
 interface NumericFieldValues {
   readonly key: string
   readonly values: Float64Array
+  /** Optional common offset relative to fixed origins. Absolute values remain authoritative. */
+  readonly offset?: {
+    readonly origins: Float64Array
+    readonly from: number
+    readonly to: number
+  }
 }
 
 /** Ordered absolute numeric samples. Values are consumed synchronously. */
@@ -80,7 +76,13 @@ export function validateUpdateBatch({
         c.key in Object.prototype ||
         reservedComputedKeys.has(c.key) ||
         !(c.values instanceof Float64Array) ||
-        c.values.length !== elementIds.length
+        c.values.length !== elementIds.length ||
+        (c.offset !== undefined &&
+          (!c.offset ||
+            !(c.offset.origins instanceof Float64Array) ||
+            c.offset.origins.length !== elementIds.length ||
+            !Number.isFinite(c.offset.from) ||
+            !Number.isFinite(c.offset.to)))
     ) ||
     new Set(fields.map((field) => field.key)).size !== fields.length
   ) {
@@ -97,10 +99,6 @@ export class PreparedComputedBatch {
 
   keys: readonly string[] = []
 
-  before: Float64Array[] = []
-
-  after: Float64Array[] = []
-
   readonly rows: UpdateElementBatchChange[] = []
 
   private readonly events: (UpdateComputedDataBatchEvent & {
@@ -111,6 +109,47 @@ export class PreparedComputedBatch {
 
   get admittedIds(): readonly string[] {
     return this.ids
+  }
+
+  /** A synchronous projection may already have the same effective values.
+   * Never use a receipt after a setter, replacement, reordering or reentry. */
+  matchesProjection(input: ComputedUpdateBatch) {
+    const previous = this.previous
+
+    if (
+      !previous ||
+      this.busy ||
+      this.members.revision !== this.revision ||
+      input.elementIds.length !== this.ids.length
+    ) {
+      return false
+    }
+
+    for (const { key, values } of input.fields) {
+      const prior = previous.get(key)
+
+      if (!prior) {
+        return false
+      }
+
+      for (let i = 0; i < values.length; i++) {
+        if (values[i] !== prior.values[i]) {
+          return false
+        }
+      }
+    }
+
+    for (let i = 0; i < this.ids.length; i++) {
+      if (this.ids[i] !== input.elementIds[i]) {
+        return false
+      }
+    }
+
+    return Computed.stillOwnsSamples(
+      this.targets,
+      this.membership,
+      this.reversed
+    )
   }
 
   private readonly indexOf = new Map<string, number>()
@@ -280,109 +319,45 @@ export class PreparedComputedBatch {
     options?: EVENT_OPTIONS
   ) {
     const n = this.ids.length
-    const width = fields.length
-    const before = this.before,
-      after = this.after
-
-    while (before.length < width) {
-      before.push(new Float64Array(n))
-      after.push(new Float64Array(n))
-    }
-
-    const changed: number[] = []
-    const offsets: number[] = []
-    let uniform = true
     const target = this.targets
-    const keysIn = fields.map((f) => f.key)
-    const samples = fields.map((f) => f.values)
-    const previous = this.previous
-    // Bindings outlive a particular set of keys. Check their live owners
-    // before reading a prior absolute field. Custom getters always run.
-    let proven = !!previous
+    const result = Computed.prepareSamples(
+      target,
+      fields,
+      this.previous,
+      this.membership,
+      this.reversed
+    )
 
-    if (previous) {
-      for (let i = 0; i < n; i++) {
-        const source = target[i].computed
-
-        if (!(
-          source instanceof Computed &&
-          source.ownsSample(this.membership, this.reversed ? n - 1 - i : i)
-        )) {
-          proven = false
-          break
-        }
-      }
-    }
-
-    const retained =
-      proven && previous ? previous : new Map<string, AcceptedField>()
-    const missing = keysIn.flatMap((key, j) => (retained.has(key) ? [] : [j]))
-
-    // Read in occurrence order when a getter could be observable.
-    if (missing.length) {
-      for (let i = 0; i < n; i++) {
-        const source = target[i].computed
-
-        for (const j of missing) {
-          const old = readComputedField(source, keysIn[j])
-
-          if (typeof old !== 'number' || !Number.isFinite(old)) {
-            return false
-          }
-
-          before[j][i] = old
-        }
-      }
-    }
-
-    for (let j = 0; j < width; j++) {
-      const prior = retained.get(keysIn[j])
-      const base = before[j],
-        values = after[j]
-
-      if (prior) {
-        base.set(prior.values)
-      }
-
-      values.set(samples[j])
-      const differs = values[0] !== base[0],
-        delta = values[0] - base[0]
-
-      if (differs) {
-        changed.push(j)
-      }
-
-      offsets[j] = delta
-      for (let i = 0; i < n; i++) {
-        const value = values[i]
-
-        if (!Number.isFinite(value)) {
-          throw new Error('[SceneTree] Expected finite local computed samples')
-        }
-
-        if ((value !== base[i]) !== differs) {
-          return false
-        }
-
-        if (value - base[i] !== delta) {
-          uniform = false
-        }
-      }
-    }
-
-    if (!current() || this.revision !== this.members.revision) {
+    if (!result || !current() || this.revision !== this.members.revision) {
       return false
     }
 
-    if (!changed.length) {
+    if (result.changesFor) {
+      this.previous = undefined
+      const { changesFor } = result
+
+      return target.map((element, index) => ({
+        element,
+        elementId: this.ids[index],
+        changes: changesFor(index)
+      }))
+    }
+
+    const {
+      keys,
+      before: activeBefore,
+      after: activeAfter,
+      retained,
+      translation
+    } = result
+
+    if (!keys.length) {
       return true
     }
 
-    const keys = changed.map((j) => fields[j].key)
-
-    this.keys = Object.freeze(keys.slice())
-    const activeBefore = (this.sampleBefore = changed.map((j) => before[j]))
-    const activeAfter = (this.sampleAfter = changed.map((j) => after[j]))
+    this.keys = Object.freeze(keys)
+    this.sampleBefore = activeBefore
+    this.sampleAfter = activeAfter
 
     try {
       if (!this.rows.length) {
@@ -403,6 +378,7 @@ export class PreparedComputedBatch {
           !applyComputedSample(
             target[i],
             keys,
+            activeBefore,
             activeAfter,
             i,
             this.membership,
@@ -421,17 +397,19 @@ export class PreparedComputedBatch {
 
       for (let j = 0; j < keys.length; j++) {
         const key = keys[j]
-        const output = retained.get(key)?.values ?? new Float64Array(n)
 
-        output.set(activeAfter[j])
-        retained.set(key, { values: output, sample })
+        retained.set(key, {
+          values: activeAfter[j],
+          spare: activeBefore[j],
+          sample
+        })
       }
 
       if (reusable) {
         this.previous = retained
       }
 
-      this.translation = uniform ? changed.map((j) => offsets[j]) : undefined
+      this.translation = translation
       this.deliver(activeBefore, activeAfter, sample, prior)
 
       return true
