@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { runCommands } from '../../ci/execution/test-scheduling.mjs'
 import { compileTypes } from '../../ci/execution/compiler.mjs'
 import test from 'node:test'
@@ -189,6 +189,36 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
     ).observed.environment,
     'node'
   )
+  // A parent checkout can have built packages that this operation never mounted.
+  const outside = path.join(parent, 'node_modules/@asyra/unmounted')
+
+  mkdirSync(outside, { recursive: true })
+  writeFileSync(
+    path.join(outside, 'package.json'),
+    JSON.stringify({
+      name: '@asyra/unmounted',
+      type: 'module',
+      exports: './index.js'
+    })
+  )
+  writeFileSync(path.join(outside, 'index.js'), 'export const value = 42')
+  const mocked = await simulate(
+    `import {expect, it, vi} from 'vitest'
+vi.mock('@asyra/unmounted', () => ({ value: 7 }))
+it('uses the registered mock', async () => {
+  expect((await import('@asyra/unmounted')).value).toBe(7)
+})`
+  )
+
+  assert.equal(mocked.observed.finished.length, 1)
+  await assert.rejects(
+    () =>
+      simulate(
+        "import {it} from 'vitest'\nit('requires a mounted package', async () => {await import('@asyra/unmounted')})"
+      ),
+    /Unmounted workspace/
+  )
+
   const rows = await simulate(
     "import {it} from 'vitest'\nconst rows=[1,2,3]\nit.each(rows)('accept %s',()=>{})"
   )

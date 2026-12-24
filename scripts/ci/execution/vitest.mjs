@@ -178,7 +178,11 @@ export async function runVitest({ item, source, parent, tool, archive }) {
           CI: 'true',
           NODE_ENV: 'test'
         },
-        input: JSON.stringify({ op, flags }),
+        input: JSON.stringify({
+          op,
+          flags,
+          mounted: [...area.packages.keys()]
+        }),
         stdio: Array(op.fixture ? 5 : 4).fill('pipe'),
         maxBuffer: 8 * 1024 * 1024
       }

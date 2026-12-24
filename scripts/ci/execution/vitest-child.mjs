@@ -4,7 +4,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { restrictBundler } from './tool-process.mjs'
 
-const { op, flags } = JSON.parse(
+const { op, flags, mounted } = JSON.parse(
   fs.readFileSync(process.env.TEST_REQUEST ?? 0, 'utf8')
 )
 const observe = restrictBundler({ flags })
@@ -53,9 +53,31 @@ const reporter = {
   }
 }
 
+function unmounted(id) {
+  return (
+    id.startsWith('@asyra/') &&
+    !mounted.includes(id.split('/').slice(0, 2).join('/'))
+  )
+}
+
 const monitor = {
   name: 'inspect-membership',
   enforce: 'pre',
+
+  // Vitest resolves mocks before running the module. Keep unmounted names
+  // local so Vite cannot resolve a parent checkout's build. Only a registered
+  // mock can satisfy the import.
+  resolveId(id) {
+    if (unmounted(id)) {
+      return id
+    }
+  },
+
+  load(id) {
+    if (unmounted(id)) {
+      throw new Error('Unmounted workspace - ' + id)
+    }
+  },
 
   transform(source, id) {
     if (id !== entry) {
