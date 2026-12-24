@@ -198,7 +198,10 @@ SceneTree owns membership, hierarchy and computed fields. Board geometry
 reads individual values with `core.getElementComputedReader(id)?.get('x')`
 and requests declared board fields from `core.getElementComputedData`
 when a command needs a snapshot. Read authored drag origins through
-`core.readElementPropertyValues`. Keep local geometry readers scoped to a
+`core.readElementPropertyValues`. At release, pass the net position keys to
+`core.syncComputedToProperty`. When a Frame drop changes the parent, resolve
+the source pose before reparenting and submit converted local values through
+`core.updateElementProperties`. Keep local geometry readers scoped to a
 single operation. Never retain a second table of element values, world
 poses, sibling order or IDs in the App. Use the Preset hierarchy for
 membership, `core.subscribeToAppliedChanges` for changes and Render's region order
@@ -446,22 +449,22 @@ Space held lifecycle uses its own queued Feature so recovery cannot suppress an
 immediate tool command arriving in the same native event.
 Tool buttons and corresponding inspector actions expose shortcut hints.
 
-| Action | Shortcut |
-| --- | --- |
-| Select / Pan / Rectangle / Ellipse | V / H / R / O |
-| Note / Text / Draw / Arrow / Frame | N / T / D / A / F |
-| Temporary pan with the current tool preserved | Hold Space and drag; release or focus loss clears it |
-| Select all / clear selection | Cmd/Ctrl+A / Escape |
-| Cancel current gesture or text draft | Escape, before clearing selection |
-| Edit one selected object's text (excluding structural groups) | Enter |
-| Move selected objects | Arrow keys; Shift for 10 units instead of 1 |
-| Delete | Backspace or Delete |
-| Copy / Cut / Paste / Duplicate | Cmd/Ctrl+C / X / V / D |
-| Group / Ungroup | Cmd/Ctrl+G / Cmd/Ctrl+Shift+G |
-| Undo / Redo | Cmd/Ctrl+Z / Cmd/Ctrl+Shift+Z or Ctrl+Y |
-| Bring to front / send to back | Cmd/Ctrl+Shift+] / Cmd/Ctrl+Shift+[ |
-| Zoom in / out / 100% | + or = / - / 0 (also with Cmd/Ctrl) |
-| Fit whole board / selection | Shift+1 or Cmd/Ctrl+1 / Shift+2 |
+| Action                                                        | Shortcut                                             |
+| ------------------------------------------------------------- | ---------------------------------------------------- |
+| Select / Pan / Rectangle / Ellipse                            | V / H / R / O                                        |
+| Note / Text / Draw / Arrow / Frame                            | N / T / D / A / F                                    |
+| Temporary pan with the current tool preserved                 | Hold Space and drag; release or focus loss clears it |
+| Select all / clear selection                                  | Cmd/Ctrl+A / Escape                                  |
+| Cancel current gesture or text draft                          | Escape, before clearing selection                    |
+| Edit one selected object's text (excluding structural groups) | Enter                                                |
+| Move selected objects                                         | Arrow keys; Shift for 10 units instead of 1          |
+| Delete                                                        | Backspace or Delete                                  |
+| Copy / Cut / Paste / Duplicate                                | Cmd/Ctrl+C / X / V / D                               |
+| Group / Ungroup                                               | Cmd/Ctrl+G / Cmd/Ctrl+Shift+G                        |
+| Undo / Redo                                                   | Cmd/Ctrl+Z / Cmd/Ctrl+Shift+Z or Ctrl+Y              |
+| Bring to front / send to back                                 | Cmd/Ctrl+Shift+] / Cmd/Ctrl+Shift+[                  |
+| Zoom in / out / 100%                                          | + or = / - / 0 (also with Cmd/Ctrl)                  |
+| Fit whole board / selection                                   | Shift+1 or Cmd/Ctrl+1 / Shift+2                      |
 
 Copy/Cut with no selection leave the clipboard unchanged. Clipboard requests
 run in order outside document transactions. Cut deletes only
@@ -520,13 +523,13 @@ Whiteboard installs the Input, Viewport, Selection, Containers, Basic Shapes
 and UI Context presets. Each active board uses the mounted Core runtime. The App and
 embedded SDK read the same controller snapshots.
 
-| Surface | Framework owner | Whiteboard responsibility |
-| --- | --- | --- |
-| Tools and navigation | Input System, Features and primary tool and viewport properties | Bind the canvas and keyboard, define shortcuts and fit policy |
-| Selection and inspector | Selection and UI Context | Project stable selected IDs, register style aggregates and effective fill visibility, restrict group edits to transforms |
-| Drawing and text | Render layers, system properties and UI Context | Provide contours, routes, preview geometry and transient inline drafts |
-| Commands and history | Core transactions and scene tree | Validate edits and record surviving selection before deleting subtrees |
-| Storage and collaboration | Shared publications and collaboration sessions | Supply local storage, asset providers, transport and room policy |
+| Surface                   | Framework owner                                                 | Whiteboard responsibility                                                                                                |
+| ------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Tools and navigation      | Input System, Features and primary tool and viewport properties | Bind the canvas and keyboard, define shortcuts and fit policy                                                            |
+| Selection and inspector   | Selection and UI Context                                        | Project stable selected IDs, register style aggregates and effective fill visibility, restrict group edits to transforms |
+| Drawing and text          | Render layers, system properties and UI Context                 | Provide contours, routes, preview geometry and transient inline drafts                                                   |
+| Commands and history      | Core transactions and scene tree                                | Validate edits and record surviving selection before deleting subtrees                                                   |
+| Storage and collaboration | Shared publications and collaboration sessions                  | Supply local storage, asset providers, transport and room policy                                                         |
 
 Use Preset operations first and Core public APIs for remaining shared behavior.
 Ordering and frame membership use Preset hierarchy moves. Whiteboard decides

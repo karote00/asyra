@@ -1,6 +1,6 @@
 # Editor gesture, bounds and batch ownership
 
-Status: Implemented locally and ready for review. No remote delivery.
+Status: Local revision in progress. The follow-up below supersedes the earlier requirement to keep separate final edits during movement.
 
 ## P0 through P7
 
@@ -119,16 +119,16 @@ The owner probe confirmed two full filters and 256 redundant inversions for two 
 
 ### Local review map
 
-| Step | Owner and decision | Evidence to inspect |
-| --- | --- | --- |
-| P0 | Use the App scenarios as the behavior authority. Capture both the first effective preview and the committed result. | Whiteboard gesture ownership tests, Design movement feature, BIM movement and selection feedback tests. |
-| P1 | The session owns constraints and the last edit. A distinct release is one final input. An identical release ends the gesture. | No intermediate input, unchanged input, one returned axis, an effective presentation different from base, cancellation and one committed edit. |
-| P2 | Whiteboard shares one world displacement, gates the visible grid by pitch and limits frame tests to the active gesture. | Off-grid spacing, rotated containment, distant frame reads, selection, endpoint, segment and label interaction. |
-| P3 | The 2D preset supplies group content offsets. Geometric size and painted bounds remain distinct. BIM uses linear geometry for the current membership and fresh absolute positions. | Dirty parent reads, group center after movement, reversal, transformed descendants, geometry replacement and replay. |
-| P4 | Scene Tree admits ordered members separately from fields. Components own storage and access. Each retained numeric field has one latest absolute sample and an opaque identity. | Non-position fields, different widths, mixed types, shared sources, getter/setter behavior, observers, reordered or replaced members, re-entry and mismatched input. |
-| P5 | A mirror acknowledges only successfully applied fields. Renderer binding lifetime follows the viewport. A registered strategy supplies its direct keys. The engine owns native slots. | One mirror read for two consecutive accepted samples. Recheck on lost or intervening writes. Verify partial coordinates, strategy changes, invalid tail values, reattachment and graphics replacement. |
-| P6 | Factory preserves occurrence order and one successful publication. The exclusive replay owner can settle one unsliced publication and supply actual restoration. | Compare ordinary and cooperative delivery with an additional scalar owner. Assert yields, full event and publication contents, repeated keys, unchanged writes, interrupted setters and cancelled transactions. |
-| P7 | Independent browser runs use the same fixture sizes and original completion signals. | Compare the complete per-trial sums and all cadence rows below. Keep UI, driver, engine and history assertions enabled. |
+| Step | Owner and decision                                                                                                                                                                    | Evidence to inspect                                                                                                                                                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0   | Use the App scenarios as the behavior authority. Capture both the first effective preview and the committed result.                                                                   | Whiteboard gesture ownership tests, Design movement feature, BIM movement and selection feedback tests.                                                                                                         |
+| P1   | The session owns constraints and the last edit. A distinct release is one final input. An identical release ends the gesture.                                                         | No intermediate input, unchanged input, one returned axis, an effective presentation different from base, cancellation and one committed edit.                                                                  |
+| P2   | Whiteboard shares one world displacement, gates the visible grid by pitch and limits frame tests to the active gesture.                                                               | Off-grid spacing, rotated containment, distant frame reads, selection, endpoint, segment and label interaction.                                                                                                 |
+| P3   | The 2D preset supplies group content offsets. Geometric size and painted bounds remain distinct. BIM uses linear geometry for the current membership and fresh absolute positions.    | Dirty parent reads, group center after movement, reversal, transformed descendants, geometry replacement and replay.                                                                                            |
+| P4   | Scene Tree admits ordered members separately from fields. Components own storage and access. Each retained numeric field has one latest absolute sample and an opaque identity.       | Non-position fields, different widths, mixed types, shared sources, getter/setter behavior, observers, reordered or replaced members, re-entry and mismatched input.                                            |
+| P5   | A mirror acknowledges only successfully applied fields. Renderer binding lifetime follows the viewport. A registered strategy supplies its direct keys. The engine owns native slots. | One mirror read for two consecutive accepted samples. Recheck on lost or intervening writes. Verify partial coordinates, strategy changes, invalid tail values, reattachment and graphics replacement.          |
+| P6   | Factory preserves occurrence order and one successful publication. The exclusive replay owner can settle one unsliced publication and supply actual restoration.                      | Compare ordinary and cooperative delivery with an additional scalar owner. Assert yields, full event and publication contents, repeated keys, unchanged writes, interrupted setters and cancelled transactions. |
+| P7   | Independent browser runs use the same fixture sizes and original completion signals.                                                                                                  | Compare the complete per-trial sums and all cadence rows below. Keep UI, driver, engine and history assertions enabled.                                                                                         |
 
 The reuse cost is extra live field storage proportional to active members and the fields they have received. Binding validity checks and schema validation remain synchronous. Scalar callbacks, heterogeneous owners and shared roots can require more work. No element-count branch or position-only dispatch is part of generic admission. Coordinate interpretation belongs to movement and mesh strategies. A hierarchy change retires membership. A direct field update invalidates previous value evidence. A rejected renderer cannot certify that sample.
 
@@ -218,52 +218,52 @@ The source of truth for a movement remains the ordered [Core sample](../../../..
 
 The local machine was an Apple M3 Max with 48 GiB RAM. Chrome reported 159.0.8154.110. The runs column gives reference and current sample counts. The early one-axis and alternating diagnostics have fewer reference samples. Use those for direction only. Each current case has three independent trials, except for the two seven-trial cases described above. FPS shows median and minimum. Use nearest rank over the 120-sample arrays and the driver p95 for Whiteboard. The p95 column shows the median and maximum of trial p95 intervals. Slow counts all measured intervals over 25 ms, including outliers.
 
-| Selection | Runs | Prior fps | fps | p95 ms | Slow |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Whiteboard 40,000 | 6 / 3 | 56.5 | 60.0 / 55.4 | 16.8 / 33.3 | 10 |
-| Whiteboard 39,999 | 6 / 3 | 58.5 | 59.0 / 57.6 | 16.8 / 16.8 | 7 |
-| Whiteboard X | 3 / 3 | 8.4 | 60.0 / 59.5 | 16.7 / 16.7 | 1 |
-| Whiteboard Y | 1 / 3 | 8.6 | 60.0 / 60.0 | 16.8 / 16.8 | 0 |
-| Whiteboard alternating | 1 / 3 | 14.0 | 59.0 / 58.5 | 16.8 / 16.8 | 6 |
-| Whiteboard distant frame | 2 / 7 | 53.6 | 59.0 / 51.8 | 16.7 / 33.4 | 26 |
-| Whiteboard 1,000 links | 6 / 7 | 59.2 | 59.9 / 58.8 | 16.8 / 16.8 | 20 |
-| Design 8,407 | 3 / 3 | 60.0 | 60.0 / 58.1 | 16.7 / 16.8 | 4 |
-| Design 4,512 | 3 / 3 | 60.0 | 60.0 / 60.0 | 16.8 / 16.8 | 0 |
-| BIM 40,000 | 3 / 3 | 60 | 60.0 / 60.0 | 16.7 / 16.8 | 0 |
-| BIM five groups | 3 / 3 | 58.5 | 60.0 / 60.0 | 16.7 / 16.8 | 0 |
-| BIM 4,512 | 3 / 3 | 60.0 | 60.0 / 60.0 | 16.7 / 16.7 | 0 |
+| Selection                | Runs  | Prior fps |         fps |      p95 ms | Slow |
+| ------------------------ | ----- | --------: | ----------: | ----------: | ---: |
+| Whiteboard 40,000        | 6 / 3 |      56.5 | 60.0 / 55.4 | 16.8 / 33.3 |   10 |
+| Whiteboard 39,999        | 6 / 3 |      58.5 | 59.0 / 57.6 | 16.8 / 16.8 |    7 |
+| Whiteboard X             | 3 / 3 |       8.4 | 60.0 / 59.5 | 16.7 / 16.7 |    1 |
+| Whiteboard Y             | 1 / 3 |       8.6 | 60.0 / 60.0 | 16.8 / 16.8 |    0 |
+| Whiteboard alternating   | 1 / 3 |      14.0 | 59.0 / 58.5 | 16.8 / 16.8 |    6 |
+| Whiteboard distant frame | 2 / 7 |      53.6 | 59.0 / 51.8 | 16.7 / 33.4 |   26 |
+| Whiteboard 1,000 links   | 6 / 7 |      59.2 | 59.9 / 58.8 | 16.8 / 16.8 |   20 |
+| Design 8,407             | 3 / 3 |      60.0 | 60.0 / 58.1 | 16.7 / 16.8 |    4 |
+| Design 4,512             | 3 / 3 |      60.0 | 60.0 / 60.0 | 16.8 / 16.8 |    0 |
+| BIM 40,000               | 3 / 3 |        60 | 60.0 / 60.0 | 16.7 / 16.8 |    0 |
+| BIM five groups          | 3 / 3 |      58.5 | 60.0 / 60.0 | 16.7 / 16.8 |    0 |
+| BIM 4,512                | 3 / 3 |      60.0 | 60.0 / 60.0 | 16.7 / 16.7 |    0 |
 
 Each stage and current total shows the median and maximum in milliseconds. The prior total is the reference median. BIM's grouped case contains 45,625 members. The 4,512-member BIM control records cadence separately from the current-delivery check.
 
-| Selection | Press | First | Commit | Next | Undo | Redo | Prior total | Total | Reduction |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Whiteboard 40,000 | 0.4 / 0.4 | 110.1 / 115.8 | 104.1 / 105.1 | 106.5 / 107.9 | 126.0 / 126.3 | 110.0 / 117.2 | 524.8 | 458.7 / 461.9 | 12.6% |
-| Whiteboard 39,999 | 0.6 / 0.7 | 130.4 / 131.4 | 105.4 / 107.6 | 108.4 / 110.3 | 132.5 / 136.8 | 116.2 / 117.8 | 523.9 | 481.6 / 485.1 | 8.1% |
-| Whiteboard X | 0.5 / 0.6 | 106.9 / 110.9 | 77.6 / 97.2 | 78.9 / 98.6 | 101.8 / 193.7 | 83.0 / 102.5 | 797.5 | 369.4 / 502.3 | 53.7% |
-| Whiteboard Y | 0.4 / 0.5 | 110.0 / 111.1 | 93.3 / 95.9 | 94.6 / 97.4 | 116.3 / 117.8 | 81.0 / 81.1 | 780.3 | 399.6 / 399.9 | 48.8% |
-| Whiteboard alternating | 0.5 / 0.5 | 129.8 / 137.3 | 105.7 / 110.3 | 108.7 / 113.1 | 124.0 / 128.2 | 110.8 / 122.2 | 538.0 | 480.4 / 493.8 | 10.7% |
-| Whiteboard distant frame | 0.7 / 0.8 | 143.0 / 151.3 | 110.8 / 116.7 | 113.2 / 119.4 | 176.3 / 184.3 | 121.1 / 124.6 | 1123.4 | 557.4 / 568.8 | 50.4% |
-| Whiteboard 1,000 links | 0.6 / 0.7 | 73.6 / 81.7 | 8.4 / 9.1 | 8.7 / 9.5 | 26.0 / 29.9 | 22.1 / 23.7 | 138.2 | 132.0 / 143.2 | 4.5% |
-| Design 8,407 | 26.8 / 26.9 | 53.3 / 54.0 | 60.6 / 62.2 | 70.4 / 71.9 | 82.5 / 82.5 | 64.8 / 65.9 | 524.6 | 293.8 / 298.5 | 44.0% |
-| Design 4,512 | 19.4 / 19.5 | 37.9 / 38.0 | 36.8 / 39.1 | 40.7 / 42.8 | 42.7 / 44.9 | 33.8 / 34.8 | 311.9 | 173.2 / 175.9 | 44.5% |
-| BIM 40,000 | 2.6 / 2.8 | 119.1 / 120.4 | 143.1 / 144.9 | 145.3 / 147.2 | 134.0 / 138.8 | 113.7 / 114.0 | 596.1 | 517.8 / 518.1 | 13.1% |
-| BIM five groups | 3.3 / 3.4 | 139.9 / 146.2 | 161.0 / 166.9 | 166.4 / 174.4 | 158.7 / 167.5 | 130.5 / 141.6 | 714.6 | 595.1 / 633.1 | 16.7% |
+| Selection                |       Press |         First |        Commit |          Next |          Undo |          Redo | Prior total |         Total | Reduction |
+| ------------------------ | ----------: | ------------: | ------------: | ------------: | ------------: | ------------: | ----------: | ------------: | --------: |
+| Whiteboard 40,000        |   0.4 / 0.4 | 110.1 / 115.8 | 104.1 / 105.1 | 106.5 / 107.9 | 126.0 / 126.3 | 110.0 / 117.2 |       524.8 | 458.7 / 461.9 |     12.6% |
+| Whiteboard 39,999        |   0.6 / 0.7 | 130.4 / 131.4 | 105.4 / 107.6 | 108.4 / 110.3 | 132.5 / 136.8 | 116.2 / 117.8 |       523.9 | 481.6 / 485.1 |      8.1% |
+| Whiteboard X             |   0.5 / 0.6 | 106.9 / 110.9 |   77.6 / 97.2 |   78.9 / 98.6 | 101.8 / 193.7 |  83.0 / 102.5 |       797.5 | 369.4 / 502.3 |     53.7% |
+| Whiteboard Y             |   0.4 / 0.5 | 110.0 / 111.1 |   93.3 / 95.9 |   94.6 / 97.4 | 116.3 / 117.8 |   81.0 / 81.1 |       780.3 | 399.6 / 399.9 |     48.8% |
+| Whiteboard alternating   |   0.5 / 0.5 | 129.8 / 137.3 | 105.7 / 110.3 | 108.7 / 113.1 | 124.0 / 128.2 | 110.8 / 122.2 |       538.0 | 480.4 / 493.8 |     10.7% |
+| Whiteboard distant frame |   0.7 / 0.8 | 143.0 / 151.3 | 110.8 / 116.7 | 113.2 / 119.4 | 176.3 / 184.3 | 121.1 / 124.6 |      1123.4 | 557.4 / 568.8 |     50.4% |
+| Whiteboard 1,000 links   |   0.6 / 0.7 |   73.6 / 81.7 |     8.4 / 9.1 |     8.7 / 9.5 |   26.0 / 29.9 |   22.1 / 23.7 |       138.2 | 132.0 / 143.2 |      4.5% |
+| Design 8,407             | 26.8 / 26.9 |   53.3 / 54.0 |   60.6 / 62.2 |   70.4 / 71.9 |   82.5 / 82.5 |   64.8 / 65.9 |       524.6 | 293.8 / 298.5 |     44.0% |
+| Design 4,512             | 19.4 / 19.5 |   37.9 / 38.0 |   36.8 / 39.1 |   40.7 / 42.8 |   42.7 / 44.9 |   33.8 / 34.8 |       311.9 | 173.2 / 175.9 |     44.5% |
+| BIM 40,000               |   2.6 / 2.8 | 119.1 / 120.4 | 143.1 / 144.9 | 145.3 / 147.2 | 134.0 / 138.8 | 113.7 / 114.0 |       596.1 | 517.8 / 518.1 |     13.1% |
+| BIM five groups          |   3.3 / 3.4 | 139.9 / 146.2 | 161.0 / 166.9 | 166.4 / 174.4 | 158.7 / 167.5 | 130.5 / 141.6 |       714.6 | 595.1 / 633.1 |     16.7% |
 
 The reference stage medians below use the same completion signals. A slower individual stage remains visible even where total latency fell.
 
-| Selection | Press | First | Commit | Next | Undo | Redo |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Whiteboard 40,000 | 0.4 | 112.3 | 122.2 | 125.1 | 158.6 | 128.5 |
-| Whiteboard 39,999 | 0.6 | 119.7 | 119.8 | 122.0 | 153.0 | 130.9 |
-| Whiteboard X | 0.4 | 228.9 | 174.7 | 177.3 | 222.0 | 168.6 |
-| Whiteboard Y | 0.3 | 236.4 | 159.9 | 161.2 | 215.8 | 166.6 |
-| Whiteboard alternating | 0.4 | 109.3 | 132.0 | 136.5 | 155.2 | 136.6 |
-| Whiteboard distant frame | 0.6 | 128.4 | 693.8 | 696.1 | 161.5 | 136.9 |
-| Whiteboard 1,000 links | 0.6 | 66.3 | 16.9 | 17.1 | 24.9 | 23.2 |
-| Design 8,407 | 22.0 | 75.4 | 52.5 | 59.2 | 206.6 | 163.0 |
-| Design 4,512 | 16.9 | 42.6 | 32.6 | 36.3 | 125.3 | 93.4 |
-| BIM 40,000 | 2.3 | 109.2 | 146.9 | 149.1 | 175.4 | 163.6 |
-| BIM five groups | 3.1 | 160.6 | 165.6 | 168.1 | 201.3 | 191.9 |
+| Selection                | Press | First | Commit |  Next |  Undo |  Redo |
+| ------------------------ | ----: | ----: | -----: | ----: | ----: | ----: |
+| Whiteboard 40,000        |   0.4 | 112.3 |  122.2 | 125.1 | 158.6 | 128.5 |
+| Whiteboard 39,999        |   0.6 | 119.7 |  119.8 | 122.0 | 153.0 | 130.9 |
+| Whiteboard X             |   0.4 | 228.9 |  174.7 | 177.3 | 222.0 | 168.6 |
+| Whiteboard Y             |   0.3 | 236.4 |  159.9 | 161.2 | 215.8 | 166.6 |
+| Whiteboard alternating   |   0.4 | 109.3 |  132.0 | 136.5 | 155.2 | 136.6 |
+| Whiteboard distant frame |   0.6 | 128.4 |  693.8 | 696.1 | 161.5 | 136.9 |
+| Whiteboard 1,000 links   |   0.6 |  66.3 |   16.9 |  17.1 |  24.9 |  23.2 |
+| Design 8,407             |  22.0 |  75.4 |   52.5 |  59.2 | 206.6 | 163.0 |
+| Design 4,512             |  16.9 |  42.6 |   32.6 |  36.3 | 125.3 |  93.4 |
+| BIM 40,000               |   2.3 | 109.2 |  146.9 | 149.1 | 175.4 | 163.6 |
+| BIM five groups          |   3.1 | 160.6 |  165.6 | 168.1 | 201.3 | 191.9 |
 
 The median cadence and large independent selection criteria passed. A 60 Hz median does not guarantee one interval for the first change, the end of an edit or history operations. All three editors still have synchronous work beyond a single interval. First movement initializes ownership and delivers actual changes. Completion validates the authored values, settles their observers, records history and publishes one transaction. History applies registered setters in order, updates effective data and settles its publication. On the final matrix, Design 8,407 took 70.4 ms to the next callback after release, up from 59.2 ms. Its history improvements account for most of the total reduction. BIM 40,000 improved its history stages while its first changed frame increased from 109.2 to 119.1 ms. Whiteboard with the distant frame improved the same release signal from 696.1 to 113.2 ms. Its Undo increased from 161.5 to 176.3 ms. These are included in the comparisons. A separate driver dispatch of 181.2 ms in one Design 4,512 run remains unexplained. This was from the earlier qualification run. The other two dispatches in that run were under 18 ms. Compare that maximum with its median.
 
@@ -333,14 +333,14 @@ includes commit. Whiteboard measures press dispatch inside the page, while
 Design and BIM time the Playwright mouse-down call. Compare press times only
 within the same harness. Steady FPS excludes startup and release.
 
-| Workload | Press | First | Steady FPS | Commit | Next | Undo | Redo |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Design 8,407 | 10.9 | 84.9 | 60.0 | 52.0 | 59.4 | 73.2 | 59.3 |
-| BIM 40,000 independent members | 2.2 | 109.7 | 60.0 | 157.4 | 159.8 | 143.3 | 127.4 |
-| BIM five groups containing 45,625 members | 3.3 | 145.5 | 60.0 | 170.2 | 172.9 | 169.8 | 136.8 |
-| Whiteboard 40,000 | 0.4 | 94.0 | 60.0 | 105.1 | 107.5 | 114.8 | 109.6 |
-| Whiteboard 39,999 of 40,000 | 0.5 | 103.8 | 60.0 | 98.9 | 101.3 | 116.6 | 111.4 |
-| Whiteboard 1,000 moving endpoints | 0.6 | 63.1 | 60.0 | 7.8 | 8.1 | 24.4 | 20.8 |
+| Workload                                  | Press | First | Steady FPS | Commit |  Next |  Undo |  Redo |
+| ----------------------------------------- | ----: | ----: | ---------: | -----: | ----: | ----: | ----: |
+| Design 8,407                              |  10.9 |  84.9 |       60.0 |   52.0 |  59.4 |  73.2 |  59.3 |
+| BIM 40,000 independent members            |   2.2 | 109.7 |       60.0 |  157.4 | 159.8 | 143.3 | 127.4 |
+| BIM five groups containing 45,625 members |   3.3 | 145.5 |       60.0 |  170.2 | 172.9 | 169.8 | 136.8 |
+| Whiteboard 40,000                         |   0.4 |  94.0 |       60.0 |  105.1 | 107.5 | 114.8 | 109.6 |
+| Whiteboard 39,999 of 40,000               |   0.5 | 103.8 |       60.0 |   98.9 | 101.3 | 116.6 | 111.4 |
+| Whiteboard 1,000 moving endpoints         |   0.6 |  63.1 |       60.0 |    7.8 |   8.1 |  24.4 |  20.8 |
 
 Whiteboard recorded zero stale positions, incorrect previews, stale routes,
 incorrect links or intervals above 25 ms across the measured 120, 120 and
@@ -355,3 +355,401 @@ The local evidence in `tmp/whiteboard-latency-review/` includes
 and `finalWB-*.log`. The first Design timing run exposed an obsolete probe
 for a field called `columns`. Only the corrected timing and work-count runs
 are used above.
+
+## Computed delivery and gesture settlement - P0 through P7
+
+```task-context
+{
+  "version": 1,
+  "mode": "plan-task",
+  "objective": "Remove duplicate computed, rendering and settlement work across Design, Whiteboard and BIM",
+  "base": { "ref": "codex/whiteboard-latency-review", "sha": "5b2db4b9b1894d4162e4f44c4bf176438d7133b2" },
+  "prerequisites": [],
+  "plan": {
+    "path": "docs/ai/framework/plans/editor-gesture-and-batch-ownership.md",
+    "section": "## Computed delivery and gesture settlement - P0 through P7",
+    "closeoutOwner": "Editor architecture maintainer"
+  }
+}
+```
+
+### Scope and stop conditions
+
+Review the existing calls, owner contracts, direct tests and measurements on this base.
+Limit changes to the gesture, Computed, Property, event subscription, Render, Preset
+and three App owners listed below and their direct documentation and tests.
+Preserve existing file, history, network and observer contracts, caller ownership of
+inputs, gesture policies, public validation and synchronous completion. No SDK, CLI,
+releases, new dependencies, special cases for benchmark shapes or sizes, changes
+to unrelated tools, remote operations or new persistent data. Stop for local review
+after the correctness, work and performance gates. Record failed trials and revisit
+the responsible step before another implementation cycle.
+
+### Steps and evidence
+
+| Step | Change                                                                                                                                                                                               | Proof                                                                                                                                                                                                                                          |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0   | Pin the prior source and baseline measurements, trace both event paths, locate public read and write operations. Add formal tests before fixing each uncovered regression.                           | Prove an ordinary edit, effective preview, cancel, release, undo, redo and publication. Reproduce redundant work using counter assertions independent of timings.                                                                              |
+| P1   | Keep Computed responsible for accepting fields and detecting changes. Batch multiple components with independent keys, preserve ordered before/after events and subscriber lifetimes.                | Test non-position fields, custom listeners, partial changes, unchanged values, new order, invalid fields, reentry and replacement. No second comparison by a built-in Setter or retained external input.                                       |
+| P2   | Consume delivered changes directly in Render. Remove duplicate comparisons and related state where it has no remaining consumer. Preserve binding, raw override and partial update responsibilities. | Count field reads on the first and subsequent accepted samples. Test sparse changes, patch, rebind, stale graphics, hidden and transformed objects, selection, hit testing and renderer disposal.                                              |
+| P3   | Use current Computed values for the fields edited by each gesture at settlement, via existing Core accessors and validated Property writes. Remove separately maintained final value sets.           | No preview history, one synchronous authored commit, no extra render of an identical result. Check independent axes, reverse, return to base, distinct last input, interruption, read-only, group and Frame reparenting in target coordinates. |
+| P4   | Reuse resolved owners within a valid operation. Avoid rebuilding unchanged projections. Preserve changes, independent scene consumers and transaction ordering.                                      | Count property lookups and projection calls. Test replacement, custom validation, nested and shared owners, ordinary API edits, replay, rejection and rollback. No global observer switch or feature-specific fields.                          |
+| P5   | Gate Design hover from press until termination. Narrow pointer and vector subscriptions and localize row state.                                                                                      | Check ordinary hover, press before threshold, drag, interrupted commit, wheel pan/zoom and release. Verify unrelated batches do not require per-event snapshots for these handlers. Check vector changes, selection, collapse and row updates. |
+| P6   | Review Preset spatial and BIM geometry at the field boundary. Use component changes for editable parameters and avoid adapter-side diffing of delivered fields.                                      | Exercise distinct geometry and appearance changes, shape replacement, nested vector children, unchanged siblings, mesh resources, reload, undo and redo. Verify positions do not rebuild geometry. Preserve existing document decoding.        |
+| P7   | Rebuild local dependencies, run affected package contracts and App tests, exercise the three real browser workloads and inspect the final diff.                                                      | Apply the original cadence, accuracy, history, comparison and regression gates above to the same source. Record timings separately from diagnostic counters. Review any unexplained regression before handoff.                                 |
+
+### Measurement and review
+
+Use Taipei 8,407 and 4,512, multi-101 40,000 independent, grouped and 4,512,
+Whiteboard 40,000 and 39,999, mixed axes and the 1,000 endpoint workload.
+Use at least three comparable runs of each primary workload, report medians,
+steady p95 and actual errors. Measure press, first frame, commit, release to
+next callback, Undo and Redo. Sum per run with commit counted only inside
+release. Compare to the same drivers on the base and the original project
+targets. No timing probes in acceptance runs. Verify the original stationary,
+route, persistence and membership checks. Review failures against raw results.
+Use explicit browser commands separately from source tests. Run naming,
+type, formatting and lint checks on the affected owners. Leave the diff local.
+
+### Pre-implementation review
+
+- A drag can change parent space. Retain structural drop intent and derive
+  target-local coordinates from the final pose before moving the node.
+- A field that returned to its base must disappear from history. A field last
+  changed earlier in the same gesture must survive a later unrelated axis.
+  Compare through the Property owner and test both sequences.
+- Use active component accessors at release. Reusable event payloads expire
+  when delivery returns. No whole-Computed copy, inferred inverse of a derived
+  field or assumption that every property has a single scene consumer.
+- Wheel ends the active gesture under its existing cancel policy. Test it
+  without changing its mapping. Keep ordinary event order, external listeners
+  and feature isolation across editors.
+- Retain separate spatial engine resource management and persisted geometry
+  identity. A field-level improvement must be observable after reload and
+  replay, including an update of one independently editable child.
+
+### Local verification of P0 through P7
+
+The follow-up uses the same input and completion signals as the original
+comparison. The immediate control is the unmodified source at `5b2db4b9b`.
+The change set is local. Timing and work-count runs use separate browser
+sessions. No clock threshold was added to a functional test.
+
+| Step | Result and remaining boundary                                                                                                                                                                                                                                                                                                                                                |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0   | Collected three uninstrumented controls for each main independent workload. Reproduced the extra reads and deliveries in owner tests before changing behavior.                                                                                                                                                                                                               |
+| P1   | Computed admits numeric changes once. Its Setter still provides ordered before and after values. Partial samples use their accepted rows. The sparse test now observes nine reads for nine fields, down from eighteen. Prior samples become invalid on replacement, other writes or loss of component ownership.                                                             |
+| P2   | Render consumes admitted fields without a second value comparison. A renderer that missed a write must restore its own bindings. Tests exercise failed delivery, a changed binding and independent readers.                                                                                                                                                                  |
+| P3   | All three movement commands read the edited keys through Core at release. They send a validated Property update and keep ordinary history and publication. A different last pointer sample is processed once. Frame reparenting converts the final pose to destination coordinates.                                                                                          |
+| P4   | Core resolves targets inside one PropsManager operation. Only that manager can lend the ordered component references. Membership changes invalidate the resolution. A matching effective projection can skip a redundant submission, while another scene, a divergent value or a changed membership still gets its update.                                                   |
+| P5   | Design rejects hover from press through session termination. Wheel still interrupts the session. Live typed batch subscribers omit unrelated events. Visible layer rows observe their own selection relation and hover state. Vector consumers avoid scanning unrelated changes.                                                                                             |
+| P6   | Spatial geometry and appearance retain their Property Component identities. Scalar delivery forwards the change. Replacing a whole structured value still requires finding changed or removed children without individual events. Mesh resources stay with Render. A rotation updates extents without the previous three geometry reads. Movement does not rebuild geometry. |
+| P7   | Ran affected owner, interaction, work-count and real-browser performance checks. The timing matrix below uses the final runtime with all seven package builds.                                                                                                                                                                                                               |
+
+#### Verification scope
+
+- 566 passing Vitest cases in 55 files across 19 focused invocations. The
+  input filter selected wheel and drag cases and excluded 26 unrelated cases.
+- 103 passing browser interaction cases across Whiteboard (41), Design (30)
+  and BIM (28 plus four zoom cases). The separate BIM handoff check sampled
+  1, 211 and 4,512 selected members. Each case used one preview and one
+  Property command, read one Computed owner per member and produced no
+  snapshot loads, saves or Property rereads. For 4,512 members the initial
+  resolution made 4,512 Property lookups. Preparation made zero more,
+  down from 4,512. The replacement test rejects a changed owner.
+- The first BIM diagnostic overlapped a dependency rebuild. The isolated
+  rerun exposed a probe that expected old per-element preview rows. The
+  updated probe checks every axis and member of the actual field batch.
+  Two preliminary timing rounds preceded the sparse and owner-read fixes.
+  Neither is mixed into the final matrix.
+- Package builds, app type checks, 8,284 naming and delivery checks,
+  changed TypeScript formatting and focused lint passed. The existing
+  Feature System console warnings remain. The two normally ignored BIM
+  probe files were also linted explicitly.
+
+#### Steady movement
+
+Each row reports median and worst per run. The slow column counts all
+intervals over 25 ms across runs. Error counts include stale or incorrect
+output and failed history checks where measured. The connection fixture
+moves 1,000 endpoints over 600 measured samples and eight warmup samples.
+Its 608,000 route builds per run use no obstacle graph search. Obstacle
+correctness is checked separately. Cadence here cannot predict the cost
+of arbitrary dense obstacle routing.
+
+| Selection                | Runs |         FPS |      p95 ms | Slow | Errors |
+| ------------------------ | ---: | ----------: | ----------: | ---: | -----: |
+| Whiteboard 40,000        |    3 | 60.0 / 60.0 | 16.7 / 16.8 |    0 |      0 |
+| Whiteboard 39,999        |    3 | 60.0 / 60.0 | 16.7 / 16.8 |    0 |      0 |
+| Whiteboard X             |    3 | 60.0 / 60.0 | 16.8 / 16.8 |    0 |      0 |
+| Whiteboard Y             |    3 | 60.0 / 60.0 | 16.7 / 16.8 |    0 |      0 |
+| Whiteboard alternating   |    3 | 60.0 / 60.0 | 16.7 / 16.7 |    0 |      0 |
+| Whiteboard distant frame |    3 | 60.0 / 60.0 | 16.7 / 16.7 |    0 |      0 |
+| Whiteboard 1,000 links   |    3 | 60.0 / 59.8 | 16.8 / 16.8 |    2 |      0 |
+| Design 8,407             |    3 | 60.0 / 60.0 | 16.7 / 16.8 |    0 |      0 |
+| Design 4,512             |    3 | 60.0 / 60.0 | 16.7 / 16.8 |    0 |      0 |
+| BIM 40,000               |    3 | 60.0 / 60.0 | 16.8 / 16.8 |    0 |      0 |
+| BIM five groups          |    3 | 60.0 / 60.0 | 16.7 / 16.7 |    0 |      0 |
+| BIM 4,512                |    3 | 60.0 / 60.0 | 16.7 / 16.7 |    0 |      0 |
+
+#### Latency
+
+All durations are milliseconds. Each pair gives the median and maximum.
+Total is computed per trial from press, first changed frame, release to
+next frame callback, Undo and Redo. The callback includes synchronous
+commit. It does not measure display scanout. The BIM 4,512 control measures
+cadence only in this driver. Five BIM groups contain 45,625 members.
+
+| Selection                |       Press |         First |        Commit |          Next |          Undo |          Redo |         Total | Original | Reduction |
+| ------------------------ | ----------: | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | -------: | --------: |
+| Whiteboard 40,000        |   0.4 / 0.4 |   90.7 / 91.9 | 106.8 / 109.9 | 109.1 / 112.3 | 114.3 / 115.8 | 106.3 / 111.7 | 423.5 / 429.4 |    524.8 |     19.3% |
+| Whiteboard 39,999        |   0.6 / 0.6 |  99.4 / 101.9 | 104.9 / 106.1 | 107.1 / 108.8 | 117.3 / 134.3 |  99.5 / 298.7 | 423.8 / 644.3 |    523.9 |     19.1% |
+| Whiteboard X             |   0.4 / 0.4 |   85.0 / 88.1 |   80.9 / 86.5 |   82.3 / 87.7 |   82.0 / 84.8 |   73.7 / 79.3 | 329.0 / 332.5 |    797.5 |     58.7% |
+| Whiteboard Y             |   0.5 / 0.5 |   87.6 / 92.0 |   84.8 / 90.2 |   86.1 / 91.6 |   88.4 / 89.2 |   71.5 / 73.8 | 334.8 / 339.3 |    780.3 |     57.1% |
+| Whiteboard alternating   |   0.3 / 0.5 |   90.3 / 92.7 | 106.4 / 111.6 | 108.7 / 113.9 | 119.3 / 123.7 |  99.9 / 111.2 | 429.8 / 430.5 |    538.0 |     20.1% |
+| Whiteboard distant frame |   0.5 / 0.6 | 131.9 / 135.7 | 108.3 / 116.0 | 113.2 / 118.6 | 158.9 / 159.2 |  96.9 / 103.4 | 507.2 / 511.7 |   1123.4 |     54.9% |
+| Whiteboard 1,000 links   |   0.6 / 0.7 |   65.1 / 67.5 |     7.9 / 8.3 |     8.2 / 8.6 |   21.3 / 22.3 |   19.1 / 21.4 | 116.6 / 117.1 |    138.2 |     15.6% |
+| Design 8,407             | 10.6 / 12.4 |   39.7 / 39.9 |  56.0 / 158.6 |  63.4 / 166.1 |   65.2 / 68.7 |   44.1 / 47.1 | 222.7 / 332.4 |    524.6 |     57.5% |
+| Design 4,512             |  9.1 / 10.6 |   22.3 / 27.4 |   29.3 / 38.2 |   32.8 / 42.7 |   32.0 / 41.3 |   21.7 / 24.3 | 115.8 / 146.3 |    311.9 |     62.9% |
+| BIM 40,000               |   1.9 / 2.4 |  98.9 / 131.9 | 148.6 / 188.7 | 150.7 / 191.1 | 138.0 / 139.0 | 115.9 / 117.9 | 498.6 / 582.3 |    596.1 |     16.4% |
+| BIM five groups          |   2.8 / 3.0 | 122.7 / 128.0 | 154.0 / 172.3 | 158.4 / 174.7 | 148.7 / 154.7 | 123.9 / 132.2 | 559.1 / 584.3 |    714.6 |     21.8% |
+
+#### Immediate comparison
+
+Each cell gives the median on the immediate control followed by the local
+result. The original 10% target applies to the original reference above.
+The figures here isolate this follow-up. A negative reduction means an
+increase. These samples describe this machine, browser and workload.
+
+| Selection         |       Press |        First |        Commit |          Next |          Undo |          Redo |         Total | Reduction |
+| ----------------- | ----------: | -----------: | ------------: | ------------: | ------------: | ------------: | ------------: | --------: |
+| Whiteboard 40,000 |   0.4 → 0.4 |  95.3 → 90.7 | 100.6 → 106.8 | 103.0 → 109.1 | 115.9 → 114.3 | 102.7 → 106.3 | 423.2 → 423.5 |     -0.1% |
+| Design 8,407      | 10.5 → 10.6 |  89.8 → 39.7 |   55.0 → 56.0 |   62.4 → 63.4 |   67.5 → 65.2 |   56.5 → 44.1 | 297.9 → 222.7 |     25.2% |
+| BIM 40,000        |   2.6 → 1.9 | 114.9 → 98.9 | 146.8 → 148.6 | 149.3 → 150.7 | 144.2 → 138.0 | 123.9 → 115.9 | 529.1 → 498.6 |      5.8% |
+
+#### Review findings
+
+- The 36 runs meet the cadence and correctness gates. All three main
+  workloads clear the original combined latency target. No median stage
+  regression exceeded both 5% and one display interval against either
+  available reference. This does not imply frame-length settlement.
+- Whiteboard's overall 40,000-member latency is effectively unchanged
+  from the immediate control. Its first frame improved by 4.6 ms while
+  commit increased by 6.2 ms. At 39,999, Redo took 298.7, 99.5 and
+  96.4 ms. Two slow intervals occurred in the first connection run.
+- Design's first frame took 39.7, 39.9 and 39.2 ms. Its second commit took
+  158.6 ms compared with 56.0 and 52.6 ms on the other trials. The
+  instrumented run observed 120 submissions and 120 frame flushes for
+  1,008,840 element updates. All 8,407 selected vectors moved. Authored
+  writes during preview were zero. Release carried 16,814 fields.
+- BIM's first independent release took 191.1 ms. The next two each
+  took 150.7 ms. Each of three separate 4,512-member delivery checks
+  recorded 120 submissions, 541,440 member updates, 1,624,320 field
+  updates and no mesh builds or snapshot captures.
+- Outliers remain in the reported maximums. The samples establish neither
+  a bound on worst-case latency nor a cause for the isolated stalls.
+
+Local evidence is under `tmp/whiteboard-latency-review/` in the primary
+checkout. The control set uses `control483*`. The current series uses
+`v483WB*`, `v483D*`, `v483comparisonD*` and `v483B*`. Separate counters
+are in `v483workD/`, `v483bDelivery/` and `v483verifiedOwners/`. The run
+logs are `v483units.log`, `v483functional.log` and `v483timing.log`.
+
+## Core field synchronization and replay lookup reuse
+
+```task-context
+{
+  "version": 1,
+  "mode": "plan-task",
+  "objective": "Resolve live fields during Core target admission and reuse valid adjacent replay owners",
+  "base": { "ref": "codex/whiteboard-latency-review", "sha": "5b2db4b9b1894d4162e4f44c4bf176438d7133b2" },
+  "prerequisites": [],
+  "plan": {
+    "path": "docs/ai/framework/plans/editor-gesture-and-batch-ownership.md",
+    "section": "## Core field synchronization and replay lookup reuse",
+    "closeoutOwner": "Editor architecture maintainer"
+  }
+}
+```
+
+### Scope and acceptance
+
+The immediate control is the local P7 source measured in the v483 series above,
+including the pending edits on this branch. Keep all unrelated work. Limit
+discovery to the public element property API, target admission, the synchronous
+property replay subscriber, the three movement callers and their direct
+contracts, tests, documentation and measurements. Keep Observer, projection,
+event formats, Computed setters, transaction boundaries and history semantics
+unchanged. Exclude packaging, releases, SDK, CLI, dependencies and remote work.
+
+1. Establish regression tests before changing production behavior. Count reads
+   and lookups separately from timings. Exercise missing or invalid input,
+   shared and multiple owners, unchanged fields, custom values, partial keys,
+   ordered history, restoration on failure and distinct batches.
+2. Expose syncComputedToProperty on Core for explicit element IDs and registered
+   input keys. Resolve each requested element once for admission, read each
+   requested field once through its live accessor and use the existing mutation,
+   validation, options, receipt and transaction path. Remove the pending numeric
+   reader helper once all callers and its tests have migrated.
+3. Use this operation at ordinary release in Design, Whiteboard and BIM. Keep
+   transformed Frame drops, membership validation, cancellation, independent
+   axes, return to base and interruption behavior. Verify the final sample,
+   actual committed fields, history, publication and absence of preview writes.
+4. Limit owner reuse to adjacent field events within one synchronous replay
+   delivery. Cover A,A,B,A, separate batches, membership changes, unavailable
+   revisions, custom setters, per-event options, exceptions and cleanup.
+   Preserve order, validation, accessor scope and applied notifications.
+5. Rebuild affected packages. Check naming, types, formatting, lint, direct
+   contracts and the three App functional browser suites. Repeat the P7 workload
+   matrix in three rounds without concurrent measurements. Keep counters
+   separate. Compare per-run medians against v483 with commit inside release.
+   Report first frame, press, commit, release, Undo, Redo, steady FPS, p95,
+   outliers and errors. Preserve P7 accuracy, cadence and combined latency gates.
+   Investigate a median stage increase exceeding both 5% and one frame.
+   Review only this delta and direct consumers. Stop for review without pushing.
+
+### Review before implementation
+
+SceneTree already resolves the active element and registered inputs. Read
+requested values there using the existing field accessor, before the first
+write, and reuse Core's prepared mutation path. Reject invalid live values and
+unregistered inputs before applying anything. Retain the App conversion when
+an edit changes coordinate spaces. For replay, the manager already exposes a
+membership revision. Only reuse a successful lookup while that revision is
+defined and unchanged. Verify replacement and nested execution independently
+of speed. Leave the single-event path and unrelated consumers intact.
+
+### Field synchronization and replay verification
+
+In the BIM release probe, 1, 211 and 4,512 selected members used one
+target resolution and zero separate Computed readers. For 4,512 members
+the two steps together made 4,512 element lookups, down from 9,024.
+Resolution still made 4,512 property lookups. Preparation made zero more.
+The probe checks all selected identities and each of the three live axes.
+With 64 two-field components, each history direction used 64 lookups,
+down from 128, with all 128 field operations preserved.
+
+#### Latency in milliseconds
+
+Cells show control → candidate medians across three runs each. The final
+column is the slowest candidate combined result. Positive reduction means
+less time. The combined measure sums press, first changed frame, release
+to next animation callback, Undo and Redo per trial before taking the median.
+Commit is inside release. The first-frame interval starts with motion input.
+Whiteboard and Design history timings include a frame callback. BIM history
+timings stop on command completion. The 4,512-member BIM comparison records
+cadence and verifies history without timing each command.
+
+| Workload                 |       Press |   First frame |        Commit | Release to frame |          Undo |          Redo |      Combined | Reduction | Worst |
+| ------------------------ | ----------: | ------------: | ------------: | ---------------: | ------------: | ------------: | ------------: | --------: | ----: |
+| Whiteboard 40,000        |   0.4 → 0.4 |   90.7 → 89.7 |  106.8 → 89.3 |     109.1 → 92.4 | 114.3 → 104.4 |  106.3 → 93.9 | 423.5 → 385.5 |      9.0% | 388.2 |
+| Whiteboard 39,999        |   0.6 → 0.6 |   99.4 → 99.8 |  104.9 → 93.5 |     107.1 → 96.5 | 117.3 → 106.0 |   99.5 → 98.9 | 423.8 → 399.3 |      5.8% | 419.7 |
+| Whiteboard X             |   0.4 → 0.4 |   85.0 → 84.6 |   80.9 → 69.3 |      82.3 → 71.5 |   82.0 → 75.7 |   73.7 → 69.3 | 329.0 → 307.7 |      6.5% | 308.3 |
+| Whiteboard Y             |   0.5 → 0.5 |   87.6 → 83.3 |   84.8 → 68.1 |      86.1 → 75.3 |   88.4 → 74.7 |   71.5 → 74.6 | 334.8 → 312.8 |      6.6% | 313.6 |
+| Whiteboard alternating   |   0.3 → 0.4 |   90.3 → 89.2 |  106.4 → 96.0 |     108.7 → 99.0 | 119.3 → 104.7 |   99.9 → 97.7 | 429.8 → 387.1 |      9.9% | 458.7 |
+| Whiteboard distant frame |   0.5 → 0.6 | 131.9 → 125.3 | 108.3 → 100.7 |    113.2 → 103.4 | 158.9 → 155.3 |   96.9 → 99.8 | 507.2 → 472.1 |      6.9% | 521.4 |
+| Whiteboard 1,000 links   |   0.6 → 0.6 |   65.1 → 66.7 |     7.9 → 7.3 |        8.2 → 7.6 |   21.3 → 22.3 |   19.1 → 20.1 | 116.6 → 119.1 |     -2.1% | 127.9 |
+| Design 8,407             | 10.6 → 10.2 |   39.7 → 38.5 |   56.0 → 51.2 |      63.4 → 57.8 |   65.2 → 61.3 |   44.1 → 39.1 | 222.7 → 206.3 |      7.4% | 217.7 |
+| Design 4,512             |   9.1 → 9.9 |   22.3 → 23.2 |   29.3 → 32.6 |      32.8 → 36.6 |   32.0 → 36.5 |   21.7 → 24.4 | 115.8 → 133.9 |    -15.7% | 136.5 |
+| BIM 40,000               |   1.9 → 1.8 |   98.9 → 89.9 | 148.6 → 127.0 |    150.7 → 129.1 | 138.0 → 120.7 | 115.9 → 105.0 | 498.6 → 444.7 |     10.8% | 469.7 |
+| BIM five groups          |   2.8 → 2.5 | 122.7 → 113.3 | 154.0 → 144.9 |    158.4 → 147.4 | 148.7 → 138.4 | 123.9 → 116.0 | 559.1 → 516.4 |      7.6% | 523.1 |
+
+#### Movement cadence
+
+FPS and p95 show the median of three runs. Slow frames are the sum of
+intervals over 25 ms. The link case exercises 1,000 moving endpoints with
+no obstacle search. The interaction suite separately checks obstacle routing.
+
+| Workload                 |         FPS |      p95 ms | Slow frames | Candidate errors |
+| ------------------------ | ----------: | ----------: | ----------: | ---------------: |
+| Whiteboard 40,000        | 60.0 → 60.0 | 16.7 → 16.7 |       0 → 0 |                0 |
+| Whiteboard 39,999        | 60.0 → 60.0 | 16.7 → 16.7 |       0 → 0 |                0 |
+| Whiteboard X             | 60.0 → 60.0 | 16.8 → 16.8 |       0 → 0 |                0 |
+| Whiteboard Y             | 60.0 → 60.0 | 16.7 → 16.8 |       0 → 0 |                0 |
+| Whiteboard alternating   | 60.0 → 60.0 | 16.7 → 16.7 |       0 → 1 |                0 |
+| Whiteboard distant frame | 60.0 → 60.0 | 16.7 → 16.7 |       0 → 0 |                0 |
+| Whiteboard 1,000 links   | 60.0 → 60.0 | 16.8 → 16.8 |       2 → 2 |                0 |
+| Design 8,407             | 60.0 → 60.0 | 16.7 → 16.7 |       0 → 0 |                0 |
+| Design 4,512             | 60.0 → 60.0 | 16.7 → 16.7 |       0 → 0 |                0 |
+| BIM 40,000               | 60.0 → 60.0 | 16.8 → 16.7 |       0 → 0 |                0 |
+| BIM five groups          | 60.0 → 60.0 | 16.7 → 16.8 |       0 → 0 |                0 |
+| BIM 4,512                | 60.0 → 60.0 | 16.7 → 16.7 |       0 → 0 |                0 |
+
+Local measurements use the same drivers as P7. The control prefix is
+`v483` and the candidate prefix is `sync483` under
+`tmp/whiteboard-latency-review/` in the main checkout. See
+`core-field-sync-runs.csv` and `core-field-sync-review.html` for the 72
+individual trials. Instrumented checks are separate. The two changes were
+measured together. These samples do not isolate each change's effect on
+wall time or establish worst-case latency.
+
+#### Review and checks
+
+- The three largest independent selections cleared the original combined
+  latency target. Relative to P7, the reductions were 9.0% for Whiteboard,
+  7.4% for Design and 10.8% for BIM. No median stage increased by both 5%
+  and a frame interval. At 60 Hz, releases and history commands still take
+  multiple frames.
+- Design 4,512 was 15.7% slower in the primary series. In the additional
+  comparison below the median was 4.1% faster, with a slower third
+  candidate run. These trials do not establish a consistent improvement or
+  regression for that size.
+- The 1,000-link combined measure increased 2.5 ms. The median release
+  improved 0.6 ms, with a 1.6 ms longer first frame and 1 ms increases in
+  both history directions. Two movement intervals exceeded 25 ms across
+  the three link trials. One more occurred in alternating movement.
+- The isolated Design counter run delivered 120 submissions for 1,008,840
+  element updates with no authored preview writes. Release committed 16,814
+  fields. Each BIM delivery trial recorded 541,440 member updates, 1,624,320
+  field updates, no mesh builds and no snapshot captures.
+- All 450 focused source tests in 43 files passed. The Design DOM result
+  checks require the declared jsdom environment. Browser checks passed for
+  Whiteboard (41), Design (30) and BIM (44), plus the separate BIM handoff
+  probe. The primary comparison used 36 control and 36 candidate measurements.
+- Built Props Manager, Scene Tree, Core and Preset. App type checks and three
+  production builds passed. Naming, formatting and focused lint passed with
+  one existing Core deprecation warning. Vite reported large chunks. The
+  jsdom run reported its unavailable canvas context. Actual presentation
+  checks ran in Chrome.
+- Local logs use `sync483final.log`, `sync483functional.log`,
+  `sync483timing.log`, `sync483pairs.log` and `sync483production.log`.
+  Additional Design results use `syncPairA*` and `syncPairB*`.
+
+#### Additional Design comparison
+
+Three additional pairs used the same Design driver in A-B, B-A, A-B order. A
+is the pre-change source and B is the candidate. Both used the same Vite
+measurement harness. The control modules were loaded in memory after verifying
+their source against the pre-edit hashes or the unchanged base. These samples
+stay separate from the primary comparison.
+
+| Design 4,512  | Press | First frame | Commit | Release to frame | Undo | Redo | Combined |
+| ------------- | ----: | ----------: | -----: | ---------------: | ---: | ---: | -------: |
+| Before 1      |   9.7 |        24.7 |   27.9 |             33.0 | 31.2 | 22.0 |    120.6 |
+| Before 2      |   9.5 |        22.7 |   25.9 |             31.4 | 33.9 | 22.7 |    120.2 |
+| Before 3      |  10.0 |        23.0 |   30.7 |             34.1 | 34.0 | 20.3 |    121.4 |
+| Before median |   9.7 |        23.0 |   27.9 |             33.0 | 33.9 | 22.0 |    120.6 |
+| After 1       |   9.0 |        22.1 |   24.8 |             28.4 | 30.8 | 22.4 |    112.7 |
+| After 2       |   9.1 |        21.9 |   28.5 |             32.2 | 32.9 | 19.5 |    115.6 |
+| After 3       |  10.1 |        23.6 |   32.6 |             36.4 | 36.2 | 25.0 |    131.3 |
+| After median  |   9.1 |        22.1 |   28.5 |             32.2 | 32.9 | 22.4 |    115.6 |
+
+## Interaction cost review across the three editors
+
+Local follow-up to the gesture and batch plan. The editor architecture maintainer owns review. The starting source is 5b2db4b9b with the existing field synchronization work. Only change the following paths, their immediate consumers, regression tests and owner documentation. Keep public storage, field validation, event ordering, synchronous commit, permissions, keyboard commands and undo semantics intact. No SDK, publishing, independent scene mirror or benchmark-specific path.
+
+### Ordered tasks and evidence
+
+1. P0 - Keep the separate first and repeated marquee, stationary membership, prior selection, mixed scene, dense text, 39,999 and 40,000 target cases. Check scale changes separately from edits after zoom. Use the real Taipei 101 design, connected whiteboard sample and multi-tower model for comparisons. Distinguish active CPU samples from input-to-frame time. Capture work counts separately from timings. Add a failing owner regression before each behavior change.
+2. P5 - Localize Design selection subscriptions to consumers. Verify closed and open command menus, mounted rows, range selection, scrolling, disclosure, reordering and the selection slot. A selection-only update must not remeasure the entire layer list.
+3. P1 - Use existing computed readers for Whiteboard area geometry. Check exact shapes, unfilled interiors, connections, nested transforms, hidden and locked ancestors, toggling and cancellation. Count snapshot requests.
+4. P2 - Inspect text density changes in the Pixi adapter. Avoid repeated raster work for reusable text while preserving crisp output, texture limits, content changes and export. Camera changes alone must not author object edits.
+5. P3 - Preserve common movement information through generic numeric delivery where provable. Test fractional scales, genuinely distinct motion, sparse edits, transforms, cancellations and history. Never round document values to classify movement.
+6. P4 - Consume hover on press. Count pointer queries separately from engine dispatch. Retain selection enclosure semantics, modifier scopes and modifier-only changes. Live area selection owns the last accepted sample. Check release, cancellation and no movement.
+7. P6 - Preview BIM marquee membership during motion. Preserve groups, camera projection, lock and visibility, rollback and one final selection. Bound projection work for unchanged geometry and camera.
+8. P7 - Review repeated field, clipboard, alignment, frame, drawing, structure, tree and camera work from the audit. Test batch counts, live geometry, world transforms, invalidation and single history entries.
+9. P8 - Recheck affected source tests, types, lint and focused three-editor browser workflows. Compare identical trajectories and operations, cold versus warm, input versus frame intervals, with and without selection. Report the 16.7 ms frame target separately from functional integrity. Record gaps and stop before remote changes.
+
+### Feasibility review
+
+Use the existing editor selection subjects, Core computed readers and transactional commands first. Review input admission against the current render event bridge, including a known empty target. Data changes invalidate geometry and visibility independently of camera changes. Retained outputs require explicit scope and invalidation. No change may trade a faster case for stale selection, altered geometry, disabled validation or inconsistent history. Reassess any missing general contract before extending an owner. Stop for review if preserving an existing public behavior requires a conflicting product decision.
