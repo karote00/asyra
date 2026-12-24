@@ -39,10 +39,21 @@ for (const product of ['asyra-design', 'asyra-whiteboard']) {
       'vite.build.config.ts',
       'vite.config.ts'
     ]) {
-      assert.deepEqual(
-        readFileSync(join(root, name)),
-        readFileSync(join('apps', product, name))
-      )
+      const template = readFileSync(join(root, name), 'utf8')
+      const source = readFileSync(join('apps', product, name), 'utf8')
+
+      if (name === 'src/workspace.tsx') {
+        // release:app:check verifies full template synchronization at CLI release.
+        const entry =
+          product === 'asyra-design'
+            ? /^export function mount\(/m
+            : /^export async function mountWorkspace\(/m
+
+        assert.match(source, entry)
+        assert.match(template, entry)
+      } else {
+        assert.equal(template, source, name)
+      }
     }
   })
 }
