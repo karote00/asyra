@@ -591,8 +591,8 @@ export const createAPIs = (
         props.applyPreparedPropertyMutationBatch(prepared)
     }),
     ...createElementPropertyAPIs({
-      resolveElementPropertyTargets: (requests) =>
-        sceneTree.resolveElementPropertyTargets(requests),
+      resolveElementPropertyTargets: (requests, readOwner) =>
+        sceneTree.resolveElementPropertyTargets(requests, readOwner),
 
       getElementPropertyRelations: (id) =>
         sceneTree.getElementPropertyRelations(id),

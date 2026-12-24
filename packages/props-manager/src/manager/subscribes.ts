@@ -11,28 +11,9 @@ import {
   type RemovePropertyEvent,
   type UpdatePropertyEvent
 } from '@asyra/reactive-events'
-import type {
-  PropertyComponentInstanceDataTypes,
-  PropertyComponentInstanceTypes
-} from '@asyra/utils'
+import type { PropertyComponentInstanceTypes } from '@asyra/utils'
 import propsManager from './props-manager.js'
-
-interface UpdatePropertyChangePayload {
-  id: string
-  key: keyof PropertyComponentInstanceDataTypes
-  after: PropertyComponentInstanceDataTypes[keyof PropertyComponentInstanceDataTypes]
-}
-
-const isUpdatePropertyChangePayload = (
-  payload: unknown
-): payload is UpdatePropertyChangePayload =>
-  typeof payload === 'object' &&
-  payload !== null &&
-  'id' in payload &&
-  typeof payload.id === 'string' &&
-  'key' in payload &&
-  typeof payload.key === 'string' &&
-  'after' in payload
+import { isUpdatePropertyChangePayload } from './property-fields.js'
 
 function settlePropertyReplay() {
   const changes = propsManager.prepareTransactionEvents()
@@ -165,18 +146,7 @@ export const initPropXSubscribes = () => {
       // Run the registered setters in occurrence order. A setter can report
       // a write before throwing. Only completed writes belong to restoration.
       try {
-        for (const { payload, options } of events) {
-          if (!isUpdatePropertyChangePayload(payload) || 'layer' in payload) {
-            throw new Error('Expected a field replay')
-          }
-
-          propsManager.updatePropertyById(
-            payload.id,
-            payload.key,
-            payload.after,
-            options
-          )
-        }
+        propsManager.updatePropertyFields(events)
       } finally {
         applied = settlePropertyReplay()
       }

@@ -1,4 +1,10 @@
 import {
+  applyPropertyFields,
+  setPropertyField,
+  type PropertyFieldEvent
+} from './property-fields.js'
+import { MembershipMap } from '@asyra/utils'
+import {
   readPropertyTargets,
   prepareOwnerPropertyMutations,
   type OwnerPropertyMutation,
@@ -456,7 +462,17 @@ interface PreparedPropertyMutationArtifact {
 }
 
 class PropsManager {
-  _components: Map<string, PropertyComponentInstanceTypes> = new Map()
+  readonly _components = new MembershipMap<
+    string,
+    PropertyComponentInstanceTypes
+  >()
+
+  /** Staged components are visible during creation and mutation only. */
+  get activeMembershipRevision() {
+    return this.propertyCreationBatch || this.propertyMutationStagedById
+      ? undefined
+      : this._components.revision
+  }
 
   _deletedMap: Map<string, PropertyComponentInstanceTypes> = new Map()
 
@@ -3629,9 +3645,36 @@ class PropsManager {
   }
 
   prepareOwnerPropertyMutations(
-    updates: readonly OwnerPropertyMutation[],
+    source:
+      | readonly OwnerPropertyMutation[]
+      | ((
+          read: PropsManager['getPropertyById']
+        ) => readonly OwnerPropertyMutation[]),
     options?: EVENT_OPTIONS
   ) {
+    const revision = this.activeMembershipRevision
+    // A resolver can borrow this manager's ordered reads for this call only.
+    // Caller-supplied component objects never confer authority to mutate.
+    const resolved: PropertyComponentInstanceTypes[] = []
+    const updates =
+      typeof source === 'function'
+        ? source((id) => {
+            const component = this.getPropertyById(id)
+
+            if (component) {
+              resolved.push(component)
+            }
+
+            return component
+          })
+        : source
+
+    if (revision !== undefined && revision !== this.activeMembershipRevision) {
+      throw new Error(
+        '[PropsManager] Property membership changed during resolution'
+      )
+    }
+
     return prepareOwnerPropertyMutations(
       this,
       updates,
@@ -3644,8 +3687,11 @@ class PropsManager {
         this.preparePropertyMutationBatch({
           operations,
           options,
-          [admittedPropertyOwners]: owners
-        })
+          [admittedPropertyOwners]: { owners, revision }
+        }),
+      revision !== undefined && resolved.length === updates.length
+        ? resolved
+        : undefined
     )
   }
 
@@ -3676,12 +3722,18 @@ class PropsManager {
     }
 
     const request = sourceRequest as unknown as PropertyMutationBatchRequest & {
-      [admittedPropertyOwners]?: readonly PropertyComponentInstanceTypes[]
+      [admittedPropertyOwners]?: {
+        owners: readonly PropertyComponentInstanceTypes[]
+        revision: number | undefined
+      }
     }
     const valueChanges = preparePropertyValueChanges(
       this,
       request,
+      request[admittedPropertyOwners]?.owners,
       request[admittedPropertyOwners]
+        ? request[admittedPropertyOwners].revision
+        : this.activeMembershipRevision
     )
 
     if (valueChanges) {
@@ -7451,17 +7503,15 @@ class PropsManager {
       return
     }
 
-    runWithPropertyComponentAccessor(this.componentAccessor, () => {
-      if (options) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        component.set(key as any, data as any, options)
+    runWithPropertyComponentAccessor(this.componentAccessor, () =>
+      setPropertyField(component, key, data, options)
+    )
+  }
 
-        return
-      }
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      component.set(key as any, data as any)
-    })
+  updatePropertyFields(events: readonly PropertyFieldEvent[]) {
+    runWithPropertyComponentAccessor(this.componentAccessor, () =>
+      applyPropertyFields(this, events)
+    )
   }
 
   updatePropertyById(

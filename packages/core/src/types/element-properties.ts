@@ -25,6 +25,12 @@ export interface ElementPropertyPatchUpdate {
 }
 
 export interface ElementPropertyAPIs extends ElementPropertyIntentAPIs {
+  /** Write the requested live input fields through the ordinary property pipeline. */
+  syncComputedToProperty: (
+    elementIds: readonly string[],
+    keys: readonly string[],
+    options?: EVENT_OPTIONS
+  ) => PropertyMutationReceipt
   updateElementProperties: (
     updates: readonly ElementPropertyValuesUpdate[],
     options?: EVENT_OPTIONS

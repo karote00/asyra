@@ -298,6 +298,8 @@ class Core implements CoreAPIs {
 
   shareElementPropertyTargets!: CoreAPIs['shareElementPropertyTargets']
 
+  syncComputedToProperty!: CoreAPIs['syncComputedToProperty']
+
   updateElementProperties!: CoreAPIs['updateElementProperties']
 
   patchElementProperties!: CoreAPIs['patchElementProperties']

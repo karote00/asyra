@@ -3,7 +3,7 @@ import type { PropsManager } from '@asyra/props-manager'
 import type {
   SceneTree,
   ResolvedElementPropertyTargets,
-  ElementPropertyTargetRequest
+  ElementPropertyTargetBatch
 } from '@asyra/scene-tree'
 import {
   applyPreparedPropertyIntent,
@@ -31,20 +31,32 @@ export const createElementPropertyAPIs = (
   requests: ElementPropertyRequests
 ): Pick<
   ElementPropertyAPIs,
-  'updateElementProperties' | 'patchElementProperties'
+  | 'syncComputedToProperty'
+  | 'updateElementProperties'
+  | 'patchElementProperties'
 > => {
   const applyResolvedTargets = (
-    targetRequests: readonly ElementPropertyTargetRequest[],
+    targetRequests: ElementPropertyTargetBatch,
     options?: EVENT_OPTIONS
   ): PropertyMutationReceipt => {
-    if (targetRequests.length === 0) {
+    if (
+      'elementIds' in targetRequests
+        ? !targetRequests.elementIds.length || !targetRequests.keys.length
+        : targetRequests.length === 0
+    ) {
       return Object.freeze({ acceptedIds: Object.freeze([]), changed: false })
     }
 
-    const resolvedTargets =
-      requests.resolveElementPropertyTargets(targetRequests)
-    const prepared = requests.prepareOwnerPropertyMutations(
-      resolvedTargets.mutations.map((mutation, index) => {
+    let orderedIds: readonly string[] | undefined
+    const prepared = requests.prepareOwnerPropertyMutations((readOwner) => {
+      const resolvedTargets = requests.resolveElementPropertyTargets(
+        targetRequests,
+        readOwner
+      )
+
+      orderedIds = freezeOrderedElementIds(resolvedTargets)
+
+      return resolvedTargets.mutations.map((mutation, index) => {
         // Target admission already checked the active slot, property and
         // schema. Use the canonical relation index to check current ownership.
         const expected = resolvedTargets.relations[index]
@@ -72,18 +84,32 @@ export const createElementPropertyAPIs = (
           target: { root, sharedRoot: owners.length > 1, path: [] },
           mutation
         }
-      }),
-      options
-    )
+      })
+    }, options)
+
+    if (!orderedIds) {
+      throw new Error('[Core] Unresolved property targets')
+    }
+
     const changed = applyPreparedPropertyIntent(requests, prepared, options)
 
     return Object.freeze({
-      acceptedIds: freezeOrderedElementIds(resolvedTargets),
+      acceptedIds: orderedIds,
       changed
     })
   }
 
   return {
+    syncComputedToProperty(elementIds, keys, options) {
+      if (!Array.isArray(elementIds) || !Array.isArray(keys)) {
+        throw new TypeError(
+          '[Core] Expected arrays of element ids and computed keys'
+        )
+      }
+
+      return applyResolvedTargets({ elementIds, keys }, options)
+    },
+
     updateElementProperties(
       updates: readonly ElementPropertyValuesUpdate[],
       options?: EVENT_OPTIONS

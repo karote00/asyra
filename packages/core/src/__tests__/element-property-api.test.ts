@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type {
+  PropsManager,
   PreparedPropertyMutationBatch,
   PropertyMutationBatchResult
 } from '@asyra/props-manager'
 import type {
   ResolvedElementPropertyTargets,
+  ElementPropertyTargetBatch,
   ElementPropertyTargetRequest
 } from '@asyra/scene-tree'
 import { createElementPropertyAPIs } from '../apis/element-properties.js'
@@ -31,6 +33,12 @@ const emptyPreparedIntent = {
   retainedExistingPropertyIds: [],
   createdPropertyIds: []
 }
+
+const readOwner = vi.fn()
+
+const resolveOwners = (
+  source: Parameters<PropsManager['prepareOwnerPropertyMutations']>[0]
+) => (typeof source === 'function' ? source(readOwner) : source)
 
 const bindingRequests = () => ({
   getElementPropertyRelations: vi.fn((componentId: string) => [
@@ -82,17 +90,21 @@ describe('Core canonical element property APIs', () => {
       ])
     })
     const resolveElementPropertyTargets = vi.fn(
-      (_requests: readonly ElementPropertyTargetRequest[]) => {
+      (_requests: ElementPropertyTargetBatch) => {
         sequence.push('target')
 
         return resolvedTargets
       }
     )
-    const prepareOwnerPropertyMutations = vi.fn(() => {
-      sequence.push('props-preflight')
+    const admitted = vi.fn()
+    const prepareOwnerPropertyMutations = vi.fn(
+      (source: Parameters<typeof resolveOwners>[0], options?: unknown) => {
+        admitted(resolveOwners(source), options)
+        sequence.push('props-preflight')
 
-      return emptyPreparedIntent
-    })
+        return emptyPreparedIntent
+      }
+    )
     const applyPreparedPropertyMutationBatch = vi.fn(() => {
       sequence.push('props-apply')
 
@@ -114,11 +126,15 @@ describe('Core canonical element property APIs', () => {
     )
 
     expect(sequence).toEqual(['target', 'props-preflight', 'props-apply'])
-    expect(resolveElementPropertyTargets).toHaveBeenCalledWith([
-      { kind: 'values', elementId: 'element-a', values: { x: 10 } },
-      { kind: 'values', elementId: 'element-b', values: { x: 20 } }
-    ])
-    expect(prepareOwnerPropertyMutations).toHaveBeenCalledWith(
+    expect(resolveElementPropertyTargets).toHaveBeenCalledWith(
+      [
+        { kind: 'values', elementId: 'element-a', values: { x: 10 } },
+        { kind: 'values', elementId: 'element-b', values: { x: 20 } }
+      ],
+      readOwner
+    )
+    expect(prepareOwnerPropertyMutations).toHaveBeenCalledTimes(1)
+    expect(admitted).toHaveBeenCalledWith(
       resolvedTargets.mutations.map((mutation, index) => ({
         target: {
           root: resolvedTargets.relations[index],
@@ -137,6 +153,26 @@ describe('Core canonical element property APIs', () => {
       changed: false
     })
     expect(Object.isFrozen(result)).toBe(true)
+
+    sequence.length = 0
+    const keys = Object.freeze(['x'])
+    const options = { undoable: false }
+    const synced = apis.syncComputedToProperty(
+      result.acceptedIds,
+      keys,
+      options
+    )
+
+    expect(sequence).toEqual(['target', 'props-preflight', 'props-apply'])
+    expect(resolveElementPropertyTargets).toHaveBeenLastCalledWith(
+      { elementIds: result.acceptedIds, keys },
+      readOwner
+    )
+    expect(admitted.mock.calls[1][0]).toEqual(admitted.mock.calls[0][0])
+    expect(admitted.mock.calls[1][1]).toBe(options)
+    expect(synced).toEqual(result)
+    expect(Object.isFrozen(synced.acceptedIds)).toBe(true)
+    expect(Object.isFrozen(synced)).toBe(true)
   })
 
   it('keeps value replacement and ordered record patch missions disjoint', () => {
@@ -151,7 +187,13 @@ describe('Core canonical element property APIs', () => {
           mutations: Object.freeze([])
         })
     )
-    const prepareOwnerPropertyMutations = vi.fn(() => emptyPreparedIntent)
+    const prepareOwnerPropertyMutations = vi.fn(
+      (source: Parameters<typeof resolveOwners>[0]) => {
+        resolveOwners(source)
+
+        return emptyPreparedIntent
+      }
+    )
     const applyPreparedPropertyMutationBatch = vi.fn(() => emptyPropsResult)
     const apis = createElementPropertyAPIs({
       ...bindingRequests(),
@@ -180,30 +222,38 @@ describe('Core canonical element property APIs', () => {
       }
     ])
 
-    expect(resolveElementPropertyTargets).toHaveBeenNthCalledWith(1, [
-      {
-        kind: 'values',
-        elementId: 'vector-a',
-        values: { closed: true }
-      }
-    ])
-    expect(resolveElementPropertyTargets).toHaveBeenNthCalledWith(2, [
-      {
-        kind: 'records',
-        elementId: 'vector-a',
-        values: { fillRule: 'evenodd' },
-        records: [
-          {
-            key: 'points',
-            set: {
-              p2: { x: 20, y: 10 },
-              p1: { x: 10, y: 10 }
-            },
-            remove: ['p0']
-          }
-        ]
-      }
-    ])
+    expect(resolveElementPropertyTargets).toHaveBeenNthCalledWith(
+      1,
+      [
+        {
+          kind: 'values',
+          elementId: 'vector-a',
+          values: { closed: true }
+        }
+      ],
+      readOwner
+    )
+    expect(resolveElementPropertyTargets).toHaveBeenNthCalledWith(
+      2,
+      [
+        {
+          kind: 'records',
+          elementId: 'vector-a',
+          values: { fillRule: 'evenodd' },
+          records: [
+            {
+              key: 'points',
+              set: {
+                p2: { x: 20, y: 10 },
+                p1: { x: 10, y: 10 }
+              },
+              remove: ['p0']
+            }
+          ]
+        }
+      ],
+      readOwner
+    )
   })
 
   it('keeps empty element property requests inert', () => {

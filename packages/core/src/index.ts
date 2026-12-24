@@ -365,6 +365,7 @@ type CoreBasicApiKeys =
 type CoreExtensionApiKeys =
   | 'setupInputSystem'
   | 'applyCanonicalChanges'
+  | 'syncComputedToProperty'
   | 'updateElementProperties'
   | 'patchElementProperties'
   | 'updatePropertyComponents'

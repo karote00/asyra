@@ -465,6 +465,21 @@ it('retains ordered delivery even when no field needs a write', () => {
   expect(values()).toEqual(ids.map(() => 1))
 })
 
+it('looks up adjacent fields once per owner for each replay delivery', () => {
+  const { factory } = setup({ value: 10, caption: 'ready' })
+  const read = vi.spyOn(props, 'getPropertyById')
+
+  try {
+    factory.undo()
+    expect(read.mock.calls.map(([id]) => id)).toEqual([...ids].reverse())
+    read.mockClear()
+    factory.redo()
+    expect(read.mock.calls.map(([id]) => id)).toEqual(ids)
+  } finally {
+    read.mockRestore()
+  }
+})
+
 it('settles heterogeneous field types together before publishing a single replay', () => {
   const { factory, batches } = setup({ value: 10, caption: 'ready' })
   const observations: unknown[] = []
