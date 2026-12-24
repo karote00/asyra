@@ -7,7 +7,10 @@ import {
   createVectorPath,
   clickCanvas,
   getPropertiesPanel,
-  getTransactionSnapshot,
+  getCoreDocumentDigest,
+  startCommitObservation,
+  finishCommitObservation,
+  readCommitProgress,
   getContentsPanel,
   undo,
   redo
@@ -291,7 +294,7 @@ test.describe('Property Management', () => {
     const beforeProjection = await getSelectedLayoutProjection(page)
 
     expect(beforeProjection).not.toBeNull()
-    const beforeHistory = await getTransactionSnapshot(page)
+    await startCommitObservation(page)
 
     // Get the Properties Panel
     const propertiesPanel = getPropertiesPanel(page)
@@ -315,9 +318,7 @@ test.describe('Property Management', () => {
         computed: { x: 200 },
         rendered: { x: 200 }
       })
-    expect((await getTransactionSnapshot(page)).undoCount).toBe(
-      beforeHistory.undoCount + 1
-    )
+    expect((await finishCommitObservation(page)).commitCount).toBe(1)
 
     await undo(page)
     await expect
@@ -359,7 +360,7 @@ test.describe('Property Management', () => {
     const beforeProjection = await getSelectedLayoutProjection(page)
 
     expect(beforeProjection).not.toBeNull()
-    const beforeHistory = await getTransactionSnapshot(page)
+    await startCommitObservation(page)
 
     const propertiesPanel = getPropertiesPanel(page)
     const widthInput = propertiesPanel.getByTestId('prop-width')
@@ -385,9 +386,7 @@ test.describe('Property Management', () => {
         computed: { width: 300, height: 250 },
         rendered: { width: 300, height: 250 }
       })
-    expect((await getTransactionSnapshot(page)).undoCount).toBe(
-      beforeHistory.undoCount + 2
-    )
+    expect((await finishCommitObservation(page)).commitCount).toBe(2)
 
     await undo(page)
     await expect
@@ -417,7 +416,7 @@ test.describe('Property Management', () => {
     const beforeProjection = await getSelectedLayoutProjection(page)
 
     expect(beforeProjection).not.toBeNull()
-    const beforeHistory = await getTransactionSnapshot(page)
+    await startCommitObservation(page)
     const rotationInput = getPropertiesPanel(page).getByTestId('prop-rotation')
 
     await rotationInput.fill('35')
@@ -428,9 +427,7 @@ test.describe('Property Management', () => {
         computed: { rotation: 35 },
         rendered: { rotation: 35 }
       })
-    expect((await getTransactionSnapshot(page)).undoCount).toBe(
-      beforeHistory.undoCount + 1
-    )
+    expect((await finishCommitObservation(page)).commitCount).toBe(1)
 
     await undo(page)
     await expect
@@ -567,7 +564,9 @@ test.describe('Property Management', () => {
 
     await propertiesPanel.getByTestId('prop-stroke-add').click()
     await page.waitForTimeout(120)
-    const before = await getTransactionSnapshot(page)
+    const original = await getCoreDocumentDigest(page)
+
+    await startCommitObservation(page)
 
     await propertiesPanel
       .getByTestId('prop-stroke-color-picker-0-trigger')
@@ -595,9 +594,9 @@ test.describe('Property Management', () => {
     )
     await page.waitForTimeout(120)
 
-    const during = await getTransactionSnapshot(page)
+    const during = await readCommitProgress(page)
 
-    expect(during.undoCount).toBe(before.undoCount)
+    expect(during.commitCount).toBe(0)
     expect(during.isIdle).toBe(false)
     const previewDeliveries = await page.evaluate(async () => {
       const { readTestCapture } = await import('../src/testing/runtime-access')
@@ -627,10 +626,17 @@ test.describe('Property Management', () => {
     })
     await page.waitForTimeout(200)
 
-    const after = await getTransactionSnapshot(page)
+    const after = await finishCommitObservation(page)
 
-    expect(after.undoCount).toBe(before.undoCount + 1)
+    expect(after.commitCount).toBe(1)
     expect(after.isIdle).toBe(true)
+    const edited = await getCoreDocumentDigest(page)
+
+    expect(edited).not.toEqual(original)
+    await undo(page)
+    await expect.poll(() => getCoreDocumentDigest(page)).toEqual(original)
+    await redo(page)
+    await expect.poll(() => getCoreDocumentDigest(page)).toEqual(edited)
   })
 
   test('should show fills section for selected vector element', async ({
@@ -670,7 +676,7 @@ test.describe('Property Management', () => {
       return
     }
 
-    const beforeHistory = await getTransactionSnapshot(page)
+    await startCommitObservation(page)
     const nextX = before.computed.x + 48
 
     await xInput.fill(String(nextX))
@@ -685,9 +691,7 @@ test.describe('Property Management', () => {
     const after = await getSelectedVectorPointProjection(page)
 
     expect(after?.rendered).not.toEqual(before.rendered)
-    expect((await getTransactionSnapshot(page)).undoCount).toBe(
-      beforeHistory.undoCount + 1
-    )
+    expect((await finishCommitObservation(page)).commitCount).toBe(1)
 
     await undo(page)
     await expect
@@ -746,7 +750,7 @@ test.describe('Property Management', () => {
 
     expect(initialFillColor).not.toBeNull()
 
-    const before = await getTransactionSnapshot(page)
+    await startCommitObservation(page)
 
     const propertiesPanel = getPropertiesPanel(page)
 
@@ -778,9 +782,9 @@ test.describe('Property Management', () => {
     )
     await page.waitForTimeout(120)
 
-    const duringFirstInput = await getTransactionSnapshot(page)
+    const duringFirstInput = await readCommitProgress(page)
 
-    expect(duringFirstInput.undoCount).toBe(before.undoCount)
+    expect(duringFirstInput.commitCount).toBe(0)
     expect(duringFirstInput.isIdle).toBe(false)
     const colorDuringDrag = await getSelectedFillColor(page)
 
@@ -795,9 +799,9 @@ test.describe('Property Management', () => {
     )
     await page.waitForTimeout(120)
 
-    const duringDragUpdates = await getTransactionSnapshot(page)
+    const duringDragUpdates = await readCommitProgress(page)
 
-    expect(duringDragUpdates.undoCount).toBe(before.undoCount)
+    expect(duringDragUpdates.commitCount).toBe(0)
     expect(duringDragUpdates.isIdle).toBe(false)
     const finalColor = await getSelectedFillColor(page)
 
@@ -830,9 +834,9 @@ test.describe('Property Management', () => {
     })
     await page.waitForTimeout(200)
 
-    const afterMouseUp = await getTransactionSnapshot(page)
+    const afterMouseUp = await finishCommitObservation(page)
 
-    expect(afterMouseUp.undoCount).toBe(before.undoCount + 1)
+    expect(afterMouseUp.commitCount).toBe(1)
     expect(afterMouseUp.isIdle).toBe(true)
     expect(await getSelectedFillColor(page)).toBe(finalColor)
 
@@ -896,7 +900,7 @@ test.describe('Property Management', () => {
     const initialPosition = await getSelectedGradientStopPosition(page, 1)
 
     expect(initialPosition).not.toBeNull()
-    const before = await getTransactionSnapshot(page)
+    await startCommitObservation(page)
     const strip = page.getByTestId('prop-fill-gradient-strip-0')
     const stop = page.getByTestId('prop-fill-gradient-stop-0-1')
     const stripBox = await strip.boundingBox()
@@ -925,9 +929,9 @@ test.describe('Property Management', () => {
     const duringPosition = await getSelectedGradientStopPosition(page, 1)
 
     expect(duringPosition).not.toBe(initialPosition)
-    const during = await getTransactionSnapshot(page)
+    const during = await readCommitProgress(page)
 
-    expect(during.undoCount).toBe(before.undoCount)
+    expect(during.commitCount).toBe(0)
     expect(during.isIdle).toBe(false)
     const previewDeliveries = await page.evaluate(async () => {
       const { readTestCapture } = await import('../src/testing/runtime-access')
@@ -956,9 +960,9 @@ test.describe('Property Management', () => {
     })
     await page.waitForTimeout(160)
 
-    const after = await getTransactionSnapshot(page)
+    const after = await finishCommitObservation(page)
 
-    expect(after.undoCount).toBe(before.undoCount + 1)
+    expect(after.commitCount).toBe(1)
     expect(after.isIdle).toBe(true)
 
     await undo(page)
@@ -995,7 +999,7 @@ test.describe('Property Management', () => {
       .getByTestId('prop-fill-gradient-stop-color-picker-0-1-trigger')
       .click()
 
-    const before = await getTransactionSnapshot(page)
+    await startCommitObservation(page)
     const palette = page.getByTestId(
       'prop-fill-gradient-stop-color-picker-0-1-saturation'
     )
@@ -1024,9 +1028,9 @@ test.describe('Property Management', () => {
     await page.waitForTimeout(120)
 
     expect(browserErrors).toEqual([])
-    const duringDrag = await getTransactionSnapshot(page)
+    const duringDrag = await readCommitProgress(page)
 
-    expect(duringDrag.undoCount).toBe(before.undoCount)
+    expect(duringDrag.commitCount).toBe(0)
     expect(duringDrag.isIdle).toBe(false)
     const colorDuringDrag = await getSelectedGradientStopColor(page, 1)
 
@@ -1059,9 +1063,9 @@ test.describe('Property Management', () => {
     })
     await page.waitForTimeout(200)
 
-    const afterMouseUp = await getTransactionSnapshot(page)
+    const afterMouseUp = await finishCommitObservation(page)
 
-    expect(afterMouseUp.undoCount).toBe(before.undoCount + 1)
+    expect(afterMouseUp.commitCount).toBe(1)
     expect(afterMouseUp.isIdle).toBe(true)
 
     await undo(page)

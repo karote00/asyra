@@ -33,7 +33,11 @@ test('computed-only values and record patches update presentation without author
       const sibling = r.model.rows.get(siblingId)
       const authored = JSON.stringify(r.core.save())
       const stored = await storedModel()
-      if (!stored) throw new Error('Missing saved model')
+
+      if (!stored) {
+        throw new Error('Missing saved model')
+      }
+
       const history = r.core.getUndoHistoryDepth()
       let publications = 0
       const release = r.core.subscribeToSharedPublication(() => {
@@ -48,6 +52,7 @@ test('computed-only values and record patches update presentation without author
         'model.inspector.position-0',
         (value) => notices.push(value)
       )
+
       notices.length = 0
       const rotation = [0, Math.sin(0.15), 0, Math.cos(0.15)]
       const scale = [2, 1, 0.5]

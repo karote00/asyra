@@ -138,17 +138,15 @@ const runProfiledTurn = async (
   const historyBefore = await getUndoHistoryDepth(page)
 
   await page.evaluate(async () => {
-    if (
-      !(
-        await import('../src/testing/runtime-access')
-      ).getActiveAiDrawingPerformanceProfile()
-    ) {
+    const profile = (
+      await import('../src/testing/runtime-access')
+    ).getActiveAiDrawingPerformanceProfile()
+
+    if (!profile) {
       throw new Error('AI drawing performance profile is unavailable')
     }
 
-    ;(await import('../src/testing/runtime-access'))
-      .getActiveAiDrawingPerformanceProfile()
-      .reset()
+    profile.reset()
   })
 
   const harnessStart = performance.now()

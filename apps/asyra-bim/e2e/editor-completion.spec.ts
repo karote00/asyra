@@ -169,7 +169,10 @@ for (const interruption of [
   }) => {
     await page.evaluate(() => window.modelStudio.actions.save())
     const savedDocument = await readStoredModel(page)
-    if (!savedDocument) throw new Error('Missing saved model')
+
+    if (!savedDocument) {
+      throw new Error('Missing saved model')
+    }
 
     await page.click('#create-box')
     const b = await page.locator('#viewport').boundingBox()

@@ -21,6 +21,7 @@ test('held movement updates the model and visible inspector without publishing o
   const x = viewport.x + viewport.width / 2,
     y = viewport.y + viewport.height / 2
   const saved = await readStoredModel(page)
+
   expect(saved).toBeTruthy()
   const audit = await page.evaluateHandle(() => {
     const { core, model } = window.modelStudio

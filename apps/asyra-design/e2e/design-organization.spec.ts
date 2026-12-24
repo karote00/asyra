@@ -216,8 +216,11 @@ test('Agent organization preserves artwork and each request is one durable Undo'
   expect(await getUndoHistoryDepth(page)).toBe(reorderDepth + 1)
   const children = await page.evaluate(
     async (id) =>
-      (await import('../src/testing/runtime-access')).core.getElementData(id)
-        ?.children,
+      (await import('../src/testing/runtime-access')).core.getElementChildren(
+        id,
+        0,
+        Number.MAX_SAFE_INTEGER
+      ).elementIds,
     design.rootId
   )
 

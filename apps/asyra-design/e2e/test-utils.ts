@@ -1,6 +1,22 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { expect, type Locator, type Page } from '@playwright/test'
-import type { Rect } from '@asyra/utils'
+import { isRecord, type Rect } from '@asyra/utils'
+
+// Playwright traverses argument types recursively. The action executor needs
+// only these fields, independent of the recursive JSON summary.
+export function executionActions(batch: {
+  actions: readonly { id: string; name: string; arguments: unknown }[]
+}) {
+  return batch.actions
+}
+
+export function readActionArguments(action: { arguments: unknown }) {
+  if (!isRecord(action.arguments)) {
+    throw new Error('Expected structured action arguments')
+  }
+
+  return action.arguments
+}
 
 /**
  * Shared test utilities for E2E tests
@@ -624,7 +640,34 @@ export const getUndoHistoryDepth = async (page: Page): Promise<number> =>
     return core.getUndoHistoryDepth()
   })
 
-export const getTransactionSnapshot = async (page: Page) =>
+// Observe this gesture only. A preview can publish without committing.
+export const startCommitObservation = (page: Page) =>
+  page.evaluate(async () => {
+    const { startEditObservation } =
+      await import('../src/testing/edit-observation')
+
+    startEditObservation(false)
+  })
+
+export const readCommitProgress = (page: Page) =>
+  page.evaluate(async () =>
+    (await import('../src/testing/edit-observation')).readEditProgress()
+  )
+
+export const finishCommitObservation = (page: Page) =>
+  page.evaluate(async () => {
+    const { readEditProgress, takeEditObservation } =
+      await import('../src/testing/edit-observation')
+    const result = readEditProgress()
+
+    takeEditObservation()
+
+    return result
+  })
+
+// Negative integration checks use this to prove a rejected edit or read
+// left the public history unchanged. It never synchronizes keyboard replay.
+export const getHistorySnapshot = async (page: Page) =>
   page.evaluate(async () => {
     const core = (await import('../src/testing/runtime-access')).core
 

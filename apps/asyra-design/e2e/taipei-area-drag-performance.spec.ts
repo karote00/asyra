@@ -221,20 +221,28 @@ test('records full Taipei area selection and real movement without substituting 
   const history = await page.evaluateHandle(async (ids) => {
     const { elementApis } = await import('../src/testing/runtime-access')
     const { historyApis } = await import('../src/common-apis/history')
+
     const positions = () =>
       JSON.stringify(ids.map((id) => elementApis.getElementPosition(id)))
+
     const before = positions()
+
     return async () => {
       const moved = positions()
+
       const timed = async (fn: () => Promise<void>) => {
         const start = performance.now()
+
         await fn()
         await new Promise(requestAnimationFrame)
+
         return performance.now() - start
       }
+
       const undoMs = await timed(() => historyApis.undo())
       const restored = positions() === before
       const redoMs = await timed(() => historyApis.redo())
+
       return {
         undoMs,
         redoMs,
@@ -260,6 +268,7 @@ test('records full Taipei area selection and real movement without substituting 
   })
   await page.mouse.move(selected.point.x, selected.point.y)
   const down = performance.now()
+
   await page.mouse.down()
   const downMs = performance.now() - down
   const result = await page.evaluate(
@@ -298,7 +307,7 @@ test('records full Taipei area selection and real movement without substituting 
 
       core.updateLocalComputedData = (updates) => {
         previews.push(
-          'columns' in updates ? updates.elementIds.length : updates.length
+          'fields' in updates ? updates.elementIds.length : updates.length
         )
 
         return preview(updates)
@@ -453,9 +462,17 @@ test('records full Taipei area selection and real movement without substituting 
     },
     { selected, profile, countWork }
   )
-  const done = new Promise<{ stream: string }>((resolve) =>
-    trace.once('Tracing.tracingComplete', resolve)
-  )
+  const done = new Promise<{ stream: string }>((resolve, reject) => {
+    trace.once('Tracing.tracingComplete', (event) => {
+      if (!event.stream) {
+        reject(new Error('Missing trace stream'))
+
+        return
+      }
+
+      resolve({ stream: event.stream })
+    })
+  })
 
   await trace.send('Tracing.end')
   if (profile) {
@@ -559,6 +576,7 @@ test('records full Taipei area selection and real movement without substituting 
 
     return metrics
   })
+
   await page.mouse.up()
   // Keep screenshot capture outside the release measurement.
   await page.evaluate(
@@ -603,7 +621,10 @@ test('records full Taipei area selection and real movement without substituting 
       })
     )
     .toBe(1)
-  if (profile) await trace.send('Profiler.start')
+  if (profile) {
+    await trace.send('Profiler.start')
+  }
+
   const replay = await history.evaluate((run) => run())
 
   if (profile) {
@@ -611,6 +632,7 @@ test('records full Taipei area selection and real movement without substituting 
 
     await writeFile(info.outputPath('history-cpu.json'), JSON.stringify(cpu))
   }
+
   await history.dispose()
   await writeFile(
     info.outputPath('history.json'),

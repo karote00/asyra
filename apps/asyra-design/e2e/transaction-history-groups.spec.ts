@@ -74,7 +74,10 @@ test('finite history members project nested hierarchy before the history group c
         throw new Error('Missing workspace')
       }
 
-      const ids = [...(core.getElementData(workspace)?.children ?? [])]
+      const ids = [
+        ...core.getElementChildren(workspace, 0, Number.MAX_SAFE_INTEGER)
+          .elementIds
+      ]
 
       if (ids.length !== 2) {
         throw new Error('Expected two rectangles')
@@ -196,7 +199,7 @@ test('finite history members project nested hierarchy before the history group c
       const { elementApis, transactionApis } =
         await import('../src/common-apis')
       const workspace = core.getCurrentWorkspaceId()
-      const id = core.getElementData(workspace)?.children?.[0]
+      const id = core.getElementChildren(workspace, 0, 1).elementIds[0]
 
       if (!id) {
         throw new Error('Reloaded group missing')

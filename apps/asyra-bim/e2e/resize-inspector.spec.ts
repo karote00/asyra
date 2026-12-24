@@ -23,6 +23,7 @@ test('effective extents edit the same canonical resized solid and survive histor
     await new Promise(requestAnimationFrame)
     const r = window.modelStudio
     const [id, row] = [...r.model.rows][0]
+
     return {
       id,
       extent: row.bounds.max[0] - row.bounds.min[0],

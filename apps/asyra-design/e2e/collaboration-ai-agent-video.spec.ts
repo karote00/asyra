@@ -570,7 +570,7 @@ const captureCollaborationOutcomes = async (page: Page) => {
       outcomes.push({
         capturedAtMs: performance.timeOrigin + performance.now(),
         direction: outcome.direction,
-        ...(outcome.error instanceof Error
+        ...('error' in outcome && outcome.error instanceof Error
           ? {
               error: {
                 message: outcome.error.message,
@@ -1643,16 +1643,17 @@ const summarizeCollaborationDiagnostics = (
 const getLiveHierarchyEvidence = (
   page: Page
 ): Promise<readonly LiveHierarchyEvidence[]> =>
-  page.evaluate(async () =>
-    Array.from(
-      (await import('../src/testing/runtime-access')).core.deps.sceneTree
-        .getAllElements()
-        .entries()
-    )
+  page.evaluate(async () => {
+    const { core } = await import('../src/testing/runtime-access')
+
+    return Array.from(core.deps.sceneTree.getAllElements().entries())
       .filter(([, element]) => element.get('type') !== 'workspace')
       .map(([id, element]) => {
         const type = String(element.get('type'))
-        const children = type === 'group' ? element.get('children') : undefined
+        const children =
+          type === 'group'
+            ? core.getElementChildren(id, 0, Number.MAX_SAFE_INTEGER).elementIds
+            : undefined
 
         return {
           id,
@@ -1662,7 +1663,7 @@ const getLiveHierarchyEvidence = (
         }
       })
       .sort((left, right) => left.id.localeCompare(right.id))
-  )
+  })
 
 const getAppliedRenderProjectionCount = (page: Page): Promise<number> =>
   page.evaluate(
@@ -2258,17 +2259,15 @@ const expectLivePeerEvidence = async (
 
 const resetPerformanceProfile = async (page: Page) => {
   await page.evaluate(async () => {
-    if (
-      !(
-        await import('../src/testing/runtime-access')
-      ).getActiveAiDrawingPerformanceProfile()
-    ) {
+    const profile = (
+      await import('../src/testing/runtime-access')
+    ).getActiveAiDrawingPerformanceProfile()
+
+    if (!profile) {
       throw new Error('AI drawing performance profile is unavailable')
     }
 
-    ;(await import('../src/testing/runtime-access'))
-      .getActiveAiDrawingPerformanceProfile()
-      .reset()
+    profile.reset()
   })
 }
 

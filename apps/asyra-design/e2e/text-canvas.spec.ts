@@ -4,6 +4,8 @@ import {
   createTestDocumentIdentity,
   waitForAppReady,
   getUndoHistoryDepth,
+  startCommitObservation,
+  finishCommitObservation,
   undo,
   redo
 } from './test-utils'
@@ -28,10 +30,17 @@ const readTexts = (page: Page) =>
 
     return Object.values(document.sceneTree.elements)
       .filter((entry) => entry.type === 'text')
-      .map((entry) => ({
-        id: entry.id,
-        ...core.getElementComputedData(entry.id)
-      }))
+      .map((entry) => {
+        const data = core.getElementComputedData(entry.id)
+
+        if (!data) {
+          throw new Error('Missing text data')
+        }
+
+        const { text, width, height, rotation, fills } = data
+
+        return { ...data, id: entry.id, text, width, height, rotation, fills }
+      })
   })
 
 const startText = async (page: Page, drag = false) => {
@@ -75,7 +84,7 @@ test('Canvas text input keeps the underlying scene visible', async ({
 test('Click creation stays provisional and commits one reversible Unicode text object', async ({
   page
 }) => {
-  const before = await getUndoHistoryDepth(page)
+  await startCommitObservation(page)
 
   await startText(page)
   await expect.poll(() => readTexts(page)).toEqual([])
@@ -85,7 +94,7 @@ test('Click creation stays provisional and commits one reversible Unicode text o
   await expect
     .poll(async () => (await readTexts(page))[0]?.text)
     .toBe('Hello 台灣 🌱\n<b>literal</b>')
-  expect(await getUndoHistoryDepth(page)).toBe(before + 1)
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
   await undo(page)
   await expect.poll(() => readTexts(page)).toEqual([])
   await redo(page)
@@ -564,6 +573,7 @@ test('Canvas publishes live drafts without a Content field and preserves cancel 
   expect(await readDraft()).toBeNull()
   expect((await readTexts(page))[0].text).toBe('Original')
   await page.getByRole('button', { name: 'Edit text on Canvas' }).click()
+  await startCommitObservation(page)
   await editor(page).fill('Accepted Canvas draft')
   await page.screenshot({
     path: testInfo.outputPath('canvas-only-text-editing.png')
@@ -571,7 +581,7 @@ test('Canvas publishes live drafts without a Content field and preserves cancel 
   await editor(page).press('Control+Enter')
   expect(await readDraft()).toBeNull()
   expect((await readTexts(page))[0].text).toBe('Accepted Canvas draft')
-  expect(await getUndoHistoryDepth(page)).toBe(history + 1)
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
   await undo(page)
   expect((await readTexts(page))[0].text).toBe('Original')
   await redo(page)

@@ -316,6 +316,11 @@ test.describe('Delete Selected Element', () => {
       const selectionIds = core.deps.selection.getElementSelectionIds()
       const elementId = selectionIds[0]
       const element = core.deps.sceneTree.getElementById(elementId)
+
+      if (!element) {
+        throw new Error('Missing selected element')
+      }
+
       const propIds = Object.values(element.save().props ?? {}).filter(
         (id): id is string => typeof id === 'string'
       )
@@ -579,7 +584,7 @@ test.describe('Delete Selected Element', () => {
     const beforeDelete = await page.evaluate(async () => {
       const core = (await import('../src/testing/runtime-access')).core
       const pathEditingVectorId =
-        core?.getSystemProperty?.('pathEditingVectorId') ?? null
+        core.getSystemProperty<string>('pathEditingVectorId') ?? null
 
       if (!pathEditingVectorId) {
         return null
@@ -587,7 +592,9 @@ test.describe('Delete Selected Element', () => {
 
       const element =
         core?.deps?.sceneTree?.getElementById?.(pathEditingVectorId)
-      const computed = element?.getAllComputedData?.() ?? {}
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readVector(element?.getAllComputedData?.() ?? {})
       const networks = Object.values(computed.networks ?? {})
       const primaryNetwork = networks[0] as
         { pointIds?: string[]; segmentIds?: string[] } | undefined
@@ -619,7 +626,10 @@ test.describe('Delete Selected Element', () => {
       .poll(async () => {
         return page.evaluate(async () => {
           const core = (await import('../src/testing/runtime-access')).core
-          const selected = core?.getSystemProperty?.('selectedVectorPoint')
+          const selected = core.getSystemProperty<{
+            pointId: string
+            target: string
+          }>('selectedVectorPoint')
 
           return {
             pointId: selected?.pointId ?? null,
@@ -640,12 +650,17 @@ test.describe('Delete Selected Element', () => {
         return page.evaluate(async (before) => {
           const core = (await import('../src/testing/runtime-access')).core
           const pathEditingVectorId =
-            core?.getSystemProperty?.('pathEditingVectorId') ?? null
-          const selectedPoint = core?.getSystemProperty?.('selectedVectorPoint')
+            core.getSystemProperty<string>('pathEditingVectorId') ?? null
+          const selectedPoint = core.getSystemProperty<{
+            pointId: string
+            target: string
+          }>('selectedVectorPoint')
           const element = core?.deps?.sceneTree?.getElementById?.(
             before.vectorId
           )
-          const computed = element?.getAllComputedData?.() ?? {}
+          const computed = (
+            await import('../src/testing/runtime-access')
+          ).readVector(element?.getAllComputedData?.() ?? {})
           const networks = Object.values(computed.networks ?? {}) as {
             pointIds?: string[]
             segmentIds?: string[]
@@ -668,6 +683,7 @@ test.describe('Delete Selected Element', () => {
           return (
             pathEditingVectorId === before.vectorId &&
             selectedPoint == null &&
+            before.middlePointId !== null &&
             !anchorPointIds.includes(before.middlePointId) &&
             anchorPointIds.length === before.pointIds.length - 1 &&
             networkPointCounts.length === 2 &&
@@ -696,7 +712,7 @@ test.describe('Delete Selected Element', () => {
         return page.evaluate(async () => {
           const core = (await import('../src/testing/runtime-access')).core
 
-          return core?.getSystemProperty?.('pathEditingVectorId') ?? null
+          return core.getSystemProperty<string>('pathEditingVectorId') ?? null
         })
       })
       .not.toBeNull()
@@ -704,7 +720,7 @@ test.describe('Delete Selected Element', () => {
     const pathEditingVectorId = await page.evaluate(async () => {
       const core = (await import('../src/testing/runtime-access')).core
 
-      return core?.getSystemProperty?.('pathEditingVectorId') ?? null
+      return core.getSystemProperty<string>('pathEditingVectorId') ?? null
     })
 
     await page.keyboard.press('Delete')
@@ -715,7 +731,7 @@ test.describe('Delete Selected Element', () => {
         return page.evaluate(async () => {
           const core = (await import('../src/testing/runtime-access')).core
 
-          return core?.getSystemProperty?.('pathEditingVectorId') ?? null
+          return core.getSystemProperty<string>('pathEditingVectorId') ?? null
         })
       })
       .toBe(pathEditingVectorId)

@@ -109,8 +109,10 @@ test.describe('Element Selection', () => {
 
     const drag = await page.evaluate(async ({ x, y, width, height }) => {
       const core = (await import('../src/testing/runtime-access')).core
-      const zoom = core?.getSystemProperty?.('zoom') ?? 1
-      const viewport = core?.getSystemProperty?.('viewportPosition') ?? {
+      const zoom = core.getSystemProperty<number>('zoom') ?? 1
+      const viewport = core.getSystemProperty<{ x: number; y: number }>(
+        'viewportPosition'
+      ) ?? {
         x: 0,
         y: 0
       }
@@ -284,8 +286,10 @@ test.describe('Element Selection', () => {
     const centers = await page.evaluate(
       async ({ dragOwner, crossedElement }) => {
         const core = (await import('../src/testing/runtime-access')).core
-        const zoom = core?.getSystemProperty?.('zoom') ?? 1
-        const viewport = core?.getSystemProperty?.('viewportPosition') ?? {
+        const zoom = core.getSystemProperty<number>('zoom') ?? 1
+        const viewport = core.getSystemProperty<{ x: number; y: number }>(
+          'viewportPosition'
+        ) ?? {
           x: 0,
           y: 0
         }
@@ -350,7 +354,8 @@ test.describe('Element Selection', () => {
           writes: readTestCapture('drag-hover-writes').map(
             (entry) => (entry as readonly [string, string | null])[1]
           ),
-          hoveredElementId: core.getSystemProperty('hoveredElementId') ?? null
+          hoveredElementId:
+            core.getSystemProperty<string>('hoveredElementId') ?? null
         }
       })
 

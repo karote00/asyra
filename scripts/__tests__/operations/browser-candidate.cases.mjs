@@ -346,3 +346,89 @@ test('ordinary local selection never loads the browser command adapter or requir
     assert.equal(readImports(ts, file, false, source).uncertain, false)
   }
 })
+
+test('shared browser helpers exercise the consuming journeys', () => {
+  const design = 'apps/asyra-design'
+  const sim = 'apps/asyra-sim'
+
+  for (const [owner, input, proofs] of [
+    [design, 'e2e/execution-evidence.ts', ['history-foreground', 'undo-redo']],
+    [design, 'e2e/test-utils.ts', ['history-foreground', 'undo-redo']],
+    [
+      design,
+      'src/testing/edit-observation.ts',
+      [
+        'vector-render-invariants',
+        'undo-redo',
+        'text-canvas',
+        'text-properties'
+      ]
+    ],
+    [
+      sim,
+      'e2e/download.ts',
+      ['__tests__/field-observations', '__tests__/pilot-recovery']
+    ]
+  ]) {
+    const plan = preview(owner + '/' + input)
+
+    assert.deepEqual(plan.unresolved, [])
+    const files = plan.executionPlan.checks.e2e.decisions
+      .filter((d) => d.owner === owner)
+      .flatMap((d) => d.files)
+
+    for (const proof of proofs) {
+      assert.ok(
+        files.includes(owner + '/e2e/' + proof + '.spec.ts'),
+        input + ' requires ' + proof
+      )
+    }
+
+    assert.ok(!files.some((file) => file.endsWith('/mesh-material.spec.ts')))
+  }
+})
+
+test('Design journeys reference existing implementation files', () => {
+  const inventory = JSON.parse(
+    fs.readFileSync('scripts/ci/design-journeys.json', 'utf8')
+  )
+
+  for (const rows of Object.values(inventory)) {
+    for (const { implementationPaths } of rows) {
+      for (const file of implementationPaths) {
+        assert.ok(fs.existsSync(file), file)
+      }
+    }
+  }
+})
+
+test('manual reload evidence does not replace automated collaboration coverage', () => {
+  for (const source of [
+    'websocket-provider',
+    'collaboration-transport-worker'
+  ]) {
+    const plan = preview(
+      'packages/collaboration/src/document/' + source + '.ts'
+    )
+    const rows = plan.executionPlan.checks.e2e.decisions.filter(
+      (d) => d.owner === 'apps/asyra-design'
+    )
+
+    assert.ok(
+      rows.some(
+        (d) =>
+          d.reason === 'explicit-environment' &&
+          d.files.includes(
+            'apps/asyra-design/e2e/recorded-document-reload.spec.ts'
+          )
+      )
+    )
+    assert.ok(
+      rows.some(
+        (d) =>
+          d.reason === 'document-sync' &&
+          d.files.includes('apps/asyra-design/e2e/fill-patch.spec.ts')
+      )
+    )
+  }
+})

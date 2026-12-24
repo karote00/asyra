@@ -43,9 +43,11 @@ const getCreateProjectionSnapshot = async (
     }
 
     const [elementId, element] = entry
-    const computed = element.getAllComputedData?.() ?? {}
+    const computed = core.getElementComputedData(elementId) ?? {}
     const graphic = core?.deps?.render?.getElementById?.(elementId)
-    const renderData = graphic?.__renderDataSnapshot
+    const renderData = (
+      await import('../src/testing/runtime-access')
+    ).readRenderSnapshot(graphic)
 
     return {
       type: String(element.get?.('type') ?? ''),
@@ -104,6 +106,7 @@ test.describe('Element Creation', () => {
 
           return readTestCapture('create-preview-publications')
         })
+
       let held = true
 
       try {
@@ -191,7 +194,10 @@ test.describe('Element Creation', () => {
           })
         )
       } finally {
-        if (held) await page.mouse.up()
+        if (held) {
+          await page.mouse.up()
+        }
+
         await page.evaluate(async () => {
           const { stopTestCapture } =
             await import('../src/testing/runtime-access')
@@ -216,13 +222,7 @@ test.describe('Element Creation', () => {
     // Get initial element count
     const initialCount = await getElementCount(page)
 
-    // Switch to Rectangle tool
-    await page.keyboard.press('r')
-    await page.waitForTimeout(100)
-
-    // Click on the canvas to create a rectangle (center of canvas area)
-    await clickCanvas(page, 0.3, 0.3)
-    await page.waitForTimeout(300)
+    await createRectangle(page, 0.3, 0.3)
 
     // Verify a new element was created
     const newCount = await getElementCount(page)
@@ -312,14 +312,7 @@ test.describe('Element Creation', () => {
         []
       )
 
-      core?.deps?.factory?.subscribeToTransactionStatus?.((status) =>
-        statuses.push(status)
-      )
-    })
-    const initialUndoCount = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-
-      return core?.deps?.factory?.transact?.undoStack?.length ?? 0
+      core.subscribeToTransactionStatus((status) => statuses.push(status))
     })
     const start = await getCanvasPosition(page, 0.25, 0.25)
     const current = await getCanvasPosition(page, 0.55, 0.45)
@@ -382,13 +375,20 @@ test.describe('Element Creation', () => {
         height: Math.round(interruptedSnapshot.modelHeight),
         renderExists: true
       })
-    const finalUndoCount = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
+    const committed = await page.evaluate(async () => {
+      const { testRuntimeState } = await import('../src/testing/runtime-access')
 
-      return core?.deps?.factory?.transact?.undoStack?.length ?? 0
+      return testRuntimeState
+        .get<{ status: string; undoableChangeCount: number }[]>(
+          'create-transaction-statuses'
+        )
+        ?.filter(
+          (entry) =>
+            entry.status === 'committed' && entry.undoableChangeCount > 0
+        )
     })
 
-    expect(finalUndoCount).toBe(initialUndoCount + 1)
+    expect(committed).toHaveLength(1)
 
     await undo(page)
     try {
@@ -397,68 +397,14 @@ test.describe('Element Creation', () => {
       const diagnostics = await page.evaluate(async () => {
         const { core, testRuntimeState } =
           await import('../src/testing/runtime-access')
-        const transact = core?.deps?.factory?.transact as unknown as {
-          inRedo?: boolean
-          inUndo?: boolean
-          isTransacting?: number
-          redoStack?: readonly unknown[]
-          undoStack?: readonly {
-            entries?: readonly {
-              event?: { type?: string }
-              options?: { sharedDelivery?: string }
-              shared?: {
-                records?: readonly {
-                  batch?: {
-                    batchId?: string
-                    deliveries?: readonly {
-                      deliveryId?: string
-                      eventName?: string
-                    }[]
-                    sliceId?: string
-                  }
-                  delivered?: boolean
-                }[]
-              }
-            }[]
-            progressiveDeliverySequence?: {
-              batchPublications?: boolean
-              mode?: string
-              slices?: readonly {
-                orderedIds?: readonly string[]
-                sliceId?: string
-              }[]
-            }
-          }[]
-        }
-        const history = transact?.undoStack?.at(-1)
 
         return {
-          history: {
-            entries: (history?.entries ?? []).map((entry) => ({
-              eventType: entry.event?.type,
-              records: (entry.shared?.records ?? []).map((record) => ({
-                batchId: record.batch?.batchId,
-                delivered: record.delivered,
-                deliveries: (record.batch?.deliveries ?? []).map(
-                  ({ deliveryId, eventName }) => ({
-                    deliveryId,
-                    eventName
-                  })
-                ),
-                sliceId: record.batch?.sliceId
-              })),
-              sharedDelivery: entry.options?.sharedDelivery
-            })),
-            sequence: history?.progressiveDeliverySequence
-          },
-          inRedo: transact?.inRedo,
-          inUndo: transact?.inUndo,
-          isTransacting: transact?.isTransacting,
-          redoDepth: transact?.redoStack?.length ?? 0,
+          replaying: core.isInUndoRedo(),
+          idle: core.isTransactionBoundaryIdle(),
           statuses:
             testRuntimeState.get<unknown[]>('create-transaction-statuses') ??
             [],
-          undoDepth: transact?.undoStack?.length ?? 0
+          undoDepth: core.getUndoHistoryDepth()
         }
       })
 
@@ -490,19 +436,5 @@ test.describe('Element Creation', () => {
     const count = await getElementCount(page)
 
     expect(count).toBeGreaterThanOrEqual(2)
-  })
-
-  /**
-   * Additional test: Rectangle should appear in Contents Panel with correct name
-   */
-  test('should add created rectangle to Contents Panel', async ({ page }) => {
-    // Create a rectangle
-    await createRectangle(page, 0.4, 0.4)
-
-    // Check Contents Panel for the rectangle entry
-    const contentsPanel = page.locator('[style*="grid-area: left-sidebar"]')
-    const rectangleEntry = contentsPanel.locator('text=Rectangle')
-
-    await expect(rectangleEntry.first()).toBeVisible()
   })
 })

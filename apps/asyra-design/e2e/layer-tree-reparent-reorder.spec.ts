@@ -33,11 +33,9 @@ const getSelectedIds = (page: Page): Promise<string[]> =>
 
 const getChildren = (page: Page, parentId: string): Promise<string[]> =>
   page.evaluate(async (id) => {
-    const element = (
-      await import('../src/testing/runtime-access')
-    ).core.deps.sceneTree.getElementById(id)
+    const { core } = await import('../src/testing/runtime-access')
 
-    return [...((element?.get('children') as string[] | undefined) ?? [])]
+    return core.getElementChildren(id, 0, Number.MAX_SAFE_INTEGER).elementIds
   }, parentId)
 
 const getWorldPositions = (
@@ -71,7 +69,9 @@ const getWorldPositions = (
           break
         }
 
-        const computed = element.getAllComputedData()
+        const computed = (
+          await import('../src/testing/runtime-access')
+        ).readBounds(element.getAllComputedData())
 
         x += Number(computed.x)
         y += Number(computed.y)

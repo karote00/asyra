@@ -60,7 +60,13 @@ test('renders vector gradient holes and preserves pixels through fill undo and r
 
             return [
               id,
-              { id, kind: 'anchor', anchorType: 'sharp', x: px + x, y: py + y }
+              {
+                id,
+                kind: 'anchor' as const,
+                anchorType: 'sharp' as const,
+                x: px + x,
+                y: py + y
+              }
             ]
           })
         )
@@ -163,8 +169,10 @@ test('renders vector gradient holes and preserves pixels through fill undo and r
       return {
         hoveredElementId: core.getSystemProperty('hoveredElementId'),
         selectedIds: core.getSelectedElementIds(),
-        zoom: core.getSystemProperty('zoom'),
-        viewport: core.getSystemProperty('viewportPosition'),
+        zoom: core.getSystemProperty<number>('zoom'),
+        viewport: core.getSystemProperty<{ x: number; y: number }>(
+          'viewportPosition'
+        ),
         elements: ids.map((id) => {
           const element = core.deps.sceneTree.getElementById(id)
 
@@ -193,7 +201,9 @@ test('renders vector gradient holes and preserves pixels through fill undo and r
         throw new Error('Missing loaded vector')
       }
 
-      const data = element.getAllComputedData()
+      const data = (await import('../src/testing/runtime-access')).readBounds(
+        element.getAllComputedData()
+      )
       const point = core.workspaceToCanvas({ x: data.x + 20, y: data.y + 100 })
 
       return { point, hit: core.getElementIdAtClientPos(point) }

@@ -57,6 +57,7 @@ test('loads the preserved full document through ordinary socket bootstrap', asyn
     const original = OffscreenCanvasRenderingContext2D.prototype.createImageData
 
     OffscreenCanvasRenderingContext2D.prototype.createImageData = function (
+      this: OffscreenCanvasRenderingContext2D,
       ...args: Parameters<typeof original>
     ) {
       const image = Reflect.apply(original, this, args) as ImageData

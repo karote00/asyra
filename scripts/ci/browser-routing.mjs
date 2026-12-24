@@ -216,6 +216,8 @@ export function browserPlanner({
 
     selected.set(owner, set)
     decisions.push({ owner, input, reason, files: valid })
+
+    return valid.length > 0
   }
 
   const registered = new Map()
@@ -376,14 +378,14 @@ export function browserPlanner({
     if (owner === design) {
       designIndex()
       if (byFile.has(input)) {
-        register(
+        // A manual-only journey still needs the automated upstream proof.
+        matched = register(
           owner,
           'functional-contract',
           input,
           [...byFile.get(input)],
           input
         )
-        matched = true
       }
     }
 

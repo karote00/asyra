@@ -83,6 +83,7 @@ for (const renderer of ['default', 'software'] as const) {
           await import('../e2e/fixtures/__tests__/render-engine-access')
         const engine = new PixiRenderEngine()
         const initialized = await engine.initialize({
+          host: document.createElement('div'),
           width: 200,
           height: 100,
           resolution: 1
@@ -92,6 +93,7 @@ for (const renderer of ['default', 'software'] as const) {
           const mesh = requireEngineObject(
             engine.execute({
               type: 'create-object',
+              requestId: 'mesh-probe-1',
               objectType: 'mesh',
               properties: {
                 batched: true,
@@ -191,6 +193,7 @@ for (const mode of ['linear', 'radial', 'diamond', 'angular'] as const) {
         await import('../e2e/fixtures/__tests__/render-engine-access')
       const engine = new PixiRenderEngine()
       const initialized = await engine.initialize({
+        host: document.createElement('div'),
         width: 200,
         height: 200,
         resolution: 1
@@ -200,6 +203,7 @@ for (const mode of ['linear', 'radial', 'diamond', 'angular'] as const) {
         const mesh = requireEngineObject(
           engine.execute({
             type: 'create-object',
+            requestId: 'mesh-probe-2',
             objectType: 'mesh',
             properties: {
               batched: true,
@@ -302,6 +306,7 @@ test('batches mixed materials and retains the batch across camera changes', asyn
       await import('../e2e/fixtures/__tests__/render-engine-access')
     const engine = new PixiRenderEngine()
     const initialized = await engine.initialize({
+      host: document.createElement('div'),
       width: 200,
       height: 100,
       resolution: 1
@@ -334,6 +339,7 @@ test('batches mixed materials and retains the batch across camera changes', asyn
       const camera = requireEngineObject(
         engine.execute({
           type: 'create-object',
+          requestId: 'mesh-probe-3',
           objectType: 'container',
           properties: { transformGroup: true }
         })
@@ -349,6 +355,7 @@ test('batches mixed materials and retains the batch across camera changes', asyn
           const stroke = requireEngineObject(
             engine.execute({
               type: 'create-object',
+              requestId: 'mesh-probe-4',
               objectType: 'graphics',
               properties: { x: i * 2 }
             })
@@ -374,6 +381,7 @@ test('batches mixed materials and retains the batch across camera changes', asyn
         const mesh = requireEngineObject(
           engine.execute({
             type: 'create-object',
+            requestId: 'mesh-probe-5',
             objectType: 'mesh',
             properties: {
               x: i * 2,
@@ -479,7 +487,12 @@ test('preserves hard stops, ordered alpha layers, and empty or degenerate materi
       await import('../e2e/fixtures/__tests__/render-engine-access')
     const engine = new PixiRenderEngine()
 
-    await engine.initialize({ width: 200, height: 100, resolution: 1 })
+    await engine.initialize({
+      host: document.createElement('div'),
+      width: 200,
+      height: 100,
+      resolution: 1
+    })
     const materials = [
       {
         fills: [
@@ -524,6 +537,7 @@ test('preserves hard stops, ordered alpha layers, and empty or degenerate materi
         const mesh = requireEngineObject(
           engine.execute({
             type: 'create-object',
+            requestId: 'mesh-probe-6',
             objectType: 'mesh',
             properties: {
               geometry: {
@@ -610,6 +624,7 @@ test('rebuilds batch boundaries after explicit mesh batching changes', async ({
       await import('../e2e/fixtures/__tests__/render-engine-access')
     const engine = new PixiRenderEngine()
     const ready = await engine.initialize({
+      host: document.createElement('div'),
       width: 60,
       height: 20,
       resolution: 1
@@ -630,6 +645,7 @@ test('rebuilds batch boundaries after explicit mesh batching changes', async ({
         const mesh = requireEngineObject(
           engine.execute({
             type: 'create-object',
+            requestId: 'mesh-probe-7',
             objectType: 'mesh',
             properties: {
               x: index * 20,
@@ -705,6 +721,7 @@ test('preserves every material across texture overflow and ordinary-program tran
       await import('../e2e/fixtures/__tests__/render-engine-access')
     const engine = new PixiRenderEngine()
     const ready = await engine.initialize({
+      host: document.createElement('div'),
       width: 120,
       height: 20,
       resolution: 1
@@ -760,7 +777,11 @@ test('preserves every material across texture overflow and ordinary-program tran
 
     try {
       const root = requireEngineObject(
-        engine.execute({ type: 'create-object', objectType: 'container' })
+        engine.execute({
+          type: 'create-object',
+          requestId: 'mesh-probe-8',
+          objectType: 'container'
+        })
       )
 
       engine.execute({ type: 'append-child', parent: ready.root, child: root })
@@ -768,6 +789,7 @@ test('preserves every material across texture overflow and ordinary-program tran
         const mesh = requireEngineObject(
           engine.execute({
             type: 'create-object',
+            requestId: 'mesh-probe-9',
             objectType: 'mesh',
             properties: {
               x: i * 4,

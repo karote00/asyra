@@ -395,8 +395,10 @@ test('delivers canonical mutation scope through real history-group publication',
         queries.dispose()
       }
     })
+    const { readFills } = await import('../src/testing/runtime-access')
     const mappedColors = [a, b].map(
-      (id) => core.getElementComputedData(id, ['fills'])?.fills?.[0]?.color
+      (id) =>
+        readFills(core.getElementComputedData(id, ['fills'])?.fills)[0].color
     )
     const group = await invoke('api_hierarchy_groupElements', {
       elementIds: [a, b]
@@ -600,13 +602,24 @@ for (const path of ['registered', 'canonical'] as const) {
           signal
         )
         const checkpoint = queries.read(
-          { scope: 'ids', elementIds: ids, fields: [], delivery: 'reference' },
+          {
+            scope: 'ids',
+            elementIds: [...ids],
+            fields: [],
+            delivery: 'reference'
+          },
           signal
         )
 
+        const snapshotId = checkpoint.snapshotId
+
+        if (!snapshotId) {
+          throw new Error('Missing retained reference')
+        }
+
         const stale = () => {
           try {
-            queries.get(checkpoint.snapshotId, checkpoint.leaseId, signal)
+            queries.get(snapshotId, checkpoint.leaseId, signal)
 
             return false
           } catch (error) {
@@ -618,13 +631,13 @@ for (const path of ['registered', 'canonical'] as const) {
         const afterUndo = {
           stale: stale(),
           groupMissing: !core.getElementData(receipt.grouped.value.groupId),
-          parents: ids.map((id) => core.getElementMetadata(id).parentId)
+          parents: ids.map((id) => core.getElementMetadata(id)?.parentId)
         }
 
         await historyApis.redo()
         const afterRedo = {
           stale: stale(),
-          parents: ids.map((id) => core.getElementMetadata(id).parentId)
+          parents: ids.map((id) => core.getElementMetadata(id)?.parentId)
         }
 
         return {
@@ -660,8 +673,8 @@ for (const path of ['registered', 'canonical'] as const) {
     expect(publicationEvidence.failures).toEqual([])
     expect(result.grouped.retained.total).toBe(2)
     expect(result.edited).toMatchObject({ status: 'complete' })
-    expect(result.full.receipt).toMatchObject({
-      value: { elementIds: result.ids }
+    expect(result.full).toMatchObject({
+      receipt: { value: { elementIds: result.ids } }
     })
     expect(result.afterUndo).toEqual({
       stale: true,
@@ -710,7 +723,7 @@ test('persists grouped structural actions and each history transition for a fres
 
     const nestedId = transactionApis.runTransaction(() => {
       const [parentId] = core.createElementsInParent(
-        [{ type: 'group' }],
+        [{ type: 'group', x: 0, y: 0 }],
         core.getCurrentWorkspaceId()
       )
 
@@ -719,7 +732,7 @@ test('persists grouped structural actions and each history transition for a fres
       }
 
       const [childId] = core.createElementsInParent(
-        [{ type: 'rect', width: 20, height: 20 }],
+        [{ type: 'rect', x: 0, y: 0, width: 20, height: 20 }],
         parentId
       )
 
@@ -1316,8 +1329,8 @@ test('visibility receipts preserve unchanged and unavailable outcomes through hi
     const ids = transactionApis.runTransaction(() =>
       core.createElementsInParent(
         [
-          { type: 'rect', width: 20, height: 30, visible: true },
-          { type: 'rect', x: 40, width: 20, height: 30, visible: true }
+          { type: 'rect', x: 0, y: 0, width: 20, height: 30, visible: true },
+          { type: 'rect', x: 40, y: 0, width: 20, height: 30, visible: true }
         ],
         workspaceId
       )

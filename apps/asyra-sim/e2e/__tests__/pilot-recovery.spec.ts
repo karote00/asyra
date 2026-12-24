@@ -1,24 +1,6 @@
+import { download } from '../download'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-
-async function download(page: Page, name: string) {
-  const pending = page.waitForEvent('download')
-
-  await page.getByRole('button', { name, exact: true }).click()
-  const stream = await (await pending).createReadStream()
-
-  if (!stream) {
-    throw new Error('Missing download stream')
-  }
-
-  const chunks: Buffer[] = []
-
-  for await (const chunk of stream) {
-    chunks.push(Buffer.from(chunk))
-  }
-
-  return Buffer.concat(chunks)
-}
 
 async function importProject(page: Page, buffer: Buffer) {
   await page.getByRole('button', { name: 'Projects', exact: true }).click()

@@ -82,8 +82,10 @@ export async function observeDragDelivery(page: Page) {
       preview.call(core, updates)
       const ids = new Set<string>()
 
-      if ('fields' in updates)
+      if ('fields' in updates) {
         throw new Error('Expected all three axes in this perspective sample')
+      }
+
       for (const { elementId, values } of updates) {
         const position = model.rows.get(elementId)?.member.position
 

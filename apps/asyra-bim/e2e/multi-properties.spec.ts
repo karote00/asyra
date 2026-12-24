@@ -63,12 +63,14 @@ test('a shared property edit publishes one batch and rejects invalid input befor
   const result = await page.evaluate(() => {
     const r = window.modelStudio
     const ids = [...r.model.rows.keys()]
+
     r.actions.selectMany(ids)
     const notices: unknown[] = []
     const unsubscribe = r.core.onUIPropertyChange(
       'model.inspector.position-0',
       (value) => notices.push(value)
     )
+
     notices.length = 0
     const update = r.core.updateElementProperties.bind(r.core)
     let canonicalCalls = 0

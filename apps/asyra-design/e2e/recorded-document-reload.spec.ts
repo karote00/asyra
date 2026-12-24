@@ -257,7 +257,7 @@ for (const recoverInitialFailure of [false, true]) {
 
           const [whole, crown, , , base] = captured
           const crownId = inspections[1].elementId
-          const child = core.getElementData(crownId)?.children?.[0]
+          const child = core.getElementChildren(crownId, 0, 1).elementIds[0]
 
           if (!child) {
             throw new Error('Recorded crown child is missing')
@@ -610,8 +610,8 @@ test('reuses saved Taipei101 mechanical coverage without per-target canonical re
         .slice(0, 128)
         .map((check) => check.elementId)
       const before = { ...counts }
-      const first = []
-      const second = []
+      const first: { available: boolean }[] = []
+      const second: typeof first = []
 
       for (const output of [first, second]) {
         for (let offset = 0; offset < ids.length; offset += 64) {

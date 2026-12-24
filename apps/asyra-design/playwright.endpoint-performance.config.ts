@@ -1,4 +1,9 @@
-import { chromium, defineConfig, devices } from '@playwright/test'
+import {
+  chromium,
+  defineConfig,
+  devices,
+  type PlaywrightTestConfig
+} from '@playwright/test'
 import { isAbsolute, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -128,7 +133,7 @@ const endpointAttributionCase =
   process.env.ENDPOINT_ATTRIBUTION_CASE?.trim() ?? ''
 const endpointBrowserChannel =
   endpointAttributionCase === '27471-maximum' ? undefined : 'chrome'
-const guardedWebServers = [
+const guardedWebServers: PlaywrightTestConfig['webServer'] = [
   {
     command: trackedServerCommand(
       'document-backend',

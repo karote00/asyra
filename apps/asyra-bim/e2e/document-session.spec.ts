@@ -5,9 +5,12 @@ import { createColumn } from './member-input.js'
 if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
   const replayEditor = {
     owner: 'bim' as const,
+
     ready: (page: Page) =>
       expect(page.locator('#status')).toContainText('Ready'),
+
     create: createColumn,
+
     read: (page: Page) =>
       page.evaluate(() => ({
         ids: [...window.modelStudio.model.rows.keys()],
@@ -44,17 +47,22 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
     browser
   }) => {
     await page.goto('/?fileId=' + crypto.randomUUID())
+
     const ready = (p: Page) =>
       expect(p.locator('#status')).toContainText('Ready')
+
     await ready(page)
     await page.evaluate(() => {
       const put = IDBObjectStore.prototype.put
+
       IDBObjectStore.prototype.put = function (...args) {
         if (this.transaction.db.name === 'collaboration-publications') {
           throw new DOMException('Injected quota failure', 'QuotaExceededError')
         }
+
         return put.apply(this, args)
       }
+
       window.addEventListener(
         'restore-storage',
         () => {
@@ -68,6 +76,7 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
     const created = await page.evaluate(() => [
       ...window.modelStudio.model.rows.keys()
     ])
+
     expect(created).toHaveLength(1)
     await expect(retry).toBeVisible()
     await page.evaluate(() =>
@@ -75,10 +84,13 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
     )
     await Promise.all([page.waitForEvent('domcontentloaded'), retry.click()])
     await ready(page)
+
     const ids = (p: Page) =>
       p.evaluate(() => [...window.modelStudio.model.rows.keys()])
+
     await expect.poll(() => ids(page)).toEqual(created)
     const peer = await browser.newPage()
+
     try {
       await peer.goto(page.url())
       await ready(peer)
@@ -96,17 +108,23 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
       viewport: { width: 1440, height: 960 }
     })
     const errors: string[] = []
+
     const monitor = (p: Page) => {
       p.on('pageerror', (error) => errors.push(error.message))
       p.on('console', (m) => {
-        if (m.type() === 'error') errors.push(m.text().slice(0, 240))
+        if (m.type() === 'error') {
+          errors.push(m.text().slice(0, 240))
+        }
       })
     }
+
     monitor(page)
     monitor(peer)
+
     const ready = async (p: Page) => {
       await expect(p.locator('#status')).toContainText('Ready')
     }
+
     const members = (p: Page) =>
       p.evaluate(() =>
         [...window.modelStudio.model.rows].map(([id, row]) => ({
@@ -114,6 +132,7 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
           ...row.member
         }))
       )
+
     try {
       await page.goto('/?fileId=' + crypto.randomUUID())
       await ready(page)
@@ -121,6 +140,7 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
       await ready(peer)
       await createColumn(page)
       const source = await members(page)
+
       expect(source).toHaveLength(1)
       await expect.poll(() => members(peer)).toEqual(source)
       await page.click('#undo')

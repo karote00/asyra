@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
+import { testCadence } from '../../ci-cadence.mjs'
 import { workspaceCatalog } from '../../workspace-catalog.mjs'
 import { execFileSync } from 'node:child_process'
 import { buildOnce, localBuildPlan } from '../local-workspace-builds.mjs'
@@ -158,19 +159,11 @@ if (
 
 buildOnce(builds, root)
 
-for (const { directory } of apps) {
-  // The Design handoff compiler runs in its explicit discovery suite.
-  if (directory === 'apps/asyra-design') {
-    continue
-  }
-
+function checkBrowserTypes(directory, sources) {
   const project = ts.getParsedCommandLineOfConfigFile(
     path.resolve(directory, 'tsconfig.json'),
     {},
     ts.sys
-  )
-  const sources = files.filter(
-    (file) => file.startsWith(directory + '/') && /\.tsx?$/.test(file)
   )
 
   if (!project || project.errors.length || !sources.length) {
@@ -208,5 +201,21 @@ for (const { directory } of apps) {
     'Type checked ' + directory + ' - ' + sources.length + ' browser sources'
   )
 }
+
+for (const { directory } of apps) {
+  checkBrowserTypes(
+    directory,
+    files.filter(
+      (file) => file.startsWith(directory + '/') && /\.[cm]?tsx?$/.test(file)
+    )
+  )
+}
+
+// These native GPU proofs stay opt-in. Compile their registered sources here
+// without importing the browser runner or launching a graphics context.
+checkBrowserTypes(
+  'packages/render-engine-pixi',
+  testCadence.workspaces.manual.HIERARCHY_PROBE_BROWSER
+)
 
 console.log('Checked ' + files.length + ' browser sources')

@@ -66,6 +66,8 @@ test.describe('Group hierarchy product projection', () => {
 
       core.selectElements([], { undoable: false })
 
+      const { readBounds } = await import('../src/testing/runtime-access')
+
       const getWorldRectangle = (elementId: string) => {
         let currentId = elementId
         let x = 0
@@ -90,7 +92,7 @@ test.describe('Group hierarchy product projection', () => {
             break
           }
 
-          const computed = element.getAllComputedData()
+          const computed = readBounds(element.getAllComputedData())
 
           x += Number(computed.x)
           y += Number(computed.y)
@@ -175,6 +177,8 @@ test.describe('Group hierarchy product projection', () => {
         throw new Error('Gate 3 visual review state is unavailable')
       }
 
+      const { readBounds } = await import('../src/testing/runtime-access')
+
       const getWorldRectangle = (elementId: string) => {
         let currentId = elementId
         let x = 0
@@ -199,7 +203,7 @@ test.describe('Group hierarchy product projection', () => {
             break
           }
 
-          const computed = element.getAllComputedData()
+          const computed = readBounds(element.getAllComputedData())
 
           x += Number(computed.x)
           y += Number(computed.y)
@@ -228,14 +232,27 @@ test.describe('Group hierarchy product projection', () => {
       const targetGroup = core.deps.sceneTree.getElementById(
         review.targetGroupId
       )
-      const sourceComputed = sourceGroup.getAllComputedData()
-      const targetComputed = targetGroup.getAllComputedData()
+
+      if (!sourceGroup || !targetGroup) {
+        throw new Error('Missing reparenting groups')
+      }
+
+      const sourceComputed = readBounds(sourceGroup.getAllComputedData())
+      const targetComputed = readBounds(targetGroup.getAllComputedData())
       const response = {
         moveResult,
         firstAfter: getWorldRectangle(review.firstId),
         secondAfter: getWorldRectangle(review.secondId),
-        sourceChildren: sourceGroup.get('children'),
-        targetChildren: targetGroup.get('children'),
+        sourceChildren: core.getElementChildren(
+          review.sourceGroupId,
+          0,
+          Number.MAX_SAFE_INTEGER
+        ).elementIds,
+        targetChildren: core.getElementChildren(
+          review.targetGroupId,
+          0,
+          Number.MAX_SAFE_INTEGER
+        ).elementIds,
         sourceBounds: {
           x: Number(sourceComputed.x),
           y: Number(sourceComputed.y),
@@ -463,7 +480,16 @@ for (const containerType of ['group', 'frame'] as const) {
             ].map(([x, y], i) => {
               const id = `${prefix}-p${i}`
 
-              return [id, { id, kind: 'anchor', anchorType: 'sharp', x, y }]
+              return [
+                id,
+                {
+                  id,
+                  kind: 'anchor' as const,
+                  anchorType: 'sharp' as const,
+                  x,
+                  y
+                }
+              ]
             })
           )
           const segments = Object.fromEntries(

@@ -337,7 +337,19 @@ test('a front-view drag changes X and Y independently and keeps both in one hist
     const preview = core.updateLocalComputedData
 
     core.updateLocalComputedData = function (updates) {
-      previews.push(...updates.map((item) => Object.keys(item.values)))
+      if ('fields' in updates) {
+        const keys = updates.fields.map((field) => field.key)
+
+        for (const id of updates.elementIds) {
+          if (id !== point.id) {
+            throw new Error('Unexpected preview target')
+          }
+
+          previews.push(keys)
+        }
+      } else {
+        previews.push(...updates.map((item) => Object.keys(item.values)))
+      }
 
       return preview.call(core, updates)
     }

@@ -293,15 +293,22 @@ for (const inside of [false, true]) {
     const before = await page.evaluate(
       ({ ids, viewport, inside }) => {
         const r = window.modelStudio
-        const box = r.model.rows.get(ids.box)!
+        const box = r.model.rows.get(ids.box)
+        const cylinder = r.model.rows.get(ids.cylinder)
+
+        if (!box || !cylinder) {
+          throw new Error('Missing drag targets')
+        }
+
         const { min, max } = box.bounds
         // In the perspective view, the lower front edge slopes down to the right.
-        const left = r.core.projectSpatialPoint([min[0], min[1], max[2]]).point!
-        const right = r.core.projectSpatialPoint([
-          max[0],
-          min[1],
-          max[2]
-        ]).point!
+        const left = r.core.projectSpatialPoint([min[0], min[1], max[2]]).point
+        const right = r.core.projectSpatialPoint([max[0], min[1], max[2]]).point
+
+        if (!left || !right) {
+          throw new Error('Missing projected edge')
+        }
+
         const y = (left.y + right.y) / 2 + (inside ? -12 : 12)
         const point = {
           x: viewport.x + (left.x + right.x) / 2,
@@ -314,7 +321,7 @@ for (const inside of [false, true]) {
           withinRectangle: y > left.y && y < right.y,
           hit: hit?.kind === 'spatial' && hit.hit.elementId,
           box: box.member.position,
-          cylinder: r.model.rows.get(ids.cylinder)!.member.position,
+          cylinder: cylinder.member.position,
           selected: r.core.getUIProperty('model.selected-ids'),
           history: r.core.getUndoHistoryDepth()
         }
@@ -330,9 +337,16 @@ for (const inside of [false, true]) {
     const after = await page.evaluate(({ box, cylinder }) => {
       const r = window.modelStudio
 
+      const first = r.model.rows.get(box)
+      const second = r.model.rows.get(cylinder)
+
+      if (!first || !second) {
+        throw new Error('Missing drag targets after move')
+      }
+
       return {
-        box: r.model.rows.get(box)!.member.position,
-        cylinder: r.model.rows.get(cylinder)!.member.position,
+        box: first.member.position,
+        cylinder: second.member.position,
         selected: r.core.getUIProperty('model.selected-ids'),
         history: r.core.getUndoHistoryDepth()
       }

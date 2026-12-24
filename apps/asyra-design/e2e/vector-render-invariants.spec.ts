@@ -25,8 +25,8 @@ const createStarTopology = () => {
         id,
         {
           id,
-          kind: 'anchor',
-          anchorType: 'sharp',
+          kind: 'anchor' as const,
+          anchorType: 'sharp' as const,
           x: center.x + Math.cos(angle) * radius,
           y: center.y + Math.sin(angle) * radius
         }
@@ -67,8 +67,10 @@ const getStarWorkspacePoints = () =>
 const workspaceToClient = async (page: Page, point: { x: number; y: number }) =>
   page.evaluate(async (workspacePoint) => {
     const core = (await import('../src/testing/runtime-access')).core
-    const zoom = core?.getSystemProperty?.('zoom') ?? 1
-    const viewport = core?.getSystemProperty?.('viewportPosition') ?? {
+    const zoom = core.getSystemProperty<number>('zoom') ?? 1
+    const viewport = core.getSystemProperty<{ x: number; y: number }>(
+      'viewportPosition'
+    ) ?? {
       x: 0,
       y: 0
     }
@@ -140,7 +142,9 @@ const vectorInvariantProbe = async (page: Page) => {
     }
 
     const element = core?.deps?.sceneTree?.getElementById?.(selectedId)
-    const computed = element?.getAllComputedData?.() ?? {}
+    const computed = (await import('../src/testing/runtime-access')).readVector(
+      element?.getAllComputedData?.() ?? {}
+    )
     const renderElement = core?.deps?.render?.getElementById?.(selectedId)
     const points = computed.points ?? {}
     const anchorPoints = Object.values(points).filter(
@@ -367,20 +371,21 @@ const expectWorkspaceVectorInvariants = async (
   return summary
 }
 
-const getLastUndoPatchSummary = async (page: Page) =>
+const readVectorEdit = async (page: Page) =>
   page.evaluate(async () => {
-    const core = (await import('../src/testing/runtime-access')).core
-    const stack = core?.deps?.factory?.transact?.undoStack ?? []
-    const last = stack[stack.length - 1]
-    const events = (last?.entries ?? []).map(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (entry: any) => entry.event
-    )
-    const selectedElementId =
-      core?.deps?.selection?.getElementSelectionIds?.()?.[0] ?? null
-    const selectedElement =
-      selectedElementId &&
-      core?.deps?.sceneTree?.getElementById?.(selectedElementId)
+    const { core, isRecord } = await import('../src/testing/runtime-access')
+    const { takeEditObservation } =
+      await import('../src/testing/edit-observation')
+    const { events, commits } = takeEditObservation()
+
+    if (commits.length !== 1) {
+      throw new Error('Expected one vector edit')
+    }
+
+    const selectedElementId = core.getSelectedElementIds()[0] ?? null
+    const selectedElement = selectedElementId
+      ? core.deps.sceneTree.getElementById(selectedElementId)
+      : undefined
     const closedPropertyId = selectedElement?.props?.getPropId?.('closed')
     const valueKeys = new Set<string>()
     const pointSetIds = new Set<string>()
@@ -411,47 +416,44 @@ const getLastUndoPatchSummary = async (page: Page) =>
       target?.add(record.id)
     }
 
-    events.forEach(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (event: any) => {
-        const payload = event?.payload ?? {}
-
-        if (event?.type === 'addProperty' || event?.type === 'removeProperty') {
-          const mode = event.type === 'addProperty' ? 'set' : 'remove'
-
-          ;(Array.isArray(payload.data) ? payload.data : []).forEach(
-            (record: { id?: unknown; type?: unknown }) =>
-              collectRecord(record, mode)
-          )
-
-          return
-        }
-
-        if (event?.type !== 'updateProperty') {
-          return
-        }
-
-        if (payload.id === closedPropertyId) {
-          valueKeys.add('closed')
-        }
-
-        const property = core?.deps?.props?.getPropertyById?.(payload.id)
-
-        collectRecord(
-          {
-            id: payload.id,
-            type: property?.get?.('type')
-          },
-          'set'
-        )
+    for (const { type, payload } of events) {
+      if (!isRecord(payload)) {
+        throw new Error('Missing vector edit payload')
       }
-    )
+
+      if (type === 'addProperty' || type === 'removeProperty') {
+        const mode = type === 'addProperty' ? 'set' : 'remove'
+
+        if (!Array.isArray(payload.data)) {
+          throw new Error('Missing vector property records')
+        }
+
+        for (const record of payload.data) {
+          collectRecord(record, mode)
+        }
+
+        continue
+      }
+
+      if (type !== 'updateProperty') {
+        continue
+      }
+
+      if (typeof payload.id !== 'string') {
+        throw new Error('Missing updated vector property ID')
+      }
+
+      if (payload.id === closedPropertyId) {
+        valueKeys.add('closed')
+      }
+
+      const property = core.deps.props.getPropertyById(payload.id)
+
+      collectRecord({ id: payload.id, type: property?.get('type') }, 'set')
+    }
 
     return {
-      changeTypes: events.map(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (event: any) => event?.type
-      ),
+      changeTypes: events.map((event) => event.type),
       valueKeys: [...valueKeys],
       pointSetIds: [...pointSetIds],
       pointRemoveIds: [...pointRemoveIds],
@@ -580,9 +582,9 @@ test.describe('Vector app-flow invariants', () => {
         .elementApis
       const selectedId =
         core?.deps?.selection?.getElementSelectionIds?.()?.[0] ?? null
-      const point = core?.deps?.sceneTree
-        ?.getElementById?.(selectedId)
-        ?.getAllComputedData?.()?.points?.p0
+      const point = (await import('../src/testing/runtime-access')).readVector(
+        core.getElementComputedData(selectedId)
+      ).points.p0
 
       if (!selectedId || !point) {
         throw new Error('Missing selected vector point for update')
@@ -678,22 +680,22 @@ test.describe('Vector app-flow invariants', () => {
           points: {
             A: {
               id: 'A',
-              kind: 'anchor',
-              anchorType: 'sharp',
+              kind: 'anchor' as const,
+              anchorType: 'sharp' as const,
               x: 260,
               y: 260
             },
             B: {
               id: 'B',
-              kind: 'anchor',
-              anchorType: 'sharp',
+              kind: 'anchor' as const,
+              anchorType: 'sharp' as const,
               x: 370,
               y: 210
             },
             C: {
               id: 'C',
-              kind: 'anchor',
-              anchorType: 'sharp',
+              kind: 'anchor' as const,
+              anchorType: 'sharp' as const,
               x: 480,
               y: 275
             }
@@ -740,6 +742,7 @@ test.describe('Vector app-flow invariants', () => {
     await expectWorkspaceVectorInvariants(page, 'full-topology:create')
 
     await page.evaluate(async () => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
@@ -763,7 +766,7 @@ test.describe('Vector app-flow invariants', () => {
     })
     await page.waitForTimeout(250)
     await expectWorkspaceVectorInvariants(page, 'full-topology:append')
-    const appendUndo = await getLastUndoPatchSummary(page)
+    const appendUndo = await readVectorEdit(page)
 
     expectOnlyComputedPatchUndo(appendUndo)
     expect(appendUndo.pointSetIds).toEqual(['D'])
@@ -771,6 +774,7 @@ test.describe('Vector app-flow invariants', () => {
     expect(appendUndo.networkSetIds).toEqual(['main'])
 
     const splitPointId = await page.evaluate(async () => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
@@ -778,9 +782,9 @@ test.describe('Vector app-flow invariants', () => {
       const elementId =
         core?.deps?.selection?.getElementSelectionIds?.()?.[0] ?? null
       const computed = elementId
-        ? core?.deps?.sceneTree
-            ?.getElementById?.(elementId)
-            ?.getAllComputedData?.()
+        ? (await import('../src/testing/runtime-access')).readVector(
+            core.getElementComputedData(elementId)
+          )
         : null
 
       if (!elementId || !computed) {
@@ -817,7 +821,7 @@ test.describe('Vector app-flow invariants', () => {
 
     await page.waitForTimeout(250)
     await expectWorkspaceVectorInvariants(page, 'full-topology:split')
-    const splitUndo = await getLastUndoPatchSummary(page)
+    const splitUndo = await readVectorEdit(page)
 
     expectOnlyComputedPatchUndo(splitUndo)
     expect(splitUndo.pointSetIds).toEqual([splitPointId])
@@ -826,6 +830,7 @@ test.describe('Vector app-flow invariants', () => {
     expect(splitUndo.networkSetIds).toEqual(['main'])
 
     await page.evaluate(async (pointId) => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
@@ -843,7 +848,7 @@ test.describe('Vector app-flow invariants', () => {
     }, splitPointId)
     await page.waitForTimeout(250)
     await expectWorkspaceVectorInvariants(page, 'full-topology:remove')
-    const removeUndo = await getLastUndoPatchSummary(page)
+    const removeUndo = await readVectorEdit(page)
 
     expectOnlyComputedPatchUndo(removeUndo)
     expect(removeUndo.pointSetIds).toEqual([])
@@ -852,6 +857,7 @@ test.describe('Vector app-flow invariants', () => {
     expect(removeUndo.networkSetIds).toHaveLength(2)
 
     await page.evaluate(async () => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
@@ -869,7 +875,7 @@ test.describe('Vector app-flow invariants', () => {
         'A'
       )
 
-      if (!connected || connected.closed) {
+      if (!connected.changed || !connected.value || connected.value.closed) {
         throw new Error('Failed to merge vector topology before close')
       }
     })
@@ -881,7 +887,7 @@ test.describe('Vector app-flow invariants', () => {
 
     expect(merged.computed.pointCount).toBe(4)
     expect(merged.computed.networkCount).toBe(1)
-    const mergeUndo = await getLastUndoPatchSummary(page)
+    const mergeUndo = await readVectorEdit(page)
 
     expectOnlyComputedPatchUndo(mergeUndo)
     expect(mergeUndo.valueKeys).not.toContain('closed')
@@ -889,6 +895,7 @@ test.describe('Vector app-flow invariants', () => {
     const mergedNetworkId = mergeUndo.networkSetIds[0]
 
     await page.evaluate(async () => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
@@ -911,7 +918,7 @@ test.describe('Vector app-flow invariants', () => {
     expect(closed.computed.pointCount).toBe(4)
     expect(closed.computed.segmentCount).toBe(4)
     expect(closed.computed.networkCount).toBe(1)
-    const closeUndo = await getLastUndoPatchSummary(page)
+    const closeUndo = await readVectorEdit(page)
 
     expectOnlyComputedPatchUndo(closeUndo)
     expect(closeUndo.pointSetIds).toEqual([])
@@ -920,6 +927,7 @@ test.describe('Vector app-flow invariants', () => {
     expect(closeUndo.networkSetIds).toEqual([mergedNetworkId])
 
     await page.evaluate(async () => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
@@ -947,7 +955,7 @@ test.describe('Vector app-flow invariants', () => {
     })
     await page.waitForTimeout(250)
     await expectWorkspaceVectorInvariants(page, 'full-topology:set-type')
-    const setTypeUndo = await getLastUndoPatchSummary(page)
+    const setTypeUndo = await readVectorEdit(page)
 
     expectOnlyComputedPatchUndo(setTypeUndo)
     expect(setTypeUndo.pointSetIds).toEqual(['B'])
@@ -956,6 +964,7 @@ test.describe('Vector app-flow invariants', () => {
     expect(setTypeUndo.networkSetIds).toEqual([])
 
     const handleSegmentIds = await page.evaluate(async () => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
@@ -963,9 +972,9 @@ test.describe('Vector app-flow invariants', () => {
       const elementId =
         core?.deps?.selection?.getElementSelectionIds?.()?.[0] ?? null
       const computed = elementId
-        ? core?.deps?.sceneTree
-            ?.getElementById?.(elementId)
-            ?.getAllComputedData?.()
+        ? (await import('../src/testing/runtime-access')).readVector(
+            core.getElementComputedData(elementId)
+          )
         : null
       const point = computed?.points?.B
 
@@ -1004,7 +1013,7 @@ test.describe('Vector app-flow invariants', () => {
 
     await page.waitForTimeout(250)
     await expectWorkspaceVectorInvariants(page, 'full-topology:set-handles')
-    const setHandlesUndo = await getLastUndoPatchSummary(page)
+    const setHandlesUndo = await readVectorEdit(page)
 
     expectOnlyComputedPatchUndo(setHandlesUndo)
     expect([...setHandlesUndo.pointSetIds].sort()).toEqual(['B:in', 'B:out'])
@@ -1015,6 +1024,7 @@ test.describe('Vector app-flow invariants', () => {
     expect(setHandlesUndo.networkSetIds).toEqual([])
 
     await page.evaluate(async () => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
@@ -1042,7 +1052,7 @@ test.describe('Vector app-flow invariants', () => {
     })
     await page.waitForTimeout(250)
     await expectWorkspaceVectorInvariants(page, 'full-topology:set-handle-mode')
-    const setHandleModeUndo = await getLastUndoPatchSummary(page)
+    const setHandleModeUndo = await readVectorEdit(page)
 
     expectOnlyComputedPatchUndo(setHandleModeUndo)
     expect(
@@ -1053,6 +1063,7 @@ test.describe('Vector app-flow invariants', () => {
     expect(setHandleModeUndo.pointRemoveIds).toEqual([])
 
     await page.evaluate(async () => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
@@ -1068,7 +1079,7 @@ test.describe('Vector app-flow invariants', () => {
     })
     await page.waitForTimeout(250)
     await expectWorkspaceVectorInvariants(page, 'full-topology:set-open')
-    const setOpenUndo = await getLastUndoPatchSummary(page)
+    const setOpenUndo = await readVectorEdit(page)
 
     expectOnlyComputedPatchUndo(setOpenUndo)
     expect(setOpenUndo.pointSetIds).toEqual([])

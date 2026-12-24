@@ -6,6 +6,8 @@ import type { AiActionBatch } from '@asyra/ai-agent-runtime'
 import { createLocalDesignTools } from '../server/local-design-tools'
 import { createLocalOperationTools } from '../server/local-operation-tools'
 import {
+  readActionArguments,
+  executionActions,
   createTestDocumentIdentity,
   getCoreDocumentDigest,
   getPersistedDocumentDigest,
@@ -45,7 +47,7 @@ const anchorHarness = async (page: Page) => {
   })
 
   const execute = async (batch: AiActionBatch) =>
-    (await page.evaluate(async (batch) => {
+    (await page.evaluate(async (actions) => {
       const { testRuntimeState } = await import('../src/testing/runtime-access')
 
       type Input = ReturnType<
@@ -63,7 +65,7 @@ const anchorHarness = async (page: Page) => {
         async (runMutation) => {
           const actionResults = []
 
-          for (const a of batch.actions) {
+          for (const a of actions) {
             const action = input.actionDefinitions.find(
               (d) => d.name === a.name
             )
@@ -85,7 +87,7 @@ const anchorHarness = async (page: Page) => {
           return { context: {}, actionResults }
         }
       )
-    }, batch)) as never
+    }, executionActions(batch))) as never
 
   return { actions, execute }
 }
@@ -136,7 +138,9 @@ test('retained anchor reaches real hierarchy, rejects ambiguity, and preserves p
       }
     ]
   })
-  const design = admitPreparedDesignDelivery(packet.actions[0].arguments.design)
+  const design = admitPreparedDesignDelivery(
+    readActionArguments(packet.actions[0]).design
+  )
 
   await execute(packet)
 

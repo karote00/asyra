@@ -41,7 +41,8 @@ const attachReferenceImage = async (page: Page) => {
 }
 
 test('renders the complete crdt-7076 HTTP-intercepted action while the socket is unavailable', async ({
-  page
+  page,
+  baseURL
 }, testInfo) => {
   test.setTimeout(0)
   const renderFailures: string[] = []
@@ -81,7 +82,12 @@ test('renders the complete crdt-7076 HTTP-intercepted action while the socket is
     }
   })
 
+  if (!baseURL) {
+    throw new Error('Missing App URL')
+  }
+
   await installGeneratedActionBatchInterceptor(page.context(), {
+    appUrl: baseURL,
     fileId: SAMPLE_FILE_ID,
     itemCount: 7_075
   })
@@ -139,11 +145,13 @@ test('renders the complete crdt-7076 HTTP-intercepted action while the socket is
     const vectorElements = elements.filter(
       (element) => element.type === 'vector'
     )
+    const { readVector } = await import('../src/testing/runtime-access')
     const summaries = vectorElements.map((element) => {
-      const computed =
+      const computed = readVector(
         core.deps?.sceneTree
           ?.getElementById?.(element.id)
           ?.getAllComputedData?.() ?? {}
+      )
 
       return {
         id: element.id,
@@ -254,7 +262,9 @@ test('renders the complete crdt-7076 HTTP-intercepted action while the socket is
   const moved = await page.evaluate(async (elementId) => {
     const { core, elementApis } = await import('../src/testing/runtime-access')
     const element = core.deps?.sceneTree?.getElementById?.(elementId)
-    const before = element?.getAllComputedData?.() ?? {}
+    const before = (await import('../src/testing/runtime-access')).readVector(
+      element?.getAllComputedData?.() ?? {}
+    )
     const points = before.points
     const pointSamples = Object.values(points ?? {})
       .slice(0, 3)
@@ -275,7 +285,9 @@ test('renders the complete crdt-7076 HTTP-intercepted action while the socket is
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
     )
-    const after = element?.getAllComputedData?.() ?? {}
+    const after = (await import('../src/testing/runtime-access')).readVector(
+      element?.getAllComputedData?.() ?? {}
+    )
     const afterSamples = Object.values(after.points ?? {})
       .slice(0, 3)
       .map((point) => ({ x: point.x, y: point.y }))
@@ -314,7 +326,9 @@ test('renders the complete crdt-7076 HTTP-intercepted action while the socket is
   const edited = await page.evaluate(async (elementId) => {
     const { core, elementApis } = await import('../src/testing/runtime-access')
     const element = core.deps?.sceneTree?.getElementById?.(elementId)
-    const before = element?.getAllComputedData?.() ?? {}
+    const before = (await import('../src/testing/runtime-access')).readVector(
+      element?.getAllComputedData?.() ?? {}
+    )
     const visibleAnchor = elementApis.getVectorAnchorPoints(elementId)[0]
 
     if (!visibleAnchor) {
@@ -336,7 +350,9 @@ test('renders the complete crdt-7076 HTTP-intercepted action while the socket is
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
     )
-    const after = element?.getAllComputedData?.() ?? {}
+    const after = (await import('../src/testing/runtime-access')).readVector(
+      element?.getAllComputedData?.() ?? {}
+    )
     const storedAfter = after.points?.[visibleAnchor.id]
 
     if (!storedBefore || !storedAfter) {
