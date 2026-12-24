@@ -5,6 +5,7 @@ import {
   profileSelection
 } from './workflow-programs.mjs'
 import { expression as ref } from './workflow-values.mjs'
+import { resultCondition } from './workflow-publication.mjs'
 
 // The expected endpoints are independent of the workflow being checked.
 // A retained upload has no same-workflow receiver. History readers still
@@ -365,7 +366,7 @@ function publication({ bundle, path, verified, owner, target, matrix }) {
       after: {
         id: 'guidance-record',
         run: command('record'),
-        when: "always() && steps.deploy.outcome != 'skipped' && steps.deploy.outcome != ''"
+        when: resultCondition(bundle === 'apps-static')
       },
       name: guidance + '-result-' + attempt,
       path: report + '.result.json.*.json',
