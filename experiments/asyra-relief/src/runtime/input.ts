@@ -1,4 +1,4 @@
-import core, { getSessionManager } from '@asyra/core'
+import core from '@asyra/core'
 import {
   InputType,
   PointerKey,
@@ -117,7 +117,7 @@ export function registerNavigation(
   const release = core.registerInputKeyCombinations(combinations)
 
   const cancel = () => {
-    void getSessionManager().cancelActiveSessions({
+    void core.getSessionManager().cancelActiveSessions({
       ...core.getSystemContextSnapshot(),
       detail: { cancelled: true, cancelledBy: pointer }
     })

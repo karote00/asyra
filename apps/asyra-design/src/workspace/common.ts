@@ -1,4 +1,4 @@
-import type { RunTransactionOptions } from '@asyra/core'
+import type { RunTransactionOptions } from '@asyra/utils'
 // This is the callable catalog of the Design workspace. Each workspace loads
 // these owners in its own realm. The SDK binds them to that editor's lifetime.
 import {

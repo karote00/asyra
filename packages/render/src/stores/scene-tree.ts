@@ -904,6 +904,14 @@ class ComputedDataMirror {
     return applyResult
   }
 
+  queueStrategyUpdates(type: string, pending: Set<string>) {
+    this.entries.forEach((entry, id) => {
+      if (entry.renderDataSnapshot.type === type) {
+        pending.add(id)
+      }
+    })
+  }
+
   composeRenderData(elementId: string): RenderElementData | null {
     const entry = this.get(elementId)
 
@@ -945,6 +953,14 @@ class RenderSceneTree {
       this.renderer,
       this.layer
     )
+  }
+
+  invalidateStrategy(type: string) {
+    this.computedDataMirror.queueStrategyUpdates(
+      type,
+      this.pendingElementUpdates
+    )
+    this.scheduleFlush()
   }
 
   private isDirectRenderProperty(
@@ -2414,6 +2430,8 @@ class RenderSceneTree {
     this.runtimeGeneration += 1
     this.resetProjection()
     this.frameAlignedFlush = false
+    this.layer.stopStrategyUpdates?.()
+    this.layer.stopStrategyUpdates = undefined
     this.layer.active = null
     this.layer.installed = false
     this.layer.teardownInstalled = false
@@ -2548,6 +2566,8 @@ class RenderSceneTree {
 class ProjectionLayer {
   active: RenderSceneTree | null = null
 
+  stopStrategyUpdates?: () => void
+
   installed = false
 
   teardownInstalled = false
@@ -2579,6 +2599,9 @@ const installPendingRenderLayer = (
   const token = layer.token
 
   layer.active = store
+  layer.stopStrategyUpdates ??= renderer.strategies?.onChange?.((type) => {
+    layer.active?.invalidateStrategy(type)
+  })
   const renderWithLayer = renderer as typeof render & {
     registerLayer?: (
       registration: RenderLayerRegistration,

@@ -14,10 +14,11 @@ import {
 
 const createCoreForTest = (
   factoryOverrides: Record<string, unknown> = {},
-  renderOverrides: Record<string, unknown> = {}
+  renderOverrides: Record<string, unknown> = {},
+  onInput?: () => void
 ) => {
   const core = new Core({
-    inputSystem: { detachBrowserHost: vi.fn() } as never,
+    inputSystem: { on: onInput, detachBrowserHost: vi.fn() } as never,
     factory: {
       registerTransactionReplayHandler: vi.fn(() => () => undefined),
       subscribeToCommitCapture: vi.fn(() => () => undefined),
@@ -46,10 +47,18 @@ const createCoreForTest = (
   })
 
   core.setupInputSystem = vi.fn()
-  core.initFeatureSystem = vi.fn()
   core.renderIsReady = vi.fn()
 
   return core
+}
+
+const createCoreWithPendingFeature = (factory = {}, render = {}) => {
+  const bind = vi.fn()
+  const core = createCoreForTest(factory, render, bind)
+
+  core.defineFeature('startup', 'test.input', { execution: vi.fn() })
+
+  return { core, bind }
 }
 
 const createRenderer = (init: IRenderer['init']): IRenderer => ({
@@ -96,7 +105,49 @@ describe('Core render startup', () => {
     core.resizeRenderer(800, 600)
     expect(renderer.resize).toHaveBeenCalledExactlyOnceWith(800, 600)
     expect(defaultResize).not.toHaveBeenCalled()
+    expect(core.isCompositionOpen()).toBe(true)
+  })
+
+  it('allows registration at ready but never during startup', async () => {
+    const core = createCoreForTest()
+    const ready = vi.fn(() => {
+      expect(core.isCompositionOpen()).toBe(true)
+      core.defineFeature('ready-action', undefined, {})
+    })
+
+    core.renderIsReady = ready
+    expect(core.isStartupOpen()).toBe(true)
+    const starting = core.start(document.createElement('div'), {
+      width: 1,
+      height: 1
+    })
+
+    expect(core.isStartupOpen()).toBe(false)
     expect(core.isCompositionOpen()).toBe(false)
+    expect(() => core.defineFeature('too-early', undefined, {})).toThrow()
+    for (const mutate of [
+      () => core.registerEvent('early'),
+      () => core.unregisterEvent('early'),
+      () => core.registerInputKeyCombinations({}),
+      () => core.defineSystemProperty('early', 1),
+      () => core.registerSystemProperty('early', 1),
+      () => core.registerRenderLayer({ name: 'early', layer: {} }),
+      () => core.unregisterRenderLayer('early'),
+      () => core.unregisterDataChannelObserver('early'),
+      () => core.unregisterSharedDataChannel('early')
+    ]) {
+      expect(mutate).toThrow(
+        expect.objectContaining({ code: 'COMPOSITION_CLOSED' })
+      )
+    }
+
+    await expect(
+      core.start(document.createElement('div'), { width: 1, height: 1 })
+    ).rejects.toThrow('already in progress')
+    await starting
+    expect(core.isStartupOpen()).toBe(false)
+    expect(ready).toHaveBeenCalledOnce()
+    expect(core.unregisterFeature('ready-action')).toBe(true)
   })
 
   it('rejects invalid surface sizes before touching the renderer', () => {
@@ -135,7 +186,7 @@ describe('Core render startup', () => {
 
   it('initializes the configured engine-neutral renderer once before ready', async () => {
     const initObservers = vi.fn(() => vi.fn())
-    const core = createCoreForTest({
+    const { core, bind } = createCoreWithPendingFeature({
       observeSharedDataChannel: initObservers
     })
     const container = document.createElement('div')
@@ -164,15 +215,15 @@ describe('Core render startup', () => {
       initObservers.mock.invocationCallOrder[0]
     )
     expect(initObservers.mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(core.initFeatureSystem).mock.invocationCallOrder[0]
+      bind.mock.invocationCallOrder[0]
     )
-    expect(
-      vi.mocked(core.initFeatureSystem).mock.invocationCallOrder[0]
-    ).toBeLessThan(vi.mocked(core.renderIsReady).mock.invocationCallOrder[0])
+    expect(bind.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(core.renderIsReady).mock.invocationCallOrder[0]
+    )
   })
 
   it('owns collaboration prepare, load, activation, ready, and disposal order', async () => {
-    const core = createCoreForTest()
+    const { core, bind } = createCoreWithPendingFeature()
     const order: string[] = []
     const checkpoint = {
       version: '1.0.0',
@@ -187,7 +238,7 @@ describe('Core render startup', () => {
     core.load = vi.fn(() => {
       order.push('load')
     })
-    core.initFeatureSystem = vi.fn(() => {
+    bind.mockImplementation(() => {
       order.push('features')
     })
     core.renderIsReady = vi.fn(() => {
@@ -254,7 +305,7 @@ describe('Core render startup', () => {
     const initObservers = vi.fn(() => vi.fn())
     const load = vi.fn(async () => null)
     const runtimeStart = vi.fn()
-    const core = createCoreForTest(
+    const { core, bind } = createCoreWithPendingFeature(
       { observeSharedDataChannel: initObservers },
       {
         init: vi.fn(async () =>
@@ -279,14 +330,17 @@ describe('Core render startup', () => {
     expect(runtimeStart).not.toHaveBeenCalled()
     expect(initObservers).toHaveBeenCalledOnce()
     expect(load).toHaveBeenCalledOnce()
-    expect(core.initFeatureSystem).toHaveBeenCalledOnce()
+    expect(bind).toHaveBeenCalledExactlyOnceWith(
+      'test.input',
+      expect.any(Function)
+    )
     expect(core.renderIsReady).toHaveBeenCalledOnce()
   })
 
   it('does not reinterpret a configured provider failure as headless', async () => {
     const initObservers = vi.fn(() => vi.fn())
     const failure = new MissingRenderEngineProviderError()
-    const core = createCoreForTest(
+    const { core, bind } = createCoreWithPendingFeature(
       { observeSharedDataChannel: initObservers },
       { init: vi.fn(async () => Promise.reject(failure)) }
     )
@@ -303,7 +357,7 @@ describe('Core render startup', () => {
     ).rejects.toBe(failure)
 
     expect(initObservers).not.toHaveBeenCalled()
-    expect(core.initFeatureSystem).not.toHaveBeenCalled()
+    expect(bind).not.toHaveBeenCalled()
     expect(core.renderIsReady).not.toHaveBeenCalled()
   })
 
@@ -314,7 +368,7 @@ describe('Core render startup', () => {
   ])(
     'does not swallow %s failure from the Core-owned adapter',
     async (_label, failure) => {
-      const core = createCoreForTest(
+      const { core, bind } = createCoreWithPendingFeature(
         {},
         { init: vi.fn(async () => Promise.reject(failure)) }
       )
@@ -322,7 +376,7 @@ describe('Core render startup', () => {
       await expect(
         core.start(document.createElement('div'), { width: 1, height: 1 })
       ).rejects.toBe(failure)
-      expect(core.initFeatureSystem).not.toHaveBeenCalled()
+      expect(bind).not.toHaveBeenCalled()
       expect(core.renderIsReady).not.toHaveBeenCalled()
     }
   )
@@ -339,7 +393,7 @@ describe('Core render startup', () => {
     expect(core.renderIsReady).not.toHaveBeenCalled()
   })
 
-  it('rejects renderer replacement after start closes composition', async () => {
+  it('rejects renderer replacement after startup', async () => {
     const core = createCoreForTest()
 
     core.setRenderer(
@@ -348,11 +402,11 @@ describe('Core render startup', () => {
     await core.start(document.createElement('div'), { width: 1, height: 1 })
 
     expect(() => core.setRenderer(createRenderer(vi.fn()))).toThrow(
-      'Registration composition is permanently closed'
+      'Renderer configuration requires an unstarted Core'
     )
   })
 
-  it('destroys the Core-owned renderer without reopening composition', async () => {
+  it('destroys the Core-owned renderer without allowing renderer replacement', async () => {
     const canvas = document.createElement('canvas')
     const dispose = vi.fn()
     const core = createCoreForTest(
@@ -371,13 +425,13 @@ describe('Core render startup', () => {
     expect(dispose).toHaveBeenCalledOnce()
     expect(container.childElementCount).toBe(0)
     expect(() => core.setRenderer(createRenderer(vi.fn()))).toThrow(
-      'Registration composition is permanently closed'
+      'Renderer configuration requires an unstarted Core'
     )
   })
 
   it('rejects renderer initialization failure without observers, features, or ready', async () => {
     const initObservers = vi.fn(() => vi.fn())
-    const core = createCoreForTest({
+    const { core, bind } = createCoreWithPendingFeature({
       observeSharedDataChannel: initObservers
     })
 
@@ -394,7 +448,7 @@ describe('Core render startup', () => {
       core.start(document.createElement('div'), { width: 1, height: 1 })
     ).rejects.toBe(failure)
     expect(initObservers).not.toHaveBeenCalled()
-    expect(core.initFeatureSystem).not.toHaveBeenCalled()
+    expect(bind).not.toHaveBeenCalled()
     expect(core.renderIsReady).not.toHaveBeenCalled()
   })
 
@@ -535,7 +589,6 @@ describe('Core render startup', () => {
 
     factory.observeSharedDataChannel = observe
     defaultCore.setupInputSystem = vi.fn()
-    defaultCore.initFeatureSystem = vi.fn()
     defaultCore.renderIsReady = vi.fn()
     defaultCore.setRenderer(
       createRenderer(

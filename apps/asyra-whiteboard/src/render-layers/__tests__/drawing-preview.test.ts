@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, it, vi } from 'vitest'
-import type { OverlayCanvas } from '@asyra/core'
+import type { OverlayCanvas } from '@asyra/render'
 import type { ViewState } from '../../controllers/board'
 import * as outline from '../../domain/shape-path'
 import { createPreviewUpdate } from '../drawing-preview'

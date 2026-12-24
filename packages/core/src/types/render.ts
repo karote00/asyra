@@ -41,6 +41,7 @@ export interface RenderRawAPIs {
     options?: RegisterRenderLayerOptions
   ) => void
   unregisterRenderLayer: (name: string) => boolean
+  setRenderLayerOrder: (name: string, zIndex: number) => void
   createRenderGradientFillStyle: (
     options: CreateRenderGradientFillOptions
   ) => RenderFillStyle

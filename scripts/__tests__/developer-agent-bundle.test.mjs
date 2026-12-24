@@ -279,9 +279,9 @@ test('ordinary tasks lead to public owners in a checkout and standalone Skill', 
 
     for (const [query, pkg, receiver] of [
       ['undo a drag', 'core', 'default.startHistoryGroup'],
-      ['future hits', 'core', 'subscribeToEventBatches'],
+      ['future hits', 'reactive-events', 'subscribeToEventBatches'],
       ['skip a layer update', 'core', 'default.registerRenderLayer'],
-      ['disable a tool', 'core', 'getFeatureRegistry().setInteractionEnabled'],
+      ['disable a tool', 'core', 'default.setFeatureInteractionEnabled'],
       [
         'keyboard shortcut',
         'input-system',

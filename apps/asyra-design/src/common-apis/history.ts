@@ -10,7 +10,7 @@ import {
   subscribeToUserActionCompleted,
   undoWithRenderPolicy,
   type CooperativeRenderOptions
-} from '@asyra/core'
+} from '@asyra/reactive-events'
 
 export const historyApis = {
   /**

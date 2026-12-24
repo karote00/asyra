@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { TextSizing } from '@asyra/preset'
-import { getFeature, subscribeToFileLoadComplete } from '@asyra/core'
+import { subscribeToFileLoadComplete } from '@asyra/reactive-events'
 import core from '../contexts'
 import { FeatureNames } from '../constants'
 import {
@@ -9,7 +9,7 @@ import {
 } from '../common-apis/text-canvas'
 
 const action = (name: 'finish' | 'cancel', value?: string) => {
-  const feature = getFeature(FeatureNames.EDIT_TEXT)
+  const feature = core.getFeature(FeatureNames.EDIT_TEXT)
   const callback = feature?.[name] as ((value?: string) => void) | undefined
 
   callback?.(value)

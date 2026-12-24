@@ -2169,7 +2169,7 @@ for (const width of [360, 1280]) {
           kind,
           detail,
           at: performance.now(),
-          undoDepth: core.deps.factory.transact.undoStack.length,
+          undoDepth: core.getUndoHistoryDepth(),
           redoDepth: core.deps.factory.transact.redoStack.length
         })
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, it, vi } from 'vitest'
-import type { RenderGraphics } from '@asyra/core'
+import type { RenderGraphics } from '@asyra/render'
 import { prepareShape } from '../../domain/shape-path'
 import { BOARD_COMPONENT, createValues } from '../../domain/model'
 import { createBoardStrategy } from '../strategy'

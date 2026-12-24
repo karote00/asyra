@@ -1,4 +1,4 @@
-import { EventTypes } from '@asyra/core'
+import { EventTypes } from '@asyra/reactive-events'
 
 export const SelectionChannels = {
   ELEMENT: 'element',

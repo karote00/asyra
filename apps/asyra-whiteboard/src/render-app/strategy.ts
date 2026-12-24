@@ -9,11 +9,8 @@ import {
   type BoardRenderValues
 } from '../domain/content-bounds'
 import type { Assets } from '../assets/store'
-import type {
-  Core,
-  EngineNeutralRenderStrategy,
-  RenderGraphics
-} from '@asyra/core'
+import type { Core } from '@asyra/core'
+import type { EngineNeutralRenderStrategy, RenderGraphics } from '@asyra/render'
 import { setElementGeometryLocalBounds } from '@asyra/utils'
 import { isFillVisible, type BoardValues, type Point } from '../domain/model'
 

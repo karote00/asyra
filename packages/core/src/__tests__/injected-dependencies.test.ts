@@ -8,7 +8,11 @@ import {
 import { Factory } from '@asyra/factory'
 import defaultInput, { InputSystem } from '@asyra/input-system'
 import { PropsManager } from '@asyra/props-manager'
-import { createRenderInteractionPointTarget, Render } from '@asyra/render'
+import {
+  createRenderInteractionPointTarget,
+  Render,
+  RenderContainer
+} from '@asyra/render'
 import { SceneTree } from '@asyra/scene-tree'
 import { SelectionManager } from '@asyra/selection'
 import defaultContext, { SystemContext } from '@asyra/system-context'
@@ -20,10 +24,11 @@ function compose(systemContext: SystemContext = defaultContext) {
   const props = new PropsManager()
   const inputSystem = new InputSystem()
   const render = new Render()
+  const factory = new Factory()
 
   render.requestRender = vi.fn()
   const core = new Core({
-    factory: new Factory(),
+    factory,
     sceneTree: new SceneTree(props),
     selection: new SelectionManager(),
     props,
@@ -32,7 +37,7 @@ function compose(systemContext: SystemContext = defaultContext) {
     systemContext
   })
 
-  return { core, inputSystem, render, systemContext }
+  return { core, factory, inputSystem, render, systemContext }
 }
 
 it('keeps the same property key independent across injected contexts', () => {
@@ -139,6 +144,34 @@ it('retargets pointer input without detaching a sibling canvas', () => {
   }
 })
 
+it('runs transactions on the injected Factory and restores its caller on failure', async () => {
+  const a = compose(new SystemContext())
+  const b = compose(new SystemContext())
+
+  try {
+    const operation = a.core.runTransaction(async () => {
+      expect(a.core.isTransactionBoundaryIdle()).toBe(false)
+      expect(b.core.isTransactionBoundaryIdle()).toBe(true)
+
+      return 'done'
+    })
+
+    await expect(operation).resolves.toBe('done')
+    expect(a.core.isTransactionBoundaryIdle()).toBe(true)
+    expect(() =>
+      b.core.runTransaction(() => {
+        expect(a.core.isTransactionBoundaryIdle()).toBe(true)
+        expect(b.core.isTransactionBoundaryIdle()).toBe(false)
+        throw new Error('cancel transaction')
+      })
+    ).toThrow('cancel transaction')
+    expect(b.core.isTransactionBoundaryIdle()).toBe(true)
+  } finally {
+    await a.core.resetRuntime()
+    await b.core.resetRuntime()
+  }
+})
+
 it('allows identical feature names with separate APIs and reset lifetimes', async () => {
   const a = compose(new SystemContext())
   const b = compose(new SystemContext())
@@ -193,16 +226,127 @@ it('retiring a render only clears its own interaction targets', async () => {
   await b.core.resetRuntime()
 })
 
+it('dispatches shared input to live registrations on the running instance', async () => {
+  const { core } = compose(new SystemContext())
+
+  await core.start(document.createElement('div'), { width: 1, height: 1 })
+  const manager = core.getSessionManager()
+  const first = vi.fn(() => ({}))
+  const second = vi.fn(() => ({}))
+
+  const register = (name: string, onStart: typeof first) =>
+    core.defineFeature(name, 'drag', {
+      exclusive: false,
+      session: { onStart, onEnd: vi.fn() }
+    })
+
+  const a = register('primary', first)
+  const b = register('secondary', second)
+
+  const begin = () =>
+    manager.handleStart('drag', core.getSystemContextSnapshot())
+
+  const end = () => manager.handleEnd('drag', core.getSystemContextSnapshot())
+
+  await begin()
+  expect(first).toHaveBeenCalledOnce()
+  expect(second).toHaveBeenCalledOnce()
+  expect(() => a.dispose()).toThrow(
+    expect.objectContaining({ code: 'REGISTRATION_IN_USE' })
+  )
+  await end()
+  expect(b.dispose()).toBe(true)
+  await begin()
+  await end()
+  expect(first).toHaveBeenCalledTimes(2)
+  expect(second).toHaveBeenCalledOnce()
+  const replacement = register('secondary', second)
+
+  expect(a.dispose()).toBe(true)
+  await begin()
+  await end()
+  expect(first).toHaveBeenCalledTimes(2)
+  expect(second).toHaveBeenCalledTimes(2)
+  core.setFeatureInteractionEnabled('secondary', false)
+  await begin()
+  await end()
+  expect(second).toHaveBeenCalledTimes(2)
+  core.setFeatureInteractionEnabled('secondary', true)
+  await begin()
+  await end()
+  expect(second).toHaveBeenCalledTimes(3)
+  expect(replacement.dispose()).toBe(true)
+  expect(core.getSessionManager()).toBe(manager)
+  await core.resetRuntime()
+})
+
+it.each([false, true])(
+  'retains input cleanup until startup settles, failed startup = %s',
+  async (fail) => {
+    const { core, inputSystem, render } = compose(new SystemContext())
+    const release = core.registerInputKeyCombinations({ 'drag.start': [] })
+    const failure = new Error('init failed')
+
+    if (fail) {
+      render.init = vi.fn().mockRejectedValue(failure)
+    }
+
+    const starting = core.start(document.createElement('div'), {
+      width: 1,
+      height: 1
+    })
+    const settled = fail ? expect(starting).rejects.toBe(failure) : starting
+
+    expect(release).toThrow(
+      expect.objectContaining({ code: 'COMPOSITION_CLOSED' })
+    )
+    expect(inputSystem.registry.hasEvent('drag.start')).toBe(true)
+    await settled
+    release()
+    expect(inputSystem.registry.hasEvent('drag.start')).toBe(false)
+    inputSystem.registry.registerKeyCombinations({ 'drag.start': [] })
+    release()
+    expect(inputSystem.registry.hasEvent('drag.start')).toBe(true)
+    await core.resetRuntime()
+  }
+)
+
+it('settles the session and its Factory transaction when the reset snapshot fails', async () => {
+  const { core, factory, systemContext } = compose(new SystemContext())
+  const onCancel = vi.fn()
+  const failure = new Error('reset snapshot unavailable')
+
+  core.defineFeature('drag', 'drag', {
+    session: {
+      onStart: () => ({}),
+
+      onCancel
+    }
+  })
+  await core.start(document.createElement('div'), { width: 1, height: 1 })
+  const manager = core.getSessionManager()
+
+  await manager.handleStart('drag', core.getSystemContextSnapshot())
+  expect(factory.isTransactionBoundaryIdle()).toBe(false)
+  systemContext.getSystemContextSnapshot = vi.fn(() => {
+    throw failure
+  })
+  await expect(core.resetRuntime()).rejects.toMatchObject({
+    code: 'CORE_RUNTIME_RESET_FAILED',
+    phase: 'quiescence',
+    cause: failure
+  })
+  expect(core.getRuntimeState()).toBe('failed')
+  expect(manager.getActiveSession('drag')).toBeUndefined()
+  expect(factory.isTransactionBoundaryIdle()).toBe(true)
+  expect(onCancel).toHaveBeenCalledOnce()
+})
+
 it('keeps simultaneous sessions active and aborts only the retired owner', async () => {
   const a = compose(new SystemContext())
   const b = compose(new SystemContext())
 
-  const start = async ({
-    core,
-    inputSystem,
-    systemContext,
-    render
-  }: typeof a) => {
+  const start = async ({ core }: typeof a) => {
     const cancelled = vi.fn()
 
     core.defineFeature('drag', 'drag', {
@@ -215,7 +359,7 @@ it('keeps simultaneous sessions active and aborts only the retired owner', async
         onEnd: vi.fn()
       }
     })
-    core.initFeatureSystem({ inputSystem, systemContext, render })
+    await core.start(document.createElement('div'), { width: 1, height: 1 })
     const manager = core.getSessionManager()
 
     await manager.handleStart('drag', core.getSystemContextSnapshot())
@@ -254,18 +398,20 @@ it('isolates render projections and selection through Core handoff', async () =>
   await b.core.resetRuntime()
 })
 
-it('routes physical keys and render capture to one plain DOM canvas', () => {
+it('routes physical keys and render capture to one plain DOM canvas', async () => {
   const a = compose(new SystemContext())
   const b = compose(new SystemContext())
 
-  const mount = ({ core, inputSystem }: typeof a) => {
+  const mount = async ({ core }: typeof a, tool: string) => {
     const canvas = document.createElement('canvas')
 
     document.body.append(canvas)
     const key = vi.fn()
     const pointer = vi.fn()
+    const execute = vi.fn()
 
-    inputSystem.registry.registerKeyCombinations({
+    core.defineSystemProperty('primaryTool', tool)
+    core.registerInputKeyCombinations({
       tool: [{ type: InputType.KEYBOARD, keys: ['R'], callback: key }],
       select: [
         {
@@ -275,13 +421,21 @@ it('routes physical keys and render capture to one plain DOM canvas', () => {
         }
       ]
     })
+    core.defineFeature('tool', 'tool', {
+      execution: (snapshot) => {
+        execute(snapshot.primaryTool)
+
+        return {}
+      }
+    })
+    await core.start(canvas, { width: 1, height: 1 })
     core.setupInputSystem(canvas)
 
-    return { canvas, key, pointer }
+    return { canvas, key, pointer, execute }
   }
 
-  const first = mount(a)
-  const second = mount(b)
+  const first = await mount(a, 'first')
+  const second = await mount(b, 'second')
 
   try {
     first.canvas.focus()
@@ -290,6 +444,16 @@ it('routes physical keys and render capture to one plain DOM canvas', () => {
     )
     expect(first.key).toHaveBeenCalledTimes(1)
     expect(second.key).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(first.execute).toHaveBeenCalledWith('first'))
+    expect(second.execute).not.toHaveBeenCalled()
+    second.canvas.focus()
+    second.canvas.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'KeyR', bubbles: true })
+    )
+    await vi.waitFor(() =>
+      expect(second.execute).toHaveBeenCalledWith('second')
+    )
+    expect(first.execute).toHaveBeenCalledOnce()
     renderPointerCaptureStart(
       {
         targetId: 'handle',
@@ -305,8 +469,8 @@ it('routes physical keys and render capture to one plain DOM canvas', () => {
     expect(first.pointer).not.toHaveBeenCalled()
     expect(second.pointer).toHaveBeenCalledTimes(1)
   } finally {
-    a.inputSystem.dispose()
-    b.inputSystem.dispose()
+    await a.core.resetRuntime()
+    await b.core.resetRuntime()
     first.canvas.remove()
     second.canvas.remove()
   }
@@ -316,17 +480,17 @@ it('keeps render features on the publishing render instance', async () => {
   const a = compose(new SystemContext())
   const b = compose(new SystemContext())
 
-  const listen = ({ core, inputSystem, systemContext, render }: typeof a) => {
+  const listen = async ({ core }: typeof a) => {
     const execution = vi.fn(() => ({}))
 
     core.defineFeature('hover', EventTypes.POINTER_HOVER, { execution })
-    core.initFeatureSystem({ inputSystem, systemContext, render })
+    await core.start(document.createElement('div'), { width: 1, height: 1 })
 
     return execution
   }
 
-  const first = listen(a)
-  const second = listen(b)
+  const first = await listen(a)
+  const second = await listen(b)
 
   renderPointerHover('shape', a.render.interactionOwner)
   await vi.waitFor(() => expect(first).toHaveBeenCalledOnce())
@@ -478,4 +642,113 @@ it('delivers applied updates for the owning editor only and releases subscriptio
     a.inputSystem.dispose()
     b.inputSystem.dispose()
   }
+})
+
+it('rolls back only the failed registration when startup binds pending features', async () => {
+  const { core, inputSystem } = compose(new SystemContext())
+  const on = inputSystem.on.bind(inputSystem)
+
+  inputSystem.on = (event, listener) => {
+    const bound = on(event, listener)
+
+    if (event === 'pending.update') {
+      throw new Error('pending input failed')
+    }
+
+    return bound
+  }
+
+  core.defineFeature('pending', 'pending', {
+    session: {
+      onStart: () => ({}),
+
+      onEnd: vi.fn()
+    }
+  })
+  const valid = core.defineFeature('valid', 'valid', { execution: vi.fn() })
+
+  core.registerRenderLayer({ name: 'pending-view', layer: {} })
+  core.registerSharedDataChannel(
+    'pending-data',
+    core.createLocalSharedDataChannel()
+  )
+  await expect(
+    core.start(document.createElement('div'), { width: 1, height: 1 })
+  ).rejects.toThrow('pending input failed')
+  expect(core.isCompositionOpen()).toBe(false)
+  expect(
+    core.getRegistration({ kind: 'feature', key: 'pending' })
+  ).toBeUndefined()
+  expect(() => core.getFeature('pending')).toThrow()
+  expect(core.getRegistration({ kind: 'feature', key: 'valid' })).toBeDefined()
+  expect(() => core.unregisterFeature('valid')).toThrow()
+  expect(core.unregisterRenderLayer('pending-view')).toBe(true)
+  expect(core.unregisterSharedDataChannel('pending-data')).toBe(true)
+  expect(valid.dispose()).toBe(false)
+  expect(core.getRegistration({ kind: 'feature', key: 'valid' })).toBeDefined()
+  expect(() => core.registerRenderLayer({ name: 'late', layer: {} })).toThrow(
+    expect.objectContaining({ code: 'COMPOSITION_CLOSED' })
+  )
+  const successor = await core.resetRuntime()
+
+  expect(successor.defineFeature('pending', undefined, {}).dispose()).toBe(true)
+})
+
+it('routes pending and live ordering changes only to the receiving Core', async () => {
+  const a = compose(new SystemContext())
+  const b = compose(new SystemContext())
+  const definition = {
+    session: {
+      onStart: () => ({}),
+
+      onEnd: vi.fn()
+    }
+  }
+  const layers = [new RenderContainer(), new RenderContainer()]
+
+  for (const [index, { core }] of [a, b].entries()) {
+    core.defineFeature('first', 'drag', definition)
+    core.defineFeature('second', 'drag', definition)
+    core.registerRenderLayer({ name: 'notes', layer: layers[index] })
+  }
+
+  a.core.updateFeatureInteraction('second', { priority: 3 })
+  for (const { core } of [a, b]) {
+    await core.start(document.createElement('div'), { width: 1, height: 1 })
+  }
+
+  const participants = async (core: Core) => {
+    const manager = core.getSessionManager()
+    const state = core.getSystemContextSnapshot()
+
+    await manager.handleStart('drag', state)
+    const names = manager
+      .getActiveSession('drag')
+      ?.participants.map((p) => p.featureName)
+
+    await manager.handleEnd('drag', state)
+
+    return names
+  }
+
+  expect(await participants(a.core)).toEqual(['second'])
+  expect(await participants(b.core)).toEqual(['first'])
+  a.core.updateFeatureInteraction('second', { exclusive: false })
+  expect(await participants(a.core)).toEqual(['second', 'first'])
+  expect(a.core.getFeatureInteraction('second')).toEqual({
+    priority: 3,
+    exclusive: false
+  })
+  expect(b.core.getFeatureInteraction('second')).toEqual({
+    priority: 0,
+    exclusive: true
+  })
+  a.core.setRenderLayerOrder('notes', 5)
+  expect(layers.map((layer) => layer.zIndex)).toEqual([5, 0])
+  await a.core.resetRuntime()
+  expect(() =>
+    a.core.updateFeatureInteraction('second', { priority: 0 })
+  ).toThrow()
+  expect(() => a.core.setRenderLayerOrder('notes', 1)).toThrow()
+  await b.core.resetRuntime()
 })

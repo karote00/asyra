@@ -1,17 +1,8 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  initFeatureSystem: vi.fn(),
   registerAiAgentFeature: vi.fn()
-}))
-
-vi.mock('../../../contexts', () => ({
-  default: {
-    initFeatureSystem: mocks.initFeatureSystem
-  },
-  inputSystem: {},
-  systemContext: {}
 }))
 
 vi.mock('../../../features/ai-agent', () => ({
@@ -21,12 +12,7 @@ vi.mock('../../../features/ai-agent', () => ({
 import { initFeatures } from '../init-features'
 
 describe('production Feature initialization', () => {
-  beforeEach(() => {
-    mocks.initFeatureSystem.mockReset()
-    mocks.registerAiAgentFeature.mockReset()
-  })
-
-  it('registers the App runtime without repeating Core-owned feature initialization', () => {
+  it('registers the App runtime once and returns its cleanup handle', () => {
     const runtime = {
       run: vi.fn()
     }
@@ -43,7 +29,6 @@ describe('production Feature initialization', () => {
     initialized.ai.dispose()
     expect(registration.dispose).toHaveBeenCalledOnce()
 
-    expect(mocks.initFeatureSystem).not.toHaveBeenCalled()
     expect(mocks.registerAiAgentFeature).toHaveBeenCalledOnce()
     expect(mocks.registerAiAgentFeature).toHaveBeenCalledWith(runtime)
   })

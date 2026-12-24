@@ -35,7 +35,7 @@ it('keeps root/2D, pure admission and mechanism imports independent of the spati
 
   expect(root.PresetCatalog).toBeDefined()
   const core = {
-    isCompositionOpen: () => true,
+    isStartupOpen: () => true,
 
     hasRenderEngineProvider: () => false,
 

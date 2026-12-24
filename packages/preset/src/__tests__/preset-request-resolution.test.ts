@@ -23,20 +23,20 @@ const allDefaults = [
 ] as const
 
 const createCoreState = ({
-  compositionOpen = true,
+  startupOpen = true,
   hasProvider = false
 }: {
-  compositionOpen?: boolean
+  startupOpen?: boolean
   hasProvider?: boolean
 } = {}) => {
-  const isCompositionOpen = vi.fn(() => compositionOpen)
+  const isStartupOpen = vi.fn(() => startupOpen)
   const hasRenderEngineProvider = vi.fn(() => hasProvider)
   const core = {
-    isCompositionOpen,
+    isStartupOpen,
     hasRenderEngineProvider
   } as unknown as PresetCoreAPIs
 
-  return { core, hasRenderEngineProvider, isCompositionOpen }
+  return { core, hasRenderEngineProvider, isStartupOpen }
 }
 
 const expectApplyError = (
@@ -279,8 +279,7 @@ describe('Preset request resolution', () => {
 
   it('rejects closed composition, duplicate apply, and 2D provider conflict', () => {
     expectApplyError(
-      () =>
-        resolvePresetRequest(createCoreState({ compositionOpen: false }).core),
+      () => resolvePresetRequest(createCoreState({ startupOpen: false }).core),
       PRESET_APPLY_ERROR_CODES.COMPOSITION_CLOSED
     )
     expectApplyError(

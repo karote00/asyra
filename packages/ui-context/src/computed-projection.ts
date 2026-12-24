@@ -48,10 +48,20 @@ export class ComputedProjection {
   // During replay only the union of dependency keys survives between owner batches.
   private readonly dirty = new Map<string, Set<string>>()
 
+  private readonly stopRegistrations: () => void
+
   constructor(
     private readonly ui: UIContext,
     private readonly source: ComputedProjectionSource
-  ) {}
+  ) {
+    this.stopRegistrations = ui.registry.onSelectionPropertyRegistered(
+      (key) => {
+        if (this.context.selectedIds.size) {
+          ui.recomputeProperties([key], this.context)
+        }
+      }
+    )
+  }
 
   select(selectedIds: Set<string>): void {
     if (this.disposed) {
@@ -327,6 +337,7 @@ export class ComputedProjection {
 
   dispose(): void {
     this.disposed = true
+    this.stopRegistrations()
     this.dirty.clear()
     this.dependencies.clear()
     this.metadataDependencies.clear()

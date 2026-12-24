@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
-import core, * as coreFacade from '@asyra/core'
+import core from '@asyra/core'
 import { SharedDataChannelNames } from '@asyra/utils'
 import { registerDefaultSharedDataChannels } from '../subscriptions/index.js'
 
@@ -10,12 +10,8 @@ const channelNames = [
   SharedDataChannelNames.PROPS
 ] as const
 
-const unregisterChannel = (name: (typeof channelNames)[number]): boolean =>
-  (
-    coreFacade as typeof coreFacade & {
-      unregisterSharedDataChannel?: (channel: typeof name) => boolean
-    }
-  ).unregisterSharedDataChannel?.(name) ?? false
+const unregisterChannel = (name: (typeof channelNames)[number]) =>
+  core.unregisterSharedDataChannel(name)
 
 afterEach(() => {
   channelNames.forEach(unregisterChannel)
@@ -32,20 +28,26 @@ describe('preset shared data channel lifecycle', () => {
       core
     ) as unknown as () => void
 
-    expect(channelNames.every(coreFacade.hasSharedDataChannel)).toBe(true)
+    expect(channelNames.every((name) => core.hasSharedDataChannel(name))).toBe(
+      true
+    )
 
     disposeFirst()
-    expect(channelNames.every(coreFacade.hasSharedDataChannel)).toBe(true)
+    expect(channelNames.every((name) => core.hasSharedDataChannel(name))).toBe(
+      true
+    )
 
     disposeSecond()
-    expect(channelNames.every(coreFacade.hasSharedDataChannel)).toBe(false)
+    expect(channelNames.every((name) => core.hasSharedDataChannel(name))).toBe(
+      false
+    )
   })
 
   it('does not unregister a channel supplied by the app', () => {
     channelNames.forEach(unregisterChannel)
-    coreFacade.registerSharedDataChannel(
+    core.registerSharedDataChannel(
       SharedDataChannelNames.SCENE_TREE,
-      coreFacade.createLocalSharedDataChannel()
+      core.createLocalSharedDataChannel()
     )
 
     const dispose = registerDefaultSharedDataChannels(
@@ -54,14 +56,12 @@ describe('preset shared data channel lifecycle', () => {
 
     dispose()
 
-    expect(
-      coreFacade.hasSharedDataChannel(SharedDataChannelNames.SCENE_TREE)
-    ).toBe(true)
-    expect(
-      coreFacade.hasSharedDataChannel(SharedDataChannelNames.SELECTION)
-    ).toBe(false)
-    expect(coreFacade.hasSharedDataChannel(SharedDataChannelNames.PROPS)).toBe(
+    expect(core.hasSharedDataChannel(SharedDataChannelNames.SCENE_TREE)).toBe(
+      true
+    )
+    expect(core.hasSharedDataChannel(SharedDataChannelNames.SELECTION)).toBe(
       false
     )
+    expect(core.hasSharedDataChannel(SharedDataChannelNames.PROPS)).toBe(false)
   })
 })

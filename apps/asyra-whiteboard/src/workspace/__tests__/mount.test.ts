@@ -311,7 +311,7 @@ it('rejects overlapping runtime mounts before opening another provider', async (
 })
 
 it('routes native mouse input through Core and Feature sessions without React pointer decisions', async () => {
-  const { getSessionManager } = await import('@asyra/core')
+  const { getCore } = await import('../../init/core-context')
   const container = host()
   const workspace = await mountWorkspace(container, {
     open: async () => opened()
@@ -362,10 +362,14 @@ it('routes native mouse input through Core and Feature sessions without React po
         )
       })
       await vi.waitFor(() =>
-        expect(getSessionManager().getAllActiveSessions().size).toBe(1)
+        expect(getCore().getSessionManager().getAllActiveSessions().size).toBe(
+          1
+        )
       )
       expect(
-        [...getSessionManager().getAllActiveSessions().values()][0]?.states
+        [
+          ...getCore().getSessionManager().getAllActiveSessions().values()
+        ][0]?.states
           .values()
           .next().value
       ).toMatchObject({ gesture: { ids: [id], screen: { x: 120, y: 120 } } })
@@ -394,7 +398,9 @@ it('routes native mouse input through Core and Feature sessions without React po
         )
       })
       await vi.waitFor(() =>
-        expect(getSessionManager().getAllActiveSessions().size).toBe(0)
+        expect(getCore().getSessionManager().getAllActiveSessions().size).toBe(
+          0
+        )
       )
       expect(workspace.session.core.getUndoHistoryDepth()).toBe(2)
       await workspace.session.undo()

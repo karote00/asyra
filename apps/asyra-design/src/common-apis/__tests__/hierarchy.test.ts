@@ -21,11 +21,7 @@ const mocks = vi.hoisted(() => {
 })
 
 vi.mock('../../contexts', () => ({
-  default: mocks.core
-}))
-
-vi.mock('@asyra/core', () => ({
-  runTransaction: mocks.runTransaction
+  default: Object.assign(mocks.core, { runTransaction: mocks.runTransaction })
 }))
 
 vi.mock('@asyra/preset', () => ({

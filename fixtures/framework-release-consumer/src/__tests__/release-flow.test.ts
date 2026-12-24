@@ -57,11 +57,8 @@ describe('packed framework public release flow', { concurrent: false }, () => {
     const { default: input } = await import('@asyra/input-system')
     const { PresetCatalog, PresetDefaults, PresetProfiles } =
       await import('@asyra/preset')
-    const {
-      default: core,
-      getFeatureRegistry,
-      subscribeToEventBatches
-    } = await import('@asyra/core')
+    const { default: core } = await import('@asyra/core')
+    const { subscribeToEventBatches } = await import('@asyra/reactive-events')
     const descriptor = PresetCatalog.defaults.find(
       (entry) => entry.id === PresetDefaults.INPUT
     )
@@ -73,7 +70,7 @@ describe('packed framework public release flow', { concurrent: false }, () => {
 
     try {
       expect(input.shortcuts.api.hasShortcut('Mod+KeyS')).toBe(true)
-      expect(getFeatureRegistry().setInteractionEnabled).toBeTypeOf('function')
+      expect(core.setFeatureInteractionEnabled).toBeTypeOf('function')
       expect(core.startHistoryGroup).toBeTypeOf('function')
       const subscription = subscribeToEventBatches(vi.fn())
 

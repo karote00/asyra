@@ -10,12 +10,12 @@ import {
   createDefaultFills,
   createDefaultFill
 } from '@asyra/utils'
+import { default as core } from '@asyra/core'
 import {
-  default as core,
   type CreateRenderGradientFillOptions,
   type MeshProjectionPaint,
   type RenderFillStyle
-} from '@asyra/core'
+} from '@asyra/render'
 
 interface SolidRenderableFill {
   kind: 'solid'

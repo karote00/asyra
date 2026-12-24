@@ -1,4 +1,4 @@
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { PropertyFields } from '../constants'
 import {
   createCandidate,
@@ -151,7 +151,7 @@ export function duplicateCandidate(
     )
   }
 
-  return runTransaction(() => {
+  return core.runTransaction(() => {
     const id = createCandidate(core, name, workcell, admit)
 
     core.updateElementProperties([

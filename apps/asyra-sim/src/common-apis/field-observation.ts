@@ -1,4 +1,4 @@
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { PropertyFields } from '../constants'
 import type { RunReference } from '../init/properties'
 import {
@@ -58,7 +58,7 @@ function write(
     observations: structuredClone(observations)
   }
 
-  runTransaction(() =>
+  core.runTransaction(() =>
     core.updateElementProperties([
       {
         elementId: reference.elementId,

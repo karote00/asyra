@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { executeBatchActions } from '@asyra/preset/batch-actions'
-import * as coreEvents from '@asyra/core'
+import * as coreEvents from '@asyra/reactive-events'
 import { toolSemantics, toolResultObject } from '../tool-contract'
 import type { AiProvider } from '@asyra/ai-agent-runtime'
 import { describe, expect, it, vi } from 'vitest'

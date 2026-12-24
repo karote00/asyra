@@ -5,11 +5,9 @@ import {
   finiteData,
   record
 } from '../domain/admission'
-import {
-  EventTypes,
-  type CanonicalChange,
-  type SharedPublication
-} from '@asyra/core/contracts'
+import { EventTypes } from '@asyra/reactive-events'
+import { type CanonicalChange } from '@asyra/core/contracts'
+import { type SharedPublication } from '@asyra/factory'
 import {
   SCENE_TREE_ACTIONS,
   SharedDataChannelNames,

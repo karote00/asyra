@@ -1,5 +1,5 @@
 import { openAssets, referencedAssets } from '../assets/store'
-import { settleCooperativeRenderSlice } from '@asyra/core'
+import { settleCooperativeRenderSlice } from '@asyra/reactive-events'
 import type { createSession } from '../init/session'
 import { DOCUMENT_VERSION } from '../domain/model'
 import { readPortableDocument, type PortableDocument } from './document'

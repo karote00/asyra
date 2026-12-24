@@ -35,10 +35,8 @@ const mocks = vi.hoisted(() => ({
   }))
 }))
 
-vi.mock('@asyra/core', async (original) => ({
-  ...(await original<typeof import('@asyra/core')>()),
-
-  getFeature: () => ({ finish: mocks.finish, cancel: mocks.cancel }),
+vi.mock('@asyra/reactive-events', async (original) => ({
+  ...(await original<typeof import('@asyra/reactive-events')>()),
 
   subscribeToFileLoadComplete: (fn: () => void) => {
     mocks.load = fn
@@ -48,6 +46,8 @@ vi.mock('@asyra/core', async (original) => ({
 }))
 vi.mock('../../contexts', () => ({
   default: {
+    getFeature: () => ({ finish: mocks.finish, cancel: mocks.cancel }),
+
     suspendElementPresentation: mocks.suspendElementPresentation,
     elementLocalToWorkspace: mocks.elementLocalToWorkspace,
     workspaceToCanvas: mocks.workspaceToCanvas,

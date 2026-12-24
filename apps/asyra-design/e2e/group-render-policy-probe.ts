@@ -1,4 +1,4 @@
-import { renderStrategyRegistry } from '@asyra/core'
+import { renderStrategyRegistry } from '@asyra/render'
 
 /** Test-local policy substitution. No application runtime or saved contract changes. */
 export const createGroupRenderPolicyProbe = () => {

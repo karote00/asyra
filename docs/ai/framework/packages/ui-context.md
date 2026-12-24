@@ -78,6 +78,11 @@ orchestration; ordinary clear/unregister behavior is unchanged.
 
 ## Incremental computed projection
 
+A live projection initializes a newly registered selection-triggered key from
+its current selection context. It reuses resolved elements and computes only
+that key. Projection disposal stops this subscription. Unregister completes
+the owned subject and releases the subscription to any external source.
+
 `UIContext.createComputedProjection({ resolve, children?, parent?, project? })` creates a
 disposable derived input owner. `resolve(id)` supplies the canonical computed
 reference; optional hierarchy resolvers supply existing child and parent IDs.

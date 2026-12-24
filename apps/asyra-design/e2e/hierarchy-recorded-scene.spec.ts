@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import sharp from 'sharp'
-import type { SharedPublication } from '@asyra/core/contracts'
+import type { SharedPublication } from '@asyra/factory'
 import { createTestDocumentURL, waitForAppReady } from './test-utils'
 
 interface SceneRow {

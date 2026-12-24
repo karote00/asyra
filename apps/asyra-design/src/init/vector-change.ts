@@ -1,4 +1,4 @@
-import { EventTypes, type AllEvent } from '@asyra/core'
+import { EventTypes, type AllEvent } from '@asyra/reactive-events'
 
 const hasMatchingField = (fields: unknown, keys: ReadonlySet<string>) =>
   typeof fields === 'object' &&

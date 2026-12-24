@@ -4,7 +4,7 @@ import { it, expect, vi } from 'vitest'
 import { createBoardStrategy } from '../strategy'
 import { prepareShape } from '../../domain/shape-path'
 import { BOARD_COMPONENT, createValues } from '../../domain/model'
-import type { RenderGraphics } from '@asyra/core'
+import type { RenderGraphics } from '@asyra/render'
 
 it('keeps each dash continuous across sampled curve vertices', () => {
   const moves = vi.fn(),

@@ -1,4 +1,4 @@
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import {
   opticalId,
   headIds,
@@ -23,7 +23,7 @@ import { waferRecipe } from './wafer'
 import { defaultWafer, validRecipe } from '../analysis/wafer/process'
 
 export function createOptical(core: Core) {
-  return runTransaction(() => {
+  return core.runTransaction(() => {
     core.createElement({
       id: opticalId,
       type: ComponentTypes.OPTICAL,
@@ -131,7 +131,7 @@ export function editOptical(core: Core, next: OpticalRecipe) {
     }
   })
   if (updates.length) {
-    runTransaction(() => core.updateElementProperties(updates))
+    core.runTransaction(() => core.updateElementProperties(updates))
   }
 }
 
@@ -144,7 +144,7 @@ export function retainOptical(core: Core, run: OpticalRun) {
     throw Error('Invalid or duplicate optical evidence')
   }
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.createElementInParent(
       {
         id: run.id,
@@ -235,7 +235,7 @@ export function transferOptical(core: Core, id: string) {
     throw Error('Developed opening falls outside the wafer mask')
   }
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     exists
       ? core.updateElementProperties([
           { elementId: waferId, values: { [PropertyFields.WAFER]: recipe } }

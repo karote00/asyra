@@ -132,7 +132,7 @@
       "wordCount": 1515
     },
     {
-      "contentSha256": "5878962452e90bc3af724247ab2ad24462fd8d2c4344a61d7f669c156ea9ae17",
+      "contentSha256": "331b6f0b0349e1758385a829ac998315725b394b7760ec65ccd4e89c81800cb1",
       "description": "Begin with the maintained Asyra Design product template and extend it as an app owner.",
       "headings": [
         {
@@ -325,7 +325,7 @@
       "wordCount": 2021
     },
     {
-      "contentSha256": "5a4f75bada938d02e69065a2360c6e03024110f36eece7dbd74c82f8c8da15d3",
+      "contentSha256": "26f86418ec8926e78c9c62ffba9b3963eed5a884fe7bc0ee63659b519b0c0dd9",
       "description": "Describe one product change, see how a coding agent implements it and verify the result.",
       "headings": [
         {
@@ -393,7 +393,7 @@
       "wordCount": 885
     },
     {
-      "contentSha256": "d87f8e3cfa407909e7d665c4245cd2188b1645f5ba1e523771b2bd820de46f7d",
+      "contentSha256": "594fbe9d7425264f8014d93db53067a1e00725d5bb966b168eb4828c5de73ca3",
       "description": "Apply the optional official Preset before Core starts, then keep app-domain choices outside the Framework.",
       "headings": [
         {
@@ -450,10 +450,10 @@
       "path": "start/preset-2d.md",
       "section": "Start",
       "title": "Compose the official 2D baseline",
-      "wordCount": 605
+      "wordCount": 607
     },
     {
-      "contentSha256": "113b65fe669c8e85857c03c69d6292365735cf6947099af4d1dadcc4bdc87cb1",
+      "contentSha256": "702c8a51391f5cacf5b2d60982627e3b8e5ce5af13d129728c1dc2eaddd5127b",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -617,7 +617,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 8312
+      "wordCount": 8304
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -2216,7 +2216,7 @@
       "wordCount": 438
     },
     {
-      "contentSha256": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
+      "contentSha256": "e44a73d61f27cb9d36c7bd2833b0a633dc611f6249b23b25f63e9d2bd387b432",
       "description": "The strict composition facade for Framework capabilities and lifecycle.",
       "headings": [
         {
@@ -2284,7 +2284,7 @@
       "path": "reference/packages/core.md",
       "section": "Reference",
       "title": "@asyra/core",
-      "wordCount": 896
+      "wordCount": 955
     },
     {
       "contentSha256": "c2bc81415b3770b776ecd0b282c3889325c76a75a26bdb2d50be5a85b84b042d",
@@ -2405,7 +2405,7 @@
       "wordCount": 584
     },
     {
-      "contentSha256": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",
+      "contentSha256": "a4f883594030a37e554b2a6f6ccca3c1faf657f3d4d2a4e302ce2d04d6a0fa78",
       "description": "Priority, exclusivity, conditions, and session lifecycle for intent handling.",
       "headings": [
         {
@@ -2427,6 +2427,18 @@
         {
           "depth": 2,
           "title": "Public entrypoints and prerequisites"
+        },
+        {
+          "depth": 2,
+          "title": "Adjusting input order"
+        },
+        {
+          "depth": 2,
+          "title": "Choosing when an input runs"
+        },
+        {
+          "depth": 2,
+          "title": "Which values a handler receives"
         },
         {
           "depth": 2,
@@ -2461,10 +2473,10 @@
       "path": "reference/packages/feature-system.md",
       "section": "Reference",
       "title": "@asyra/feature-system",
-      "wordCount": 517
+      "wordCount": 1252
     },
     {
-      "contentSha256": "bfd2afc95abddaab01c9e6aeb23155c57fdda37d777da83f2b68a944627fcc9e",
+      "contentSha256": "15ce900e8ec4ec302fd14aeb0fc3af636857d3bf20b6af0ccf8a9899b665fb51",
       "description": "Environment-neutral semantic input registration and dispatch infrastructure.",
       "headings": [
         {
@@ -2490,6 +2502,10 @@
         {
           "depth": 2,
           "title": "Lifecycle, inputs, outputs, and failure"
+        },
+        {
+          "depth": 2,
+          "title": "Pointer cancellation"
         },
         {
           "depth": 2,
@@ -2528,7 +2544,7 @@
       "path": "reference/packages/input-system.md",
       "section": "Reference",
       "title": "@asyra/input-system",
-      "wordCount": 670
+      "wordCount": 780
     },
     {
       "contentSha256": "e81642b5d077d418f273319bdb3251976516e77591f69058c54f661abf2b8315",
@@ -2756,7 +2772,7 @@
       "wordCount": 413
     },
     {
-      "contentSha256": "534d53e7eae5e7f38ddbf2977688a63af2857553e1246ef4f77d5b9eb40df275",
+      "contentSha256": "cba1a6092942a57d503a3f3a5062211537760a11fd42080b58b5968ad4caf25c",
       "description": "Typed cross-package communication, transaction ownership, and replay-safe event routes.",
       "headings": [
         {
@@ -2812,10 +2828,10 @@
       "path": "reference/packages/reactive-events.md",
       "section": "Reference",
       "title": "@asyra/reactive-events",
-      "wordCount": 381
+      "wordCount": 429
     },
     {
-      "contentSha256": "e6c45a89c783f3d679026099c6080d901b7e37903e09ebe7365844e26cb40016",
+      "contentSha256": "12c7373151578bf676a6199dc307dbeaa537bf3ea8e19933018d06e255b53ef2",
       "description": "Projection, render-layer registration, interaction bridges, and renderer orchestration.",
       "headings": [
         {
@@ -2887,7 +2903,7 @@
       "path": "reference/packages/render.md",
       "section": "Reference",
       "title": "@asyra/render",
-      "wordCount": 1105
+      "wordCount": 1199
     },
     {
       "contentSha256": "1a6f98ae57a23524c0ed017fb7d26b7f520abfe366cd270e59cd544ac5f845d1",
@@ -3138,7 +3154,7 @@
       "wordCount": 381
     },
     {
-      "contentSha256": "1a44b5d648932ba135940c17f0a9b9a78e2035363b74c055d5f2b9eb1d78f2d7",
+      "contentSha256": "90cf61fca0c7f611dc7b1ae87323c5f16d5c40fb4003bf6b2d5ca25dddeffc32",
       "description": "Managed system-level properties and snapshots shared through canonical registration.",
       "headings": [
         {
@@ -3194,7 +3210,7 @@
       "path": "reference/packages/system-context.md",
       "section": "Reference",
       "title": "@asyra/system-context",
-      "wordCount": 373
+      "wordCount": 467
     },
     {
       "contentSha256": "725af7355ab70e385c25cc31ed98d4ee4d78567e08c5e80057a16f65911dcfa3",

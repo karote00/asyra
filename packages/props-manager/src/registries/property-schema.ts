@@ -68,19 +68,25 @@ class PropertySchemaRegistry {
   }
 }
 
-const propertySchemaRegistryOwner = new PropertySchemaRegistry()
+const owners = new WeakMap<object, PropertySchemaRegistry>()
 
-export const propertySchemaRegistry = {
-  register: propertySchemaRegistryOwner.register.bind(
-    propertySchemaRegistryOwner
-  ),
-  get: propertySchemaRegistryOwner.get.bind(propertySchemaRegistryOwner),
-  has: propertySchemaRegistryOwner.has.bind(propertySchemaRegistryOwner),
-  unregister: propertySchemaRegistryOwner.unregister.bind(
-    propertySchemaRegistryOwner
-  ),
-  clear: propertySchemaRegistryOwner.clear.bind(propertySchemaRegistryOwner)
+export const createPropertySchemaRegistry = () => {
+  const owner = new PropertySchemaRegistry()
+  const registry = {
+    register: owner.register.bind(owner),
+    get: owner.get.bind(owner),
+    has: owner.has.bind(owner),
+    unregister: owner.unregister.bind(owner),
+    clear: owner.clear.bind(owner),
+    getRegistrationRevision: owner.getRegistrationRevision.bind(owner)
+  }
+
+  owners.set(registry, owner)
+
+  return registry
 }
+
+export const propertySchemaRegistry = createPropertySchemaRegistry()
 
 export const registerPropertySchema = (
   schema: PropertySchema,
@@ -90,10 +96,13 @@ export const registerPropertySchema = (
 export const getRegisteredPropertySchema = (type: string) =>
   propertySchemaRegistry.get(type)
 
-export const getPropertySchema = (type: string) =>
+export const getPropertySchema = (
+  type: string,
+  owner = propertySchemaRegistry
+) =>
   scopedPropertySchemaResolver
     ? scopedPropertySchemaResolver(type)
-    : getRegisteredPropertySchema(type)
+    : owner.get(type)
 
 export const runWithPropertySchemaResolver = <T>(
   resolver: PropertySchemaResolver,
@@ -110,12 +119,12 @@ export const runWithPropertySchemaResolver = <T>(
 }
 
 export const getPropertySchemaRegistrationRevision = (type: string) =>
-  propertySchemaRegistryOwner.getRegistrationRevision(type)
+  propertySchemaRegistry.getRegistrationRevision(type)
 
 export const unregisterPropertySchema = (type: string): boolean =>
   propertySchemaRegistry.unregister(type)
 
 export const restorePropertySchemaAfterFailedDeclarativeCommit = (
+  registry: typeof propertySchemaRegistry,
   schema: PropertySchema
-): void =>
-  propertySchemaRegistryOwner.restoreAfterFailedDeclarativeCommit(schema)
+): void => owners.get(registry)?.restoreAfterFailedDeclarativeCommit(schema)

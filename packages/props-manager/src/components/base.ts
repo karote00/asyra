@@ -57,7 +57,10 @@ abstract class BaseComponent<
   }
 
   private getFieldSchema(key: keyof T): PropertyFieldSchema | undefined {
-    const schema = getPropertySchema(this.data.type)
+    const schema = getPropertySchema(
+      this.data.type,
+      this.propertyComponentAccessor.registries?.schemas
+    )
 
     if (!schema) {
       return

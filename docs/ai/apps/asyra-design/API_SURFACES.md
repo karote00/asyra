@@ -400,7 +400,7 @@ Semantic authority:
 Import boundary:
 
 - `import { ...Apis } from 'src/common-apis'`
-- `import { defineFeature, getFeature, keyMap } from '@asyra/core'` for golden-path feature/input helpers
+- Use `core.defineFeature` and `core.getFeature`. Import `keyMap` from `@asyra/input-system`.
 - preset composition imports public `applyPreset` and, when needed,
   `PresetProfiles`, `PresetDefaults`, `PresetCatalog`, or the public
   option/result/error types from `@asyra/preset`; the app never deep-imports

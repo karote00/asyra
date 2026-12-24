@@ -1,4 +1,5 @@
-import { subscribeToEventBatches, VECTOR_TOKENS } from '@asyra/core'
+import { subscribeToEventBatches } from '@asyra/reactive-events'
+import { VECTOR_TOKENS } from '@asyra/core'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import { readVectorChangeId } from '../vector-change'
 import core from '../../contexts'

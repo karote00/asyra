@@ -1,8 +1,8 @@
 import {
   createOverlayLayerRegistration,
-  type OverlayCanvas,
-  type RegisterRenderLayer
-} from '@asyra/core'
+  type OverlayCanvas
+} from '@asyra/render'
+import { type RegisterRenderLayer } from '@asyra/core'
 import { parseColor, rgbaToColorInt, type PositionData } from '@asyra/utils'
 import { fillApis, type GradientHandleIndex } from '../common-apis/fills'
 import type {

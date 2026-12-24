@@ -152,3 +152,23 @@ describe('Core observer runtime reset', () => {
     expect(cleanup).toHaveBeenCalledOnce()
   })
 })
+
+it('releases the registration name after a live channel acquisition fails', () => {
+  const observe = vi
+    .fn()
+    .mockImplementationOnce(() => {
+      throw new Error('channel unavailable')
+    })
+    .mockReturnValue(() => undefined)
+  const registry = new DataChannelObserverRegistry({
+    observeSharedDataChannel: observe,
+    observeSharedDataChannelBatch: vi.fn()
+  })
+
+  registry.init()
+  const observer = { name: 'late', channel: 'model', onChange: vi.fn() }
+
+  expect(() => registry.register(observer)).toThrow('channel unavailable')
+  expect(() => registry.register(observer)).not.toThrow()
+  expect(registry.unregister('late')).toBe(true)
+})

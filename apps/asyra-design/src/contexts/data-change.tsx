@@ -1,5 +1,6 @@
+import core from '@asyra/core'
 import { useEffect } from 'react'
-import { getFeature, subscribeToFileLoadComplete } from '@asyra/core'
+import { subscribeToFileLoadComplete } from '@asyra/reactive-events'
 import { FeatureNames } from '../constants'
 
 const DataContexts = () => {
@@ -7,7 +8,7 @@ const DataContexts = () => {
     // Trigger zoom fit after file is loaded to show all content in viewport
     const fileLoadSubscription = subscribeToFileLoadComplete(() => {
       try {
-        const featureAPI = getFeature(FeatureNames.ZOOM_FIT)
+        const featureAPI = core.getFeature(FeatureNames.ZOOM_FIT)
 
         if (featureAPI?.zoomFit) {
           const zoomFitFn = featureAPI.zoomFit as () => void

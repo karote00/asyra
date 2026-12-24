@@ -1,4 +1,4 @@
-import type { SharedPublication } from '@asyra/core/contracts'
+import type { SharedPublication } from '@asyra/factory'
 import {
   DocumentPublicationContract,
   type CanonicalChange

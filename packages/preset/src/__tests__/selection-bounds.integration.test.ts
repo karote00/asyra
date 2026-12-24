@@ -1,5 +1,6 @@
 // @vitest-environment node
-import core, { RenderGraphics, runTransaction } from '@asyra/core'
+import core from '@asyra/core'
+import { RenderGraphics } from '@asyra/render'
 import { setElementGeometryLocalBounds } from '@asyra/utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import { PresetDefaults, PresetProfiles } from '../constants.js'
@@ -43,7 +44,7 @@ it('measures a multi-selection only when the installed overlay draws the current
     elements.get(id)
   )
 
-  runTransaction(() => core.selectElements(['left', 'right']))
+  core.runTransaction(() => core.selectElements(['left', 'right']))
   expect(transform).not.toHaveBeenCalled()
   expect(overlay?.update?.()).toBe(true)
   expect(transform).toHaveBeenCalledTimes(1)

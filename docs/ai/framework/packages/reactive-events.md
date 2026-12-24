@@ -49,6 +49,10 @@ Provide typed cross-package event communication.
 - register app/preset custom events via `eventRegistry.register(event)` where `event` can be a name string or an `EventDefinition`
 - keep `eventRegistry.register(event)` as the reactive-events owned registration API; `@asyra/utils` provides storage primitives, not a separate event-level `register(...)` API
 - duplicate event registrations are rejected (event names must be unique)
+- Each registration owns its publications. Reusing a name isolates both live
+  and buffered deliveries from the previous registration. The shared registry
+  also accepts live Framework events without a registration identity. Those
+  events cannot be replayed safely to a new registration.
 
 ## Transaction Boundary Contract
 

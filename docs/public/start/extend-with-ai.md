@@ -47,12 +47,12 @@ UI or AI behavior. The following developer example illustrates a review-domain
 action; the user does not need to provide this code:
 
 ```ts
-import { defineFeature } from '@asyra/core'
+import core from '@asyra/core'
 
 type ReviewState = 'pending' | 'approved'
 const state = new Map<string, ReviewState>([['review-1', 'pending']])
 
-export const reviewActions = defineFeature('app.reviewActions', undefined, {
+export const reviewActions = core.defineFeature('app.reviewActions', undefined, {
   priority: 30,
   exclusive: true,
   api: {

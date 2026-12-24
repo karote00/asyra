@@ -1,3 +1,4 @@
+import core from '@asyra/core'
 import {
   SessionCancelPolicies,
   type EVENT_OPTIONS,
@@ -8,7 +9,6 @@ import {
 } from '@asyra/utils'
 import {
   VECTOR_TOKENS,
-  defineFeature,
   getVectorPointTargetPosition,
   VECTOR_TOPOLOGY_POINT_ID_TYPE,
   type VectorAnchorPoint,
@@ -303,15 +303,6 @@ const setSelectedAnchorPoint = (
   )
 }
 
-const getCurrentMouseWorkspacePos = () => {
-  const snapshot = systemContextApis.getSnapshot()
-
-  return elementApis.getMousePosInWorkspace({
-    x: snapshot.mousePosition.x,
-    y: snapshot.mousePosition.y
-  })
-}
-
 const hasMovedBeyondPenCurveThreshold = (
   snapshot: SystemContextSnapshot
 ): boolean => {
@@ -562,7 +553,7 @@ const removeSelectedSinglePointSubpathOnCancel = (
   return true
 }
 
-export const penFeature = defineFeature<Record<string, unknown>, PenState>(
+export const penFeature = core.defineFeature<Record<string, unknown>, PenState>(
   FeatureNames.PEN,
   InputSystemEvents.INPUT_DRAG,
   {
@@ -864,7 +855,9 @@ export const penFeature = defineFeature<Record<string, unknown>, PenState>(
           return
         }
 
-        const mouseWorkspacePos = getCurrentMouseWorkspacePos()
+        const mouseWorkspacePos = elementApis.getMousePosInWorkspace(
+          snapshot.mousePosition
+        )
 
         if (!mouseWorkspacePos) {
           return
@@ -894,7 +887,7 @@ export const penFeature = defineFeature<Record<string, unknown>, PenState>(
   }
 )
 
-export const selectVectorPointFeature = defineFeature<
+export const selectVectorPointFeature = core.defineFeature<
   Record<string, unknown>,
   SelectVectorPointState
 >(FeatureNames.SELECT_VECTOR_POINT, InputSystemEvents.INPUT_DRAG, {
@@ -1124,7 +1117,7 @@ export const selectVectorPointFeature = defineFeature<
   }
 })
 
-export const hoverVectorPointCursorFeature = defineFeature(
+export const hoverVectorPointCursorFeature = core.defineFeature(
   FeatureNames.HOVER_VECTOR_POINT_CURSOR,
   InputSystemEvents.INPUT_MOUSE_MOVE,
   {
@@ -1220,7 +1213,7 @@ export const hoverVectorPointCursorFeature = defineFeature(
   }
 )
 
-export const cancelPenEditingFeature = defineFeature(
+export const cancelPenEditingFeature = core.defineFeature(
   FeatureNames.CANCEL_PEN_EDITING,
   InputSystemEvents.INPUT_SHORTCUT_CANCEL,
   {
@@ -1279,7 +1272,7 @@ export const cancelPenEditingFeature = defineFeature(
   }
 )
 
-export const enterPathEditingFeature = defineFeature(
+export const enterPathEditingFeature = core.defineFeature(
   FeatureNames.ENTER_PATH_EDITING,
   InputSystemEvents.INPUT_SHORTCUT_ENTER,
   {
@@ -1306,7 +1299,7 @@ export const enterPathEditingFeature = defineFeature(
   }
 )
 
-export const enterPathEditingByDoubleClickFeature = defineFeature(
+export const enterPathEditingByDoubleClickFeature = core.defineFeature(
   FeatureNames.ENTER_PATH_EDITING_BY_DOUBLE_CLICK,
   InputSystemEvents.INPUT_DOUBLE_CLICK,
   {

@@ -1,4 +1,5 @@
-import { RenderGraphics, type Core } from '@asyra/core'
+import { RenderGraphics } from '@asyra/render'
+import { type Core } from '@asyra/core'
 import {
   coordinateKeys,
   positionFields,

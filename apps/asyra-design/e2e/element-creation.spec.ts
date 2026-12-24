@@ -6,6 +6,7 @@ import {
   createRectangle,
   hasSelectedElement,
   getElementCount,
+  getUndoHistoryDepth,
   getContentsPanel,
   getCanvasPosition,
   clickCanvas,
@@ -316,11 +317,7 @@ test.describe('Element Creation', () => {
         statuses.push(status)
       )
     })
-    const initialUndoCount = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-
-      return core?.deps?.factory?.transact?.undoStack?.length ?? 0
-    })
+    const initialUndoCount = await getUndoHistoryDepth(page)
     const start = await getCanvasPosition(page, 0.25, 0.25)
     const current = await getCanvasPosition(page, 0.55, 0.45)
 
@@ -382,11 +379,7 @@ test.describe('Element Creation', () => {
         height: Math.round(interruptedSnapshot.modelHeight),
         renderExists: true
       })
-    const finalUndoCount = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-
-      return core?.deps?.factory?.transact?.undoStack?.length ?? 0
-    })
+    const finalUndoCount = await getUndoHistoryDepth(page)
 
     expect(finalUndoCount).toBe(initialUndoCount + 1)
 
@@ -458,7 +451,7 @@ test.describe('Element Creation', () => {
           statuses:
             testRuntimeState.get<unknown[]>('create-transaction-statuses') ??
             [],
-          undoDepth: transact?.undoStack?.length ?? 0
+          undoDepth: core.getUndoHistoryDepth()
         }
       })
 

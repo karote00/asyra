@@ -1,4 +1,5 @@
-import { defineFeature, runTransaction } from '@asyra/core'
+import core from '@asyra/core'
+
 import {
   elementApis,
   selectionApis,
@@ -21,7 +22,7 @@ function deleteSelectedElement(snapshot: SystemContextSnapshot) {
 
   const elementId = selectedIds[0]
 
-  return runTransaction(() => {
+  return core.runTransaction(() => {
     const deleted = elementApis.deleteElement(elementId)
 
     if (!deleted) {
@@ -35,7 +36,7 @@ function deleteSelectedElement(snapshot: SystemContextSnapshot) {
   })
 }
 
-export const deleteElementFeature = defineFeature(
+export const deleteElementFeature = core.defineFeature(
   FeatureNames.DELETE_SELECTED_ELEMENT,
   InputSystemEvents.INPUT_SHORTCUT_DELETE,
   {

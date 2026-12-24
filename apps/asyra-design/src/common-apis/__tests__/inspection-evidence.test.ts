@@ -45,10 +45,8 @@ vi.mock('../../constants', async () => ({
   ...(await import('../../constants/ai-design'))
 }))
 vi.mock('../index', () => ({ inspectionApis: { inspect: vi.fn() } }))
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-
-  yieldToCooperativeHost: async () => undefined,
+vi.mock('@asyra/reactive-events', async (original) => ({
+  ...(await original<typeof import('@asyra/reactive-events')>()),
 
   subscribeToEventBatches: (listener: (events: unknown[]) => void) => {
     observed.computed = listener
@@ -67,7 +65,8 @@ import {
   createInspectionEvidence,
   observeInspectionChanges
 } from '../inspection-evidence'
-import { EventTypes, renderStrategyRegistry } from '@asyra/core'
+import { EventTypes } from '@asyra/reactive-events'
+import { renderStrategyRegistry } from '@asyra/render'
 import { GROUP_RENDER_STRATEGY } from '@asyra/preset'
 import { createInspectionValidationAction } from '../../ai/inspection'
 

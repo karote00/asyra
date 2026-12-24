@@ -9,7 +9,7 @@ import {
   type RawInputEvent,
   type MouseSnapshot
 } from '@asyra/utils'
-import { keyMap } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import core from '../contexts'
 import { workspacePointer, workspaceRoot } from '../workspace/dom'
@@ -115,6 +115,11 @@ const getCurrentMouseState = (): MouseSnapshot => ({
     ) ?? DefaultMoseSnapshot.dragging
 })
 
+const updateDragFlags = (down: boolean, dragging: boolean) => {
+  core.setSystemProperty(PresetSystemPropertyKeys.MOUSE_DOWN, down)
+  core.setSystemProperty(PresetSystemPropertyKeys.MOUSE_DRAGGING, dragging)
+}
+
 const updateMouseState = (mouseState: MouseSnapshot) => {
   const currentDragStart =
     core.getSystemProperty<MouseSnapshot['dragStart']>(
@@ -139,11 +144,7 @@ const updateMouseState = (mouseState: MouseSnapshot) => {
     PresetSystemPropertyKeys.MOUSE_BUTTON,
     mouseState.button
   )
-  core.setSystemProperty(PresetSystemPropertyKeys.MOUSE_DOWN, mouseState.down)
-  core.setSystemProperty(
-    PresetSystemPropertyKeys.MOUSE_DRAGGING,
-    mouseState.dragging
-  )
+  updateDragFlags(mouseState.down, mouseState.dragging)
 }
 
 export const keyCombinations = {
@@ -155,6 +156,7 @@ export const keyCombinations = {
       callback: (raw: RawInputEvent) => {
         const { clientX, clientY, button } = workspacePointer(raw)
 
+        raw.onPointerCancel?.(() => updateDragFlags(false, false))
         updateMouseState({
           dragStart: { x: clientX, y: clientY },
           position: { x: clientX, y: clientY },

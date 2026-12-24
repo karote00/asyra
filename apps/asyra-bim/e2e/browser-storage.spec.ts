@@ -18,7 +18,7 @@ test('only one writer can append to the same observed checkpoint', async ({
       writers.map((writer, index) =>
         writer.append!(key, {
           publicationId: String(index)
-        } as import('@asyra/core').SharedPublication)
+        } as import('@asyra/factory').SharedPublication)
       )
     )
     const saved = await browserDocumentStorage().read!(key)

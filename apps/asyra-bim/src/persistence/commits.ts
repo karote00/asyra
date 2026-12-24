@@ -1,4 +1,5 @@
-import type { Core, SharedPublication } from '@asyra/core'
+import type { Core } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import { createDocumentCollaborationPublicationSource } from '@asyra/collaboration/document/factory-adapter'
 
 /** Only successful outer settlements enter the document codec. */

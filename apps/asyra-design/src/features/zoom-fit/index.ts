@@ -1,4 +1,5 @@
-import { defineFeature } from '@asyra/core'
+import core from '@asyra/core'
+
 import { viewportApis } from '../../common-apis'
 import { FeatureNames, InputSystemEvents } from '../../constants'
 import type { SystemContextSnapshot } from '@asyra/utils'
@@ -14,7 +15,7 @@ const api: ZoomFitAPI = {
   }
 }
 
-export const zoomFitFeature = defineFeature(
+export const zoomFitFeature = core.defineFeature(
   FeatureNames.ZOOM_FIT,
   InputSystemEvents.INPUT_SHORTCUT_ZOOM_PRESET,
   {

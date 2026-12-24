@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import { createSaveQueue } from '../journal'
 
 const publication = (id: string) =>

@@ -1,5 +1,5 @@
 import { id, type ElementRawData } from '@asyra/utils'
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { MemberKeys } from '../domain/member.js'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import type { createMemberCommands } from './members.js'
@@ -87,7 +87,7 @@ export function createHierarchyCommands(
       const siblings = model.hierarchy.rows.get(parent)?.children ?? []
       const ordered = siblings.filter((id) => selected.includes(id))
 
-      return runTransaction(() => {
+      return core.runTransaction(() => {
         const group = createGroup(parent, 'Group', siblings.indexOf(ordered[0]))
 
         core.moveElements({
@@ -107,7 +107,7 @@ export function createHierarchyCommands(
         throw new Error('Select groups to ungroup')
       }
 
-      return runTransaction(() => {
+      return core.runTransaction(() => {
         const children: string[] = []
 
         for (const id of selected) {
@@ -214,7 +214,7 @@ export function createHierarchyCommands(
         return result
       }
 
-      return runTransaction(() => {
+      return core.runTransaction(() => {
         const result: string[] = []
         const parents = new Map<string, string[]>()
 

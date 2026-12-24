@@ -1,5 +1,5 @@
 import { subdivideCubicBezierAtHalf, type PositionData } from '@asyra/utils'
-import type { EvenOddShape } from '@asyra/core'
+import type { EvenOddShape } from '@asyra/render'
 
 type Point = PositionData
 interface Edge {

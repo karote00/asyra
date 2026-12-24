@@ -122,21 +122,29 @@ test('public indexes derive the exact page, source, and API inventories', async 
     ({ name }) => name === '@asyra/core'
   )
 
-  assert.ok(
-    core.entries
-      .find(({ path: entryPath }) => entryPath === '.')
-      .symbols.includes('Core')
+  const root = core.entries.find((entry) => entry.path === '.')
+  const contracts = core.entries.find((entry) => entry.path === './contracts')
+  const factory = bundle.apiIndex.packages.find(
+    ({ name }) => name === '@asyra/factory'
   )
+
+  assert.ok(root.symbols.includes('Core'))
+  assert.ok(contracts.symbols.includes('CoreCollaborationBridge'))
+  assert.ok(!contracts.symbols.includes('SharedPublication'))
   assert.ok(
-    core.entries
-      .find(({ path: entryPath }) => entryPath === './contracts')
+    factory.entries
+      .find((entry) => entry.path === '.')
       .symbols.includes('SharedPublication')
   )
-  assert.ok(
-    core.entries
-      .find(({ path: entryPath }) => entryPath === '.')
-      .members.includes('defineSystemProperty')
-  )
+  for (const method of [
+    'defineSystemProperty',
+    'getFeatureInteraction',
+    'updateFeatureInteraction',
+    'setFeatureInteractionEnabled',
+    'setRenderLayerOrder'
+  ]) {
+    assert.ok(root.members.includes(method), method)
+  }
 })
 
 test('llms discovery gives the published Starter command and current/future boundary', async () => {

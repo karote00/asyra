@@ -1562,6 +1562,7 @@ export class ThreeEngine implements RenderEngine {
     record.visual.add(content)
     this.matrixUpdates.add(record.visual)
     if (!record.spatial) {
+      content.renderOrder = this.screenOrder.get(record.visual) ?? 0
       this.screenUpdates.add(record)
     }
   }
@@ -1695,6 +1696,10 @@ export class ThreeEngine implements RenderEngine {
       ): boolean => {
         this.readPlacement(record)
         this.attachedRecords.add(record)
+        if (!record.spatial && record.content) {
+          record.content.renderOrder = screenOrder
+        }
+
         this.screenOrder.set(record.visual, screenOrder++)
         const shown =
           visible &&

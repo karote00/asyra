@@ -1,12 +1,11 @@
+import { EventTypes, subscribeToFileLoadComplete } from '@asyra/reactive-events'
 import {
-  EventTypes,
   VECTOR_TOKENS,
   getVectorControlId,
   getVectorNetworkAnchorHandleRefs,
   isVectorAnchorNode,
   isVectorControlNode,
   sortVectorItemsById,
-  subscribeToFileLoadComplete,
   type SelectedVectorPointState,
   type SelectedVectorSegmentState,
   type VectorPointNode,

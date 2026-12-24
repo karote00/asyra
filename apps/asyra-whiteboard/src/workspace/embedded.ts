@@ -19,7 +19,7 @@ import { captureDocument, exportPng } from '../persistence/transfer'
 import { insertImage } from '../controllers/document'
 import type { NodeDefinition } from '../domain/extensions'
 import type { BoardValues, NodeFields, NodeKind } from '../domain/model'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import type { Tool } from '../controllers/board'
 import type { WorkspaceViewOptions } from '../app/presentation'
 

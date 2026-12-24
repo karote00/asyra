@@ -263,24 +263,27 @@ export const clonePropertyComponentConfigRegistration = (
   children: definition.children ? { ...definition.children } : undefined
 })
 
-const propertyComponentRegistryOwner = new PropertyComponentRegistry()
+const owners = new WeakMap<object, PropertyComponentRegistry>()
 
-export const propertyComponentRegistry = {
-  register: propertyComponentRegistryOwner.register.bind(
-    propertyComponentRegistryOwner
-  ),
-  get: propertyComponentRegistryOwner.get.bind(propertyComponentRegistryOwner),
-  has: propertyComponentRegistryOwner.has.bind(propertyComponentRegistryOwner),
-  getConfigDefinition: propertyComponentRegistryOwner.getConfigDefinition.bind(
-    propertyComponentRegistryOwner
-  ),
-  unregister: propertyComponentRegistryOwner.unregister.bind(
-    propertyComponentRegistryOwner
-  ),
-  clear: propertyComponentRegistryOwner.clear.bind(
-    propertyComponentRegistryOwner
-  )
+export const createPropertyComponentRegistry = () => {
+  const owner = new PropertyComponentRegistry()
+  const registry = {
+    register: owner.register.bind(owner),
+    get: owner.get.bind(owner),
+    has: owner.has.bind(owner),
+    unregister: owner.unregister.bind(owner),
+    clear: owner.clear.bind(owner),
+    getRegistrationRevision: owner.getRegistrationRevision.bind(owner),
+    getConfigDefinition: owner.getConfigDefinition.bind(owner),
+    getCanonicalChildRelation: owner.getCanonicalChildRelation.bind(owner)
+  }
+
+  owners.set(registry, owner)
+
+  return registry
 }
+
+export const propertyComponentRegistry = createPropertyComponentRegistry()
 
 export const registerPropertyComponent = (
   type: string,
@@ -304,23 +307,22 @@ export const getPropertyComponentConfigDefinition = (type: string) =>
   propertyComponentRegistry.getConfigDefinition(type)
 
 export const getPropertyComponentCanonicalChildRelation = (type: string) =>
-  propertyComponentRegistryOwner.getCanonicalChildRelation(type)
+  propertyComponentRegistry.getCanonicalChildRelation(type)
 
 export const getPropertyComponentRegistrationRevision = (type: string) =>
-  propertyComponentRegistryOwner.getRegistrationRevision(type)
+  propertyComponentRegistry.getRegistrationRevision(type)
 
 export const unregisterPropertyComponent = (type: string): boolean =>
   propertyComponentRegistry.unregister(type)
 
 export const restorePropertyComponentAfterFailedDeclarativeCommit = (
+  registry: typeof propertyComponentRegistry,
   type: string,
   component: PropertyComponentConstructor,
   configDefinition: PropertyComponentConfigRegistration
 ): void =>
-  propertyComponentRegistryOwner.restoreAfterFailedDeclarativeCommit(
-    type,
-    component,
-    configDefinition
-  )
+  owners
+    .get(registry)
+    ?.restoreAfterFailedDeclarativeCommit(type, component, configDefinition)
 
 export type { PropertyComponentConstructor }

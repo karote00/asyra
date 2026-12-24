@@ -234,7 +234,7 @@ test('workspace overview preserves independent roots, visual order and read-only
     const initialPublications = {
       shared: readTestCapture('workspace-inspection-shared').length,
       document: readTestCapture('workspace-inspection-document').length,
-      undo: core.deps.factory.transact.undoStack.length
+      undo: core.getUndoHistoryDepth()
     }
 
     selectionApis.selectElements([ids[2]])
@@ -243,7 +243,7 @@ test('workspace overview preserves independent roots, visual order and read-only
     clearTestCapture('workspace-inspection-shared')
     clearTestCapture('workspace-inspection-document')
     const selectedHistory = {
-      undo: core.deps.factory.transact.undoStack.length,
+      undo: core.getUndoHistoryDepth(),
       redo: core.deps.factory.transact.redoStack.length
     }
     const selected = inspectionApis.inspect(workspace)
@@ -254,7 +254,7 @@ test('workspace overview preserves independent roots, visual order and read-only
       document: readTestCapture('workspace-inspection-document').length,
       current: owner.isCurrent(overview.evidence),
       history: {
-        undo: core.deps.factory.transact.undoStack.length,
+        undo: core.getUndoHistoryDepth(),
         redo: core.deps.factory.transact.redoStack.length
       },
       coverage: owner.validate(overview.evidence, {

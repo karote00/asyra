@@ -3782,7 +3782,7 @@ it('execution proof saves nested tool evidence and reopens without product repla
 
 it('execution proof preserves issued history direction across the App feature handoff', async () => {
   vi.stubGlobal('window', {})
-  const { default: core, getFeatureRegistry } = await import('@asyra/core')
+  const { default: core } = await import('@asyra/core')
   const { keyCombinations } = await import('../../src/config/key-combinations')
   const { FeatureNames, InputSystemEvents } =
     await import('../../src/constants')
@@ -3790,6 +3790,7 @@ it('execution proof preserves issued history direction across the App feature ha
   const { historyApis } = await import('../../src/common-apis/history')
 
   await import('../../src/features/undo-redo')
+  const { getFeatureRegistry } = await import('@asyra/feature-system')
   const execution = getFeatureRegistry().getDefinition(
     FeatureNames.UNDO_REDO
   )?.execution
@@ -5250,7 +5251,7 @@ it('execution proof admits complete per-target material corrections from the pub
 it('execution proof preserves exact shared property relationships in publication', async () => {
   const { prepareDocumentPublication, readDocumentPublicationSlices } =
     await import('@asyra/collaboration/document/document-publication')
-  const { EventTypes } = await import('@asyra/core/contracts')
+  const { EventTypes } = await import('@asyra/reactive-events')
   const { SharedDataChannelNames, PROPS_ACTIONS } = await import('@asyra/utils')
   const source = {
     publicationId: 'share-material',
@@ -5493,8 +5494,6 @@ it('execution proof preserves Core mutation and valid no-op receipts through nat
     componentRegistry,
     createDynamicComponent
   } = await import('@asyra/scene-tree')
-  const { runWithTransactionOwner, runTransaction } =
-    await import('@asyra/reactive-events')
   const { toolSemantics } = await import('../../src/ai/tool-contract')
   const { operationInputIssue } = await import('@asyra/ai-agent-runtime/schema')
   const type = 'owner-receipt-proof-value',
@@ -5544,10 +5543,7 @@ it('execution proof preserves Core mutation and valid no-op receipts through nat
     systemContext: {} as never
   })
 
-  const run = <T>(call: () => T) =>
-    runWithTransactionOwner(factory.getTransactionOwner(), () =>
-      runTransaction(call)
-    )
+  const run = <T>(call: () => T) => api.runTransaction(call)
 
   const reset = () => {
     factory.transact.reset()

@@ -1,4 +1,4 @@
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import {
   validateExperimentDefinition,
   type ExperimentDefinition,
@@ -183,7 +183,7 @@ export function createExperiment(
 
   validateForCandidate(core, candidateId, definition)
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.createElementInParent(
       {
         type: ComponentTypes.EXPERIMENT,
@@ -226,7 +226,7 @@ export function updateExperiment(
   )
 
   validateForCandidate(core, current.candidateId, next)
-  runTransaction(() =>
+  core.runTransaction(() =>
     core.updateElementProperties([
       {
         elementId: experimentId,
@@ -240,5 +240,5 @@ export function updateExperiment(
 
 export function removeExperiment(core: Core, experimentId: string): void {
   readExperiment(core, experimentId)
-  runTransaction(() => core.removeSubtree(experimentId))
+  core.runTransaction(() => core.removeSubtree(experimentId))
 }

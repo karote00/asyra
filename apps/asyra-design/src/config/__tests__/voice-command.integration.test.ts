@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import core, { runTransaction } from '@asyra/core'
+import core from '@asyra/core'
 import { applyPreset, PresetDefaults, PresetProfiles } from '@asyra/preset'
 import { runHistoryCommand } from '../../features/undo-redo'
 import { setDisabledFeatures } from '../../workspace-features'
@@ -51,7 +51,7 @@ it('replays a real edit through Design history from recognized commands without 
       expect(core.isInUndoRedo()).toBe(false)
     }
 
-    runTransaction(() =>
+    core.runTransaction(() =>
       core.updateElementProperties([{ elementId, values: { x: 42 } }], {
         undoable: true
       })

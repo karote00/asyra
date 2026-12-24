@@ -18,6 +18,10 @@ export class InteractionQueue {
 
   private drained = false
 
+  get immediateActive() {
+    return this.active?.immediate === true
+  }
+
   private assertOpen(generation: number): void {
     if (!this.accepting || generation !== this.generation) {
       throw new FeatureRuntimeClosedError()
@@ -35,7 +39,7 @@ export class InteractionQueue {
         this.assertOpen(generation)
         const previous = this.active
 
-        if (previous?.immediate) {
+        if (this.immediateActive) {
           return Promise.resolve(undefined)
         }
 

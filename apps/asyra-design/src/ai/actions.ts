@@ -20,7 +20,10 @@ import type {
   AiActionDefinition,
   AiExecutionContext
 } from '@asyra/ai-agent-runtime'
-import { waitForCooperativePaint, yieldToCooperativeHost } from '@asyra/core'
+import {
+  waitForCooperativePaint,
+  yieldToCooperativeHost
+} from '@asyra/reactive-events'
 import {
   emitDiagnosticCounter,
   measureBrowserDragAsyncPhase,

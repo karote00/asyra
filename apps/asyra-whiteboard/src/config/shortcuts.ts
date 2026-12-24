@@ -1,4 +1,5 @@
-import { keyMap, type Core } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
+import { type Core } from '@asyra/core'
 import { InputType, type RawInputEvent } from '@asyra/utils'
 import type { Tool } from '../controllers/board'
 

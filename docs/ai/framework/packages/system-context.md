@@ -23,7 +23,9 @@ Own global runtime state for modes and interaction/system flags.
 - Each `new SystemContext()` owns fresh managed property state. Supplying explicit state preserves the caller’s ownership choice. The default export remains shared.
 
 - System-context values should be deterministic and serializable where needed.
-- Registration of managed properties should be explicit.
+- Each managed property key is unique in its owning state. Registering an
+  existing key throws even when the defaults match. The original value,
+  observable, validator and persistence policy stay intact.
 - App can register custom managed properties through core-exposed API.
 - System-context emits state; render/ui consume derived results.
 
@@ -31,6 +33,10 @@ Own global runtime state for modes and interaction/system flags.
 
 - register managed property with initial value
 - read managed property observable
+- read a complete snapshot with `getSystemContextSnapshot()`, or pass a
+  `ReadonlySet<string>` of property keys to omit from the result. Skip
+  excluded values before reading or cloning them. The caller chooses keys
+  and owns any previously captured values.
 - set managed property value through API path
 - load managed property snapshot with registration/type guards
 - validate a managed property snapshot without mutating runtime state, then

@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import type { OverlayCanvas } from '@asyra/core'
+import type { OverlayCanvas } from '@asyra/render'
 import { createSession } from '../../init/session'
 import { createBoardController } from '../../controllers/board'
 import { createSelectionUpdate } from '../selection-contours'

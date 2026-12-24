@@ -1,5 +1,5 @@
 import { transformSpatialPose } from '@asyra/preset/spatial'
-import { cancelFeatureTask, invokeFeatureTask, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { FeatureNames } from '../constants'
 import { isPlainRecord } from '../domain/records'
 import type { VisualBinding } from '../domain/workcell'
@@ -45,7 +45,7 @@ export function installVisualStorageFeatures(
         return Promise.reject(new Error('Visual source byte limit exceeded'))
       }
 
-      return invokeFeatureTask(
+      return core.invokeFeatureTask(
         FeatureNames.PREPARE_VISUAL,
         {
           bytes: new Uint8Array(bytes),
@@ -55,7 +55,7 @@ export function installVisualStorageFeatures(
       )
     },
 
-    cancel: () => cancelFeatureTask(FeatureNames.PREPARE_VISUAL),
+    cancel: () => core.cancelFeatureTask(FeatureNames.PREPARE_VISUAL),
 
     discard: (prepared) => archive.discard(prepared),
 

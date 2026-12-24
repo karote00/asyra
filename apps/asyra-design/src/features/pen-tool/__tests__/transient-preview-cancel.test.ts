@@ -86,17 +86,18 @@ const mocks = vi.hoisted(() => ({
   }))
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  default: {
+    defineFeature: (
+      name: string,
+      _event: unknown,
+      definition: CapturedSessionDefinition
+    ) => {
+      mocks.definitions.set(name, definition)
 
-  defineFeature: (
-    name: string,
-    _event: unknown,
-    definition: CapturedSessionDefinition
-  ) => {
-    mocks.definitions.set(name, definition)
-
-    return { api: {}, dispose: vi.fn() }
+      return { api: {}, dispose: vi.fn() }
+    }
   }
 }))
 
@@ -331,9 +332,7 @@ describe('Pen Tool transient preview cancellation', () => {
       runtimeBefore
     }
 
-    mocks.getSnapshot
-      .mockReturnValueOnce({ mousePosition: { x: 80, y: 90 } })
-      .mockReturnValueOnce({ mousePosition: { x: 90, y: 100 } })
+    mocks.getSnapshot.mockReturnValue({ mousePosition: { x: 900, y: 999 } })
 
     session?.onUpdate?.(
       {
@@ -362,6 +361,11 @@ describe('Pen Tool transient preview cancellation', () => {
       state
     )
 
+    expect(mocks.getSnapshot).not.toHaveBeenCalled()
+    expect(mocks.getMousePosInWorkspace.mock.calls).toEqual([
+      [{ x: 80, y: 90 }],
+      [{ x: 90, y: 100 }]
+    ])
     expect(mocks.updateVectorAnchorPointHandles).toHaveBeenNthCalledWith(
       2,
       'pen-vector',

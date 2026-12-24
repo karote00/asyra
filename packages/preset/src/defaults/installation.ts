@@ -1,8 +1,5 @@
-import type {
-  ComponentDefinition,
-  RenderLayerRegistration,
-  RenderStrategy
-} from '@asyra/core'
+import type { ComponentDefinition } from '@asyra/core'
+import type { RenderLayerRegistration, RenderStrategy } from '@asyra/render'
 import { PresetProfiles } from '../constants.js'
 import { SharedDataChannelNames } from '@asyra/utils'
 import {

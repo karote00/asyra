@@ -1,4 +1,5 @@
-import type { Core, ComputedUpdateBatch } from '@asyra/core'
+import type { Core } from '@asyra/core'
+import type { ComputedUpdateBatch } from '@asyra/scene-tree'
 import { PropertyTypes } from '@asyra/utils'
 import type { Point } from '../domain/model'
 import type { BoardGeometry } from '../projections/board'

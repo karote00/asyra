@@ -1,9 +1,6 @@
 import { expect, it, vi } from 'vitest'
-import {
-  createOverlayLayerRegistration,
-  RenderGraphics,
-  type Core
-} from '@asyra/core'
+import { createOverlayLayerRegistration, RenderGraphics } from '@asyra/render'
+import { type Core } from '@asyra/core'
 import { drawGraphics, disposeObject } from '@asyra/preset/spatial-engine'
 import type { MemberGeometry } from '../../render-layers/member-geometry.js'
 import { createSelectionFeedback } from '../selection-feedback.js'

@@ -1,10 +1,9 @@
-import core, {
-  getPropertyComponentAccessor,
-  getSessionManager,
+import core from '@asyra/core'
+import { getPropertyComponentAccessor } from '@asyra/props-manager'
+import {
   redoWithRenderPolicy,
-  runTransaction,
   undoWithRenderPolicy
-} from '@asyra/core'
+} from '@asyra/reactive-events'
 import type { Exercise, Point, Report } from '../domain/exercises'
 import {
   emptyLog,
@@ -81,7 +80,7 @@ export function registerLog(exercise: Exercise, refresh: () => void) {
   }
 
   function commit(book: Logbook) {
-    runTransaction(() =>
+    core.runTransaction(() =>
       core.updateElementProperties([
         { elementId: id, values: { responses: book } }
       ])
@@ -91,11 +90,13 @@ export function registerLog(exercise: Exercise, refresh: () => void) {
   }
 
   const afterGesture = (change: () => Promise<void>) =>
-    getSessionManager().runAfterCancellingActiveSessions(
-      () => core.getSystemContextSnapshot(),
-      change,
-      'exercise.review'
-    )
+    core
+      .getSessionManager()
+      .runAfterCancellingActiveSessions(
+        () => core.getSystemContextSnapshot(),
+        change,
+        'exercise.review'
+      )
 
   const feature = core.defineFeature('exercise.review', undefined, {
     priority: 50,
@@ -180,7 +181,7 @@ export function registerLog(exercise: Exercise, refresh: () => void) {
 
     initialize() {
       core.sceneTreeInit()
-      runTransaction(() => {
+      core.runTransaction(() => {
         id = core.createElement(
           { type: entryType, x: 0, y: 0, responses: initial, visible: false },
           undefined,

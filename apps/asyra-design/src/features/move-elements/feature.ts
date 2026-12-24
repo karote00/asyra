@@ -1,10 +1,11 @@
+import core from '@asyra/core'
 import {
   type PositionData,
   type SystemContextSnapshot,
   type SystemContextSnapshotWithDetail,
   measureBrowserDragPhase
 } from '@asyra/utils'
-import { defineFeature } from '@asyra/core'
+
 import { SessionCancelPolicies } from '@asyra/utils'
 import {
   elementApis,
@@ -306,7 +307,7 @@ export const moveElementsSession = {
   }
 }
 
-export const moveElementsFeature = defineFeature<
+export const moveElementsFeature = core.defineFeature<
   MoveElementsApi,
   MoveElementsState
 >(FeatureNames.MOVE_ELEMENTS, InputSystemEvents.INPUT_DRAG, {

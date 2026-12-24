@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { InputType, ModifierKey } from '@asyra/utils'
-import { keyMap } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import { InputSystemEvents } from '../../constants'
 import { groupShortcutInputRegistrations } from '../group-command-descriptors'
 import { isEditableShortcutTarget, keyCombinations } from '../key-combinations'

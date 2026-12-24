@@ -23,11 +23,10 @@ import {
 import type { EtchingInput } from '../analysis/etching/model'
 import type { EtchingRun } from '../analysis/etching/result'
 import {
-  getSessionManager,
   redoWithRenderPolicy,
-  undoWithRenderPolicy,
-  type Core
-} from '@asyra/core'
+  undoWithRenderPolicy
+} from '@asyra/reactive-events'
+import { type Core } from '@asyra/core'
 import { FeatureNames } from '../constants'
 import * as model from '../common-apis/workcell'
 import { duplicateCandidate } from '../common-apis/duplicate-candidate'
@@ -69,11 +68,13 @@ export function installEditingFeatures(
   }
 ) {
   const execute = <T>(operation: () => T): Promise<T> =>
-    getSessionManager().runAfterCancellingActiveSessions(
-      () => core.getSystemContextSnapshot(),
-      operation,
-      FeatureNames.EDIT_WORKCELL
-    )
+    core
+      .getSessionManager()
+      .runAfterCancellingActiveSessions(
+        () => core.getSystemContextSnapshot(),
+        operation,
+        FeatureNames.EDIT_WORKCELL
+      )
 
   const api = {
     createPattern: () => execute(() => createPattern(core)),
@@ -307,14 +308,14 @@ export function installEditingFeatures(
     exclusive: true,
     api: {
       undo: () =>
-        getSessionManager().runAfterCancellingActiveSessions(
+        core.getSessionManager().runAfterCancellingActiveSessions(
           () => core.getSystemContextSnapshot(),
           () => undoWithRenderPolicy({ mode: 'atomic' }),
           FeatureNames.HISTORY
         ),
 
       redo: () =>
-        getSessionManager().runAfterCancellingActiveSessions(
+        core.getSessionManager().runAfterCancellingActiveSessions(
           () => core.getSystemContextSnapshot(),
           () => redoWithRenderPolicy({ mode: 'atomic' }),
           FeatureNames.HISTORY

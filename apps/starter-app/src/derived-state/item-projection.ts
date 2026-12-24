@@ -1,6 +1,7 @@
 import { SharedDataChannelNames } from '@asyra/utils'
-import { getPropertyComponentAccessor, type Core } from '@asyra/core'
-import type { SharedPublication } from '@asyra/core'
+import { getPropertyComponentAccessor } from '@asyra/props-manager'
+import { type Core } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import {
   ITEM_COMPONENT_TYPE,
   ITEM_PROPERTY_NAME,

@@ -1,4 +1,4 @@
-import { keyMap } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import { InputType, type RawInputEvent } from '@asyra/utils'
 import { ViewKeys, type ModelRuntime } from '../init/runtime.js'
 import { type CameraView } from '../domain/tools.js'

@@ -1,10 +1,11 @@
 import { MemberPropertyOwners } from '../../src/domain/member-properties.js'
-import core, {
+import core from '@asyra/core'
+import {
   runTransaction,
   undoWithRenderPolicy,
-  redoWithRenderPolicy,
-  getPropertyComponentAccessor
-} from '@asyra/core'
+  redoWithRenderPolicy
+} from '@asyra/reactive-events'
+import { getPropertyComponentAccessor } from '@asyra/props-manager'
 import { applyPreset, PresetDefaults, PresetProfiles } from '@asyra/preset'
 import { createSpatialRenderEngine } from '@asyra/preset/spatial-engine'
 import {

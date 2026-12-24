@@ -30,6 +30,19 @@ Use `@asyra/system-context` or Core's `defineSystemProperty(...)`,
 unregister facades. Define initial value, optional validator, and whether the
 property is runtime-only before use.
 
+`registerProperty`, `core.defineSystemProperty` and `core.registerSystemProperty`
+throw if the same System Context already has the key. Use
+`core.setSystemProperty` to change the value or `core.getSystemPropertyObservable`
+to subscribe. To replace the definition, call `core.unregisterSystemProperty`
+first. This completes the old observable.
+
+`core.getSystemContextSnapshot()` returns the complete snapshot. When using
+a `SystemContext` instance directly, pass a `ReadonlySet<string>` of keys to
+`getSystemContextSnapshot(exclude)` to get a partial snapshot. The instance
+skips those properties before reading or copying their values. Feature
+System uses this to retain the input sample captured on receipt while
+reading current tool, selection and viewport values at dispatch.
+
 ## Lifecycle, inputs, outputs, and failure
 
 Registration creates one consistent observable value source. Runtime set

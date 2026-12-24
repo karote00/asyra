@@ -19,7 +19,7 @@ import {
   originalParentPoint,
   createPreparedSiblings
 } from './prepared-group-insertion'
-import { yieldToCooperativeHost } from '@asyra/core'
+import { yieldToCooperativeHost } from '@asyra/reactive-events'
 import {
   elementApis,
   hierarchyApis,

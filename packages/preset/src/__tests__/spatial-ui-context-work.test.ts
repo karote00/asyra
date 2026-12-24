@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, it, vi } from 'vitest'
-import { BaseSelection } from '@asyra/core'
+import { BaseSelection } from '@asyra/selection'
 import { UIContext } from '@asyra/ui-context'
 import { EntityTypes, SCENE_TREE_ACTIONS } from '@asyra/utils'
 import {

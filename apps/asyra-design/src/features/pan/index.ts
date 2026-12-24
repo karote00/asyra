@@ -1,4 +1,5 @@
-import { defineFeature } from '@asyra/core'
+import core from '@asyra/core'
+
 import { viewportApis } from '../../common-apis'
 import { FeatureNames, InputSystemEvents } from '../../constants'
 import type { SystemContextSnapshot } from '@asyra/utils'
@@ -16,7 +17,7 @@ const api: PanAPI = {
   }
 }
 
-export const panFeature = defineFeature(
+export const panFeature = core.defineFeature(
   FeatureNames.PAN,
   InputSystemEvents.INPUT_WHEEL_SCROLL,
   {

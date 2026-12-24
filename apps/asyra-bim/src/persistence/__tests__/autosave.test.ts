@@ -2,7 +2,7 @@ import { it, expect, vi } from 'vitest'
 import type { Core } from '@asyra/core'
 import { createDocumentStorage } from '../document-storage.js'
 import type { MemberGeometry } from '../../render-layers/member-geometry'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 
 it('appends one ordered increment per committed edit without snapshotting or acknowledging a failed prefix', async () => {
   const core = { save: vi.fn() } as unknown as Core

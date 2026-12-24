@@ -1,8 +1,7 @@
 // @vitest-environment node
+import core from '@asyra/core'
 import {
-  getFeature,
   getFeatureRegistry,
-  unregisterFeature,
   type FeatureTaskActiveError
 } from '@asyra/feature-system'
 import type { AiRuntimeResult } from '@asyra/ai-agent-runtime'
@@ -66,7 +65,7 @@ describe('AI agent Feature lifecycle', { concurrent: false }, () => {
       task: expect.any(Function)
     })
 
-    expect(unregisterFeature(FeatureNames.AI_AGENT)).toBe(true)
+    expect(core.unregisterFeature(FeatureNames.AI_AGENT)).toBe(true)
   })
 
   it('passes normalized intent and the Feature-owned signal to the runtime', async () => {
@@ -75,7 +74,7 @@ describe('AI agent Feature lifecycle', { concurrent: false }, () => {
 
     registerAiAgentFeature({ run })
 
-    const api = getFeature(FeatureNames.AI_AGENT) as {
+    const api = core.getFeature(FeatureNames.AI_AGENT) as {
       execute(
         intent: string,
         options?: { signal?: AbortSignal }
@@ -95,7 +94,7 @@ describe('AI agent Feature lifecycle', { concurrent: false }, () => {
 
     expect(runtimeSignal).toBeInstanceOf(AbortSignal)
     expect(runtimeSignal).not.toBe(externalController.signal)
-    expect(unregisterFeature(FeatureNames.AI_AGENT)).toBe(true)
+    expect(core.unregisterFeature(FeatureNames.AI_AGENT)).toBe(true)
   })
 
   it('forwards detached turn metadata and progress while retaining Feature-owned cancellation', async () => {
@@ -104,7 +103,7 @@ describe('AI agent Feature lifecycle', { concurrent: false }, () => {
 
     registerAiAgentFeature({ run })
 
-    const api = getFeature(FeatureNames.AI_AGENT) as {
+    const api = core.getFeature(FeatureNames.AI_AGENT) as {
       execute(request: {
         intent: string
         metadata: Record<string, unknown>
@@ -130,7 +129,7 @@ describe('AI agent Feature lifecycle', { concurrent: false }, () => {
       progressObserver,
       signal: expect.any(AbortSignal)
     })
-    expect(unregisterFeature(FeatureNames.AI_AGENT)).toBe(true)
+    expect(core.unregisterFeature(FeatureNames.AI_AGENT)).toBe(true)
   })
 
   it('rejects empty intent without starting a Feature task', async () => {
@@ -138,7 +137,7 @@ describe('AI agent Feature lifecycle', { concurrent: false }, () => {
 
     registerAiAgentFeature({ run })
 
-    const api = getFeature(FeatureNames.AI_AGENT) as {
+    const api = core.getFeature(FeatureNames.AI_AGENT) as {
       execute(intent: string): Promise<unknown>
     }
 
@@ -148,7 +147,7 @@ describe('AI agent Feature lifecycle', { concurrent: false }, () => {
       stage: 'feature'
     })
     expect(run).not.toHaveBeenCalled()
-    expect(unregisterFeature(FeatureNames.AI_AGENT)).toBe(true)
+    expect(core.unregisterFeature(FeatureNames.AI_AGENT)).toBe(true)
   })
 
   it('uses Feature cancellation and rejects overlapping invocation', async () => {
@@ -169,7 +168,7 @@ describe('AI agent Feature lifecycle', { concurrent: false }, () => {
 
     registerAiAgentFeature({ run })
 
-    const api = getFeature(FeatureNames.AI_AGENT) as {
+    const api = core.getFeature(FeatureNames.AI_AGENT) as {
       execute(intent: string): Promise<unknown>
       cancel(reason?: unknown): boolean
     }
@@ -186,6 +185,6 @@ describe('AI agent Feature lifecycle', { concurrent: false }, () => {
     expect(api.cancel('user-cancelled')).toBe(true)
     await expect(first).resolves.toBe(cancelledResult)
     expect(run).toHaveBeenCalledOnce()
-    expect(unregisterFeature(FeatureNames.AI_AGENT)).toBe(true)
+    expect(core.unregisterFeature(FeatureNames.AI_AGENT)).toBe(true)
   })
 })

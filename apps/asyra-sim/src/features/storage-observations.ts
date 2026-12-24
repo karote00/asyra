@@ -1,4 +1,4 @@
-import { cancelFeatureTask, invokeFeatureTask, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { FeatureNames } from '../constants'
 import { hasExactOwnKeys, isPlainRecord } from '../domain/records'
 import { validIdentifier } from '../domain/workcell'
@@ -69,13 +69,13 @@ export function installObservationStorageFeatures(
 ): ObservationStorageApi {
   const api: ObservationStorageApi = {
     prepare: async (files, options) =>
-      invokeFeatureTask(
+      core.invokeFeatureTask(
         FeatureNames.PREPARE_OBSERVATION,
         detachObservationFiles(files),
         options
       ),
 
-    cancel: () => cancelFeatureTask(FeatureNames.PREPARE_OBSERVATION),
+    cancel: () => core.cancelFeatureTask(FeatureNames.PREPARE_OBSERVATION),
 
     discard: (receipt) => archive.discard(receipt),
 

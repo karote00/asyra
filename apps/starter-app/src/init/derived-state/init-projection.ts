@@ -1,4 +1,5 @@
-import { subscribeToFileLoadComplete, type Core } from '@asyra/core'
+import { subscribeToFileLoadComplete } from '@asyra/reactive-events'
+import { type Core } from '@asyra/core'
 import type { StarterProjectionStore } from '../../derived-state/item-projection.js'
 
 export const initProjection = (

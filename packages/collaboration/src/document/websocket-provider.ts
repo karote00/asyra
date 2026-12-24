@@ -8,7 +8,7 @@ import {
   type ProviderIdentity,
   type ProviderStatus
 } from '../index.js'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import {
   emitDiagnosticCounter,
   emitBrowserDragPhase,

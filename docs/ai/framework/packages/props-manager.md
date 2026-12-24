@@ -1,4 +1,9 @@
 # Package: @asyra/props-manager
+Use `new PropsManager(new PropertyRegistries())` for independent schema and
+property constructor registries. Pass that PropsManager to the corresponding
+SceneTree and Core. The parameterless constructor uses the shared defaults.
+Schema validation, inheritance, type redefinition and cleanup use the same
+registries as the receiving manager.
 
 ## Responsibility
 
@@ -132,12 +137,13 @@ packages/props-manager/src/
 ## Declarative Redefinition Owner
 
 Props Manager owns the low-level definition handoff used by Core's bounded
-pre-start property-type redefinition facade:
+property-type redefinition facade:
 
 - `getDeclarativePropertyTypeDefinition(type)` projects a complete normalized
   config-mode definition and returns a deeply detached value;
-- `commitDeclarativePropertyTypeDefinition(type, definition, manager?)`
-  validates and stages the complete schema/config runtime before atomically
+- `commitDeclarativePropertyTypeDefinition(type, definition, manager?, validateRelations?)`
+  passes the normalized candidate to the optional relation check before
+  staging the complete schema/config runtime and atomically
   committing both registries;
 - active and replay-retained instances reuse the stable
   `PROPERTY_TYPE_IN_USE` registration failure;

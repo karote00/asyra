@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { RenderGraphics } from '@asyra/core'
+import { RenderGraphics } from '@asyra/render'
 import { getElementGeometryLocalBounds } from '@asyra/utils'
 import { expect, it, vi } from 'vitest'
 import { prepareArrowPresentation } from '../../domain/arrow-label'

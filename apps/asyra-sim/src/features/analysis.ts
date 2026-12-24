@@ -12,7 +12,7 @@ import type { WaferRecipe, WaferRun } from '../analysis/wafer/process'
 import { EtchingRunner } from '../analysis/etching/runner'
 import type { EtchingInput } from '../analysis/etching/model'
 import type { EtchingRun } from '../analysis/etching/result'
-import { cancelFeatureTask, invokeFeatureTask, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import type { ExperimentSnapshot } from '../analysis/contracts'
 import type { AnalysisResult } from '../analysis/result'
 import type { AnalysisProgress } from '../analysis/runner'
@@ -67,32 +67,32 @@ export function installAnalysisFeature(
     run: (snapshot, options) => {
       const input = structuredClone(snapshot)
 
-      return invokeFeatureTask<
+      return core.invokeFeatureTask<
         { snapshot: ExperimentSnapshot },
         AnalysisResult
       >(FeatureNames.ANALYZE_EXPERIMENT, { snapshot: input }, options)
     },
 
     runOptical: (source) =>
-      invokeFeatureTask<{ optical: OpticalRecipe }, OpticalRun>(
+      core.invokeFeatureTask<{ optical: OpticalRecipe }, OpticalRun>(
         FeatureNames.ANALYZE_EXPERIMENT,
         { optical: structuredClone(source) }
       ),
 
     runWafer: (source) =>
-      invokeFeatureTask<{ wafer: WaferRecipe }, WaferRun>(
+      core.invokeFeatureTask<{ wafer: WaferRecipe }, WaferRun>(
         FeatureNames.ANALYZE_EXPERIMENT,
         { wafer: structuredClone(source) }
       ),
 
     runEtching: (source, options) =>
-      invokeFeatureTask<{ etching: EtchingInput }, EtchingRun>(
+      core.invokeFeatureTask<{ etching: EtchingInput }, EtchingRun>(
         FeatureNames.ANALYZE_EXPERIMENT,
         { etching: structuredClone(source) },
         options
       ),
 
-    cancel: () => cancelFeatureTask(FeatureNames.ANALYZE_EXPERIMENT),
+    cancel: () => core.cancelFeatureTask(FeatureNames.ANALYZE_EXPERIMENT),
 
     isRunning: () =>
       service.isRunning() ||

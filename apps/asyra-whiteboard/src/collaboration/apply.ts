@@ -1,4 +1,5 @@
-import type { Core, CanonicalChange, SharedPublication } from '@asyra/core'
+import type { Core, CanonicalChange } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import { publicationChanges } from '../persistence/publication'
 
 /** Ordered acknowledgement is idempotent; deletion wins over late field edits. */

@@ -1,10 +1,11 @@
-import { getFeatureRegistry } from '@asyra/core'
+import core from '@asyra/core'
+
 import type { EVENT_OPTIONS } from '@asyra/utils'
 import { FeatureNames } from '../constants'
 import type { selectionFeature } from '../features/selection'
 
 function selectionCommands() {
-  return getFeatureRegistry().getAPI(FeatureNames.SELECTION) as Partial<
+  return core.getFeature(FeatureNames.SELECTION) as Partial<
     typeof selectionFeature.api
   >
 }

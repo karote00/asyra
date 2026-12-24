@@ -1,4 +1,4 @@
-import type { OverlayCanvas } from '@asyra/core'
+import type { OverlayCanvas } from '@asyra/render'
 import type { Size } from '../domain/viewport'
 import { point } from '../domain/exercises'
 

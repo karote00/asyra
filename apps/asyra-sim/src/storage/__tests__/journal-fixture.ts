@@ -1,4 +1,4 @@
-import { EventTypes } from '@asyra/core/contracts'
+import { EventTypes } from '@asyra/reactive-events'
 import { PROPS_ACTIONS, SharedDataChannelNames } from '@asyra/utils'
 import type { JournalEntry } from '../publication-journal'
 

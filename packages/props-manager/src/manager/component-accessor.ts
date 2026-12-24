@@ -1,9 +1,11 @@
+import type { PropertyRegistries } from '../registries/property-registries.js'
 import type {
   PropertyComponentInstanceTypes,
   SetterChangeRecord
 } from '@asyra/utils'
 
 interface ComponentAccessor {
+  readonly registries?: PropertyRegistries
   validateSharedWrite: (propertyId: string, key: string, value: unknown) => void
   getPropertyById: (
     propertyId: string

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { RenderGraphics } from '@asyra/core'
+import { RenderGraphics } from '@asyra/render'
 import { expect, it } from 'vitest'
 import { prepareShape } from '../../domain/shape-path'
 import { createValues } from '../../domain/model'

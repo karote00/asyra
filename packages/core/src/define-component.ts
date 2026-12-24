@@ -4,9 +4,7 @@ import sceneTree, {
 } from '@asyra/scene-tree'
 import {
   elementPropertyRegistry,
-  getPropertyComponent,
-  propertySchemaRegistry,
-  registerPropertySchema,
+  defaultPropertyRegistries,
   type PropertyDefinition
 } from '@asyra/props-manager'
 import { renderStrategyRegistry, type RenderStrategy } from '@asyra/render'
@@ -88,7 +86,8 @@ const ensureRegistrationPreconditions = (
   type: string,
   renderStrategy: RenderStrategy | undefined,
   properties: PropertyDefinition[],
-  strategies: typeof renderStrategyRegistry
+  strategies: typeof renderStrategyRegistry,
+  registries = defaultPropertyRegistries
 ) => {
   // NOTE:
   // Base registries already reject duplicates via MapRegistry.register().
@@ -109,7 +108,7 @@ const ensureRegistrationPreconditions = (
       continue
     }
 
-    if (propertySchemaRegistry.has(schemaType)) {
+    if (registries.schemas.has(schemaType)) {
       throw new Error(`Property schema "${schemaType}" is already registered`)
     }
   }
@@ -138,24 +137,7 @@ const ensureRegistrationPreconditions = (
   }
 }
 
-type ComponentRelationSceneTree = Pick<typeof sceneTree, 'getAllElements'>
-
-const countActiveSceneInstances = (
-  type: string,
-  sceneTreeOwner: ComponentRelationSceneTree = sceneTree
-): number => {
-  // Runtime guard source:
-  // unregister is blocked by default when scene instances still use this type.
-  let count = 0
-
-  sceneTreeOwner.getAllElements().forEach((element) => {
-    if (element.get('type') === type) {
-      count += 1
-    }
-  })
-
-  return count
-}
+type ComponentRelationSceneTree = Pick<typeof sceneTree, 'getElementIdsByType'>
 
 const clonePropertyDefinition = (
   property: PropertyDefinition
@@ -198,10 +180,8 @@ const assertComponentRelationMutationAllowed = (
     )
   }
 
-  const activeInstances = countActiveSceneInstances(
-    componentType,
-    sceneTreeOwner
-  )
+  const activeInstances =
+    sceneTreeOwner.getElementIdsByType(componentType).length
 
   if (activeInstances > 0) {
     return relationFailure(
@@ -376,7 +356,8 @@ export const removeComponentPropertyRelationForSceneTree =
 const defineComponentPropertyRelationWithOwner = (
   componentType: string,
   property: PropertyDefinition,
-  sceneTreeOwner: ComponentRelationSceneTree
+  sceneTreeOwner: ComponentRelationSceneTree,
+  registries = defaultPropertyRegistries
 ): RelationOperationSuccess => {
   assertComponentRelationMutationAllowed(
     componentType,
@@ -410,7 +391,7 @@ const defineComponentPropertyRelationWithOwner = (
     )
   }
 
-  if (!getPropertyComponent(property.type)) {
+  if (!registries.components.get(property.type)) {
     return relationFailure(
       'RELATION_TARGET_NOT_FOUND',
       'define-relation',
@@ -423,10 +404,7 @@ const defineComponentPropertyRelationWithOwner = (
     )
   }
 
-  if (
-    property.schema?.type &&
-    propertySchemaRegistry.has(property.schema.type)
-  ) {
+  if (property.schema?.type && registries.schemas.has(property.schema.type)) {
     throw new Error(
       `Property schema "${property.schema.type}" is already registered`
     )
@@ -447,7 +425,7 @@ const defineComponentPropertyRelationWithOwner = (
   )
 
   if (property.schema?.type) {
-    registerPropertySchema(property.schema)
+    registries.schemas.register(property.schema)
   }
 
   commitComponentRegistration(registration, {
@@ -521,7 +499,8 @@ const addUniqueRemoved = (
  */
 export function defineComponent(
   definition: ComponentDefinition,
-  strategies: typeof renderStrategyRegistry = renderStrategyRegistry
+  strategies: typeof renderStrategyRegistry = renderStrategyRegistry,
+  registries = defaultPropertyRegistries
 ): void {
   const {
     type,
@@ -533,7 +512,13 @@ export function defineComponent(
   } = definition
 
   // Phase A: preflight checks before any writes.
-  ensureRegistrationPreconditions(type, renderStrategy, properties, strategies)
+  ensureRegistrationPreconditions(
+    type,
+    renderStrategy,
+    properties,
+    strategies,
+    registries
+  )
 
   // 0. Register type with nameCounter for auto-numbering
   // This allows app-level components to register without modifying framework NameTypes
@@ -558,7 +543,7 @@ export function defineComponent(
       continue
     }
 
-    registerPropertySchema(schema)
+    registries.schemas.register(schema)
   }
 
   // Phase D: construct runtime class and register component metadata.
@@ -618,12 +603,16 @@ export function unregisterComponent(
 export function unregisterComponent(
   type: string,
   options?: UnregisterComponentOptions,
-  strategies?: typeof renderStrategyRegistry
+  strategies?: typeof renderStrategyRegistry,
+  registries?: typeof defaultPropertyRegistries,
+  sceneTreeOwner?: ComponentRelationSceneTree
 ): boolean
 export function unregisterComponent(
   type: string,
   options: UnregisterComponentOptions = {},
-  strategies: typeof renderStrategyRegistry = renderStrategyRegistry
+  strategies: typeof renderStrategyRegistry = renderStrategyRegistry,
+  registries = defaultPropertyRegistries,
+  sceneTreeOwner: ComponentRelationSceneTree = sceneTree
 ): boolean | UnregisterComponentResult {
   const { cascade = true, force = false, detailed = false } = options
   const result = createUnregisterResult()
@@ -631,7 +620,7 @@ export function unregisterComponent(
 
   let didMutate = false
   const registration = componentRegistry.get(type)
-  const activeInstances = countActiveSceneInstances(type)
+  const activeInstances = sceneTreeOwner.getElementIdsByType(type).length
 
   // Phase 1: runtime safety guard.
   if (activeInstances > 0 && !force) {
@@ -743,9 +732,9 @@ export function unregisterComponent(
       continue
     }
 
-    if (propertySchemaRegistry.has(schemaType)) {
+    if (registries.schemas.has(schemaType)) {
       // Schema ownership is defined by component property declaration.
-      propertySchemaRegistry.unregister(schemaType)
+      registries.schemas.unregister(schemaType)
       didMutate = true
       addUniqueRemoved(result, removedSet, `property-schema:${schemaType}`)
       continue

@@ -1,10 +1,13 @@
 import { publishEventToObservers } from '@asyra/reactive-events'
 import type { RawInputEvent, SystemContextSnapshot } from '@asyra/utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  beginFeatureSystemRuntime,
   defineFeature,
+  disposeFeatureSystem,
   FeatureUnregisterError,
   getSessionManager,
+  getFeatureRegistry,
   setCorePackages,
   unregisterFeature
 } from '../src'
@@ -61,21 +64,52 @@ class TestInputSystem implements InputSystemLike {
   }
 }
 
-const inputSystem = new TestInputSystem()
 const systemContext = {
   getSystemContextSnapshot: () => ({}) as SystemContextSnapshot
 }
 
-describe('feature unregister lifecycle', { concurrent: false }, () => {
+afterEach(async () => {
+  await disposeFeatureSystem(systemContext.getSystemContextSnapshot)
+  beginFeatureSystemRuntime()
+})
+
+describe('feature unregister before initialization', () => {
+  it('ties disposal to one registration even when the definition is reused', () => {
+    const definition = { api: {} }
+    const first = defineFeature('repeat', undefined, definition)
+
+    expect(unregisterFeature('repeat')).toBe(true)
+    const second = defineFeature('repeat', undefined, definition)
+
+    expect(first.dispose()).toBe(false)
+    expect(second.dispose()).toBe(true)
+  })
+
   it('removes a pending registration before packages initialize', () => {
+    const inputSystem = new TestInputSystem()
+
     defineFeature('pending-feature', 'input.pending', {
+      execution: vi.fn()
+    })
+    defineFeature('remaining-feature', 'input.remaining', {
       execution: vi.fn()
     })
 
     expect(unregisterFeature('pending-feature')).toBe(true)
+    expect(inputSystem.listenerCount('input.remaining')).toBe(0)
     setCorePackages({ inputSystem, systemContext })
 
     expect(inputSystem.listenerCount('input.pending')).toBe(0)
+    expect(inputSystem.listenerCount('input.remaining')).toBe(1)
+  })
+})
+
+describe('feature unregister lifecycle', { concurrent: false }, () => {
+  let inputSystem: TestInputSystem
+
+  beforeEach(() => {
+    inputSystem = new TestInputSystem()
+    setCorePackages({ inputSystem, systemContext })
   })
 
   it('removes only the requested participant from a shared input trigger', async () => {
@@ -260,7 +294,7 @@ describe('feature unregister lifecycle', { concurrent: false }, () => {
     release?.()
     await start
     if (getSessionManager().getActiveSession('input.pending-session-start')) {
-      await getSessionManager().handleEnd('input.pending-session-start', {})
+      await inputSystem.emit('input.pending-session-start.end')
     }
 
     expect(unregisterError).toEqual(
@@ -344,4 +378,36 @@ describe('feature unregister lifecycle', { concurrent: false }, () => {
     expect(unregisterFeature('missing-feature')).toBe(false)
     expect(inputSystem.listenerCount('input.missing')).toBe(listenerCount)
   })
+})
+
+it('releases partial listeners and registry entries if a running input binding fails', () => {
+  const input = new TestInputSystem()
+  const bind = input.on.bind(input)
+
+  input.on = (name, listener) => {
+    bind(name, listener)
+    if (name === 'broken.update') {
+      throw new Error('failed input')
+    }
+
+    return input
+  }
+
+  setCorePackages({ inputSystem: input, systemContext })
+
+  const define = () =>
+    defineFeature('broken', 'broken', {
+      session: {
+        onStart: () => ({}),
+
+        onEnd: vi.fn()
+      }
+    })
+
+  expect(define).toThrow('failed input')
+  expect(getFeatureRegistry().has('broken')).toBe(false)
+  expect(input.listenerCount('broken.start')).toBe(0)
+  expect(input.listenerCount('broken.update')).toBe(0)
+  input.on = bind
+  expect(define().dispose()).toBe(true)
 })

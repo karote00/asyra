@@ -207,7 +207,7 @@ test('manual edits, Undo, Redo and isolated Core load invalidate canonical inspe
                 document: await core.save(),
                 status: getActiveCollaborationHandle()?.getStatus(),
                 history: {
-                  undo: transaction.undoStack.length,
+                  undo: core.getUndoHistoryDepth(),
                   redo: transaction.redoStack.length
                 },
                 publications: readTestCapture(

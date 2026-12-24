@@ -1,4 +1,4 @@
-import { BaseSelection, type SelectionDefinition } from '@asyra/core'
+import { BaseSelection, type SelectionDefinition } from '@asyra/selection'
 import type { PresetCoreAPIs } from '../types.js'
 import { createCleanupReporter } from '../cleanup-reporter.js'
 import {

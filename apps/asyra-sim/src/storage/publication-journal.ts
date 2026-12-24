@@ -1,10 +1,10 @@
+import type { CanonicalChange } from '@asyra/core/contracts'
 import type {
-  CanonicalChange,
   SharedPublication,
   SharedPublicationSlice,
   SharedPublicationBatch,
   SharedPublicationDelivery
-} from '@asyra/core/contracts'
+} from '@asyra/factory'
 import {
   PROPS_ACTIONS,
   SCENE_TREE_ACTIONS,

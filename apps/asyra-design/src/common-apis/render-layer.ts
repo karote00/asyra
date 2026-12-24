@@ -1,7 +1,5 @@
-import type {
-  RegisterRenderLayerOptions,
-  RenderLayerRegistration
-} from '@asyra/core'
+import type { RegisterRenderLayerOptions } from '@asyra/core'
+import type { RenderLayerRegistration } from '@asyra/render'
 import core from '../contexts'
 
 export const renderLayerApis = {

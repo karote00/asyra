@@ -1,6 +1,7 @@
 import type { BoardReaders } from './board-fields'
 import { measureBrowserDragPhase } from '@asyra/utils'
-import { EventTypes, type Core } from '@asyra/core'
+import { EventTypes } from '@asyra/reactive-events'
+import { type Core } from '@asyra/core'
 import {
   type AllEvent,
   type SceneTreeChangedEvent,

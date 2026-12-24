@@ -1,4 +1,4 @@
-import core, { runTransaction } from '@asyra/core'
+import core from '@asyra/core'
 import { useSyncExternalStore } from 'react'
 import { blank, readDevice, storageKey, type Book } from './record'
 
@@ -39,7 +39,7 @@ const initial = readDevice(device)
 core.defineUIProperty(key, { defaultValue: { ...initial, generation: 0 } })
 
 function publish(snapshot: Snapshot) {
-  runTransaction(() => core.setUIProperty(key, snapshot))
+  core.runTransaction(() => core.setUIProperty(key, snapshot))
 }
 
 function save(book: Book): Mode {

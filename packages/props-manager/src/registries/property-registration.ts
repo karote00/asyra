@@ -1,12 +1,4 @@
 import propsManager, { PropsManager } from '../manager/props-manager.js'
-import {
-  propertyComponentRegistry,
-  unregisterPropertyComponent
-} from './property-component.js'
-import {
-  propertySchemaRegistry,
-  unregisterPropertySchema
-} from './property-schema.js'
 
 export const PROPERTY_REGISTRATION_ERROR_CODES = [
   'PROPERTY_REGISTRATION_NOT_FOUND',
@@ -81,8 +73,9 @@ export const unregisterPropertyRegistration = (
   manager: PropsManager = propsManager,
   scope: PropertyRegistrationScope = 'all'
 ): PropertyRegistrationUnregisterResult => {
-  const hasSchema = propertySchemaRegistry.has(type)
-  const hasComponent = propertyComponentRegistry.has(type)
+  const { schemas, components } = manager.registries
+  const hasSchema = schemas.has(type)
+  const hasComponent = components.has(type)
   const unregisterSchema = scope === 'all' || scope === 'schema'
   const unregisterRuntime = scope === 'all' || scope === 'runtime'
   const hasRequestedRegistration =
@@ -115,10 +108,8 @@ export const unregisterPropertyRegistration = (
     ok: true,
     type,
     removedSchema:
-      unregisterSchema && hasSchema ? unregisterPropertySchema(type) : false,
+      unregisterSchema && hasSchema ? schemas.unregister(type) : false,
     removedComponent:
-      unregisterRuntime && hasComponent
-        ? unregisterPropertyComponent(type)
-        : false
+      unregisterRuntime && hasComponent ? components.unregister(type) : false
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import { createSession } from '../../init/session'
 import { documentPublication } from '../../persistence/publication'
 

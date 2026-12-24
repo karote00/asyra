@@ -1,6 +1,6 @@
 import lodash from 'lodash'
 import { requireMutationReceipt } from './basic-api-results'
-import { subscribeToFileLoadComplete } from '@asyra/core'
+import { subscribeToFileLoadComplete } from '@asyra/reactive-events'
 import { PropertyTypes, type FillGradientData } from '@asyra/utils'
 import {
   AiToolContractError,

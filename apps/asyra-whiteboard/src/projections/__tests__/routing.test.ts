@@ -296,7 +296,7 @@ it('keeps live routing scoped among unrelated objects and reacts to resize, rota
 }, 0)
 
 it('projects an accepted remote obstacle move into the same route as the sender', async () => {
-  const records: import('@asyra/core').SharedPublication[] = []
+  const records: import('@asyra/factory').SharedPublication[] = []
   const sender = createSession({
     onPublication: (value) => records.push(value)
   })

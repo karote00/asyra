@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { keyMap } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import { ModifierKey } from '@asyra/utils'
 import { GroupCommandIds, GroupCommandPlatforms } from '../../constants'
 import { runGroupCommand } from '../../controllers/group-command-actions'

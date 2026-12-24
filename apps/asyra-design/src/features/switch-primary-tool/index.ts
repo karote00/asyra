@@ -1,10 +1,11 @@
+import core from '@asyra/core'
 import {
   featureEnabled,
   toolId,
   type DisabledCommandBehavior
 } from '../../workspace-features'
 import type { SystemContextSnapshotWithDetail } from '@asyra/utils'
-import { defineFeature } from '@asyra/core'
+
 import { systemContextApis } from '../../common-apis'
 import {
   FeatureNames,
@@ -36,7 +37,7 @@ const api: SwitchPrimaryToolAPI = {
   }
 }
 
-export const switchPrimaryToolFeature = defineFeature(
+export const switchPrimaryToolFeature = core.defineFeature(
   FeatureNames.SWITCH_PRIMARY_TOOL,
   InputSystemEvents.INPUT_SHORTCUT_SWITCH_PRIMARY_TOOL,
   {

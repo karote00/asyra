@@ -1,3 +1,5 @@
+import type { FeatureRegistry } from '@asyra/feature-system'
+
 export type CoreRuntimeState =
   'active' | 'quiescing' | 'retiring' | 'retired' | 'failed'
 
@@ -35,7 +37,8 @@ const cleanupReadAndReleaseMethods = new Set<PropertyKey>([
   'hasSharedDataChannel',
   'unregisterEvent',
   'hasRenderEngineProvider',
-  'isCompositionOpen'
+  'isCompositionOpen',
+  'isStartupOpen'
 ])
 const ownedAsyncMethods = new Set<PropertyKey>([
   'start',
@@ -166,11 +169,24 @@ export class CoreRuntimeLifetime {
     })
   }
 
-  featureAPI<T extends object>(api: T): T {
-    const previous = this.featureFacades.get(api)
+  featureAPI<T extends object>(
+    api: T,
+    registry: FeatureRegistry,
+    name: string
+  ): T {
+    const entry = registry.getRegistration(name)
+    const identity = entry?.api === api ? entry : api
+    const previous = this.featureFacades.get(identity)
 
     if (previous) {
       return previous as T
+    }
+
+    const assertCurrent = () => {
+      this.assertActive()
+      if (!entry || registry.getRegistration(name) !== entry) {
+        throw new Error(`Feature "${name}" is no longer registered`)
+      }
     }
 
     // A separate facade supports frozen caller-owned API objects without
@@ -192,7 +208,7 @@ export class CoreRuntimeLifetime {
 
         const facade = new Proxy(method, {
           apply: (source, receiver, args) => {
-            this.assertActive()
+            assertCurrent()
             const value = Reflect.apply(
               source,
               receiver === result ? api : receiver,
@@ -207,7 +223,7 @@ export class CoreRuntimeLifetime {
           },
 
           construct: (source, args, newTarget) => {
-            this.assertActive()
+            assertCurrent()
 
             return Reflect.construct(source, args, newTarget)
           }
@@ -219,7 +235,7 @@ export class CoreRuntimeLifetime {
       },
 
       set: (_target, key, value) => {
-        this.assertActive()
+        assertCurrent()
 
         return Reflect.set(api, key, value)
       },
@@ -237,7 +253,7 @@ export class CoreRuntimeLifetime {
       getPrototypeOf: () => Reflect.getPrototypeOf(api)
     })
 
-    this.featureFacades.set(api, result)
+    this.featureFacades.set(identity, result)
 
     return result
   }

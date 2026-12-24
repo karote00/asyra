@@ -4,6 +4,9 @@ Use these matrices for deterministic ownership and flow decisions.
 
 ## Runtime Owner Matrix
 
+- registration admission and graph preflight owner: Core. Package owners
+  validate their resources. Preset requires startup configuration to be open.
+
 - input normalization owner: `@asyra/input-system`
 - execution/session/programmatic-task/cancel owner: `@asyra/feature-system`
 - entity graph owner: `@asyra/scene-tree`

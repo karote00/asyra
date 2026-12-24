@@ -1,6 +1,6 @@
 import { designPropertyTools } from './design-property-tools'
 import { CommonApiInputError } from '../common-apis/common-api-input-error'
-import { ElementPropertyInputError } from '@asyra/core'
+import { ElementPropertyInputError } from '@asyra/scene-tree'
 import {
   AiActionInputError,
   runAiMutation,

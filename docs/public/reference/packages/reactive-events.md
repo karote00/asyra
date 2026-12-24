@@ -33,6 +33,13 @@ before use and release exact callbacks with their corresponding unsubscribe.
 
 Registration establishes stable typed routes. Publication synchronously or
 asynchronously reaches declared subscribers according to the route contract.
+
+If you unregister an event and reuse its name, the previous publisher and
+its buffered value cannot reach subscribers of the new registration.
+The shared registry also forwards live Framework events with the registered
+name. Only events published through the same registration can replay when
+a subscriber joins.
+
 Transaction replay resolves the registered active owner. Invalid registration,
 duplicate definitions, missing owner, subscriber failure, or failed cooperative
 settlement remains explicit; it must not be converted into a successful no-op.

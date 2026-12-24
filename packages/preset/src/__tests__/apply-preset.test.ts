@@ -20,11 +20,11 @@ const unsupportedSpatialDefaults = allDefaults.filter(
 )
 
 const createCore = ({
-  compositionOpen = true,
+  startupOpen = true,
   hasProvider = false,
   providerFailure
 }: {
-  compositionOpen?: boolean
+  startupOpen?: boolean
   hasProvider?: boolean
   providerFailure?: Error
 } = {}) => {
@@ -37,7 +37,7 @@ const createCore = ({
     return providerCleanup
   })
   const core = {
-    isCompositionOpen: vi.fn(() => compositionOpen),
+    isStartupOpen: vi.fn(() => startupOpen),
     hasRenderEngineProvider: vi.fn(() => hasProvider),
     setRenderEngineProvider,
     getPresetDependencies: vi.fn(() => ({})),

@@ -346,6 +346,8 @@ export const createAPIs = (
 
     unregisterRenderLayer: (name: string) => render.unregisterLayer(name),
 
+    setRenderLayerOrder: (name, zIndex) => render.setLayerOrder(name, zIndex),
+
     createRenderGradientFillStyle,
     createEvenOddFillStyle,
     createMeshProjection,

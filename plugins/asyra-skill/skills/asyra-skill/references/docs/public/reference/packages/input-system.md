@@ -42,10 +42,26 @@ same pair is idempotent; switching removes exact previous listeners first.
 and clears. `off(...)` removes only the requested callback and returns `false`
 when absent.
 
+If a duplicate event name or invalid combination rejects a call to
+`core.registerInputKeyCombinations(...)`, the existing mappings stay intact.
+Correct the batch and retry it without removing any mappings first.
+
 `InputSystem.resetRuntime()` retires browser callback generations, detaches
 listeners and clears transient state, timers and input mappings. Every listener
 removal is attempted before cleanup failure is reported. Core uses this explicit
 boundary for complete runtime replacement; ordinary reset/dispose are unchanged.
+
+## Pointer cancellation
+
+The mouse mappings still start and update a drag. Input System uses
+`pointerdown` to identify the press. When the browser cancels that pointer,
+Feature System interrupts the session that started from it. No extra key
+binding is required.
+
+If your input mapping sets pressed or dragging flags, use
+`raw.onPointerCancel?.(listener)` during the press to clear those flags.
+The listener receives `'pointercancel'`. The returned function unsubscribes
+it early. Normal release drops the subscription without calling the listener.
 
 ## Wheel input
 

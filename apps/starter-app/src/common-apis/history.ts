@@ -1,4 +1,7 @@
-import { undoWithRenderPolicy, redoWithRenderPolicy } from '@asyra/core'
+import {
+  undoWithRenderPolicy,
+  redoWithRenderPolicy
+} from '@asyra/reactive-events'
 
 // The public history functions address the active Factory. Bind their availability
 // to this App lifetime so a retained callback cannot edit a replacement App.

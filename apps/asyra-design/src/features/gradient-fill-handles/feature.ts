@@ -1,4 +1,5 @@
-import { defineFeature } from '@asyra/core'
+import core from '@asyra/core'
+
 import { SessionCancelPolicies } from '@asyra/utils'
 import {
   clampUnit,
@@ -389,7 +390,7 @@ const cancelStopDragUpdate = (state: GradientStopDragState) => {
   cursorApis.resetCanvasCursor()
 }
 
-export const hoverGradientHandleFeature = defineFeature(
+export const hoverGradientHandleFeature = core.defineFeature(
   FeatureNames.HOVER_GRADIENT_HANDLE,
   InputSystemEvents.INPUT_MOUSE_MOVE,
   {
@@ -441,7 +442,7 @@ export const hoverGradientHandleFeature = defineFeature(
   }
 )
 
-export const hoverGradientStopFeature = defineFeature(
+export const hoverGradientStopFeature = core.defineFeature(
   FeatureNames.HOVER_GRADIENT_STOP,
   InputSystemEvents.INPUT_MOUSE_MOVE,
   {
@@ -485,7 +486,7 @@ export const hoverGradientStopFeature = defineFeature(
   }
 )
 
-export const dragGradientHandleFeature = defineFeature<
+export const dragGradientHandleFeature = core.defineFeature<
   Record<string, unknown>,
   GradientHandleDragState
 >(FeatureNames.DRAG_GRADIENT_HANDLE, InputSystemEvents.INPUT_DRAG, {
@@ -615,7 +616,7 @@ export const dragGradientHandleFeature = defineFeature<
   }
 })
 
-export const dragGradientStopFeature = defineFeature<
+export const dragGradientStopFeature = core.defineFeature<
   Record<string, unknown>,
   GradientStopDragState
 >(FeatureNames.DRAG_GRADIENT_STOP, InputSystemEvents.INPUT_DRAG, {

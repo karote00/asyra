@@ -1,8 +1,9 @@
 import { labels as planLabels, exclusions } from '../domain/map-labels'
-import core, {
+import core from '@asyra/core'
+import {
   createOverlayLayerRegistration,
   type OverlayCanvas
-} from '@asyra/core'
+} from '@asyra/render'
 import {
   hex,
   point,

@@ -41,9 +41,9 @@ for your workflow. Prefer the documented owner over its dependencies.
 
 | Task and search terms                                  | Import from                      | Public path                                  | When to use it and what to release                                                                                                                                     |
 | ------------------------------------------------------ | -------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Enable after start, disable a tool, toggle interaction | `@asyra/core`                    | `getFeatureRegistry().setInteractionEnabled` | Define once before startup. Gate subsequent interaction on the owning registry. Release app listeners separately. Captured functions stay live.                        |
+| Enable after start, disable a tool, toggle interaction | `@asyra/core`                    | `default.setFeatureInteractionEnabled` | Gate subsequent interaction on the owning Core. Release app listeners separately.                        |
 | Undo a drag, group edits, one history entry            | `@asyra/core`                    | `default.startHistoryGroup`                  | Start once, use `updateHistoryGroup` per write, then `endHistoryGroup` on completion or cancellation. Ending preserves completed writes.                               |
-| Future hits only, new events, avoid replay             | `@asyra/core`                    | `subscribeToEventBatches`                    | Filter committed batches by event type. Unsubscribe on removal. A buffered direct subscription can repeat a previous hit.                                              |
+| Future hits only, new events, avoid replay             | `@asyra/reactive-events`         | `subscribeToEventBatches`                    | Filter committed batches by event type. Unsubscribe on removal. A buffered direct subscription can repeat a previous hit.                                              |
 | Keyboard shortcut, hotkey, key binding                 | `@asyra/input-system`            | `default.shortcuts.api.registerShortcuts`    | Attach input to the correct host. Keep the returned disposer. The internal tool binding hook has no public import.                                                     |
 | Runtime cleanup, dispose commands, teardown            | `@asyra/core`                    | `default.registerRuntimeCleanup`             | Use a unique key during the active lifetime. Removing a registered cleanup early leaves disposal with you.                                                             |
 | Custom profile, minimal input, choose defaults         | `@asyra/preset`                  | `applyPreset`                                | Inspect `PresetCatalog` before startup. The result distinguishes selected and applied defaults.                                                                        |
@@ -63,16 +63,16 @@ existing Features. A direct import from an internal source file couples the
 app to implementation details.
 
 ```ts
-import core, { getFeatureRegistry, subscribeToEventBatches } from '@asyra/core'
+import core from '@asyra/core'
+import { subscribeToEventBatches } from '@asyra/reactive-events'
 import input from '@asyra/input-system'
 
 export function mountCommands(name: string, onSave: () => void) {
-  const registry = getFeatureRegistry()
-  registry.setInteractionEnabled(name, true)
+  core.setFeatureInteractionEnabled(name, true)
   const release = input.shortcuts.api.registerShortcuts({ 'Mod+KeyS': onSave })
   return () => {
     release()
-    registry.setInteractionEnabled(name, false)
+    core.setFeatureInteractionEnabled(name, false)
   }
 }
 
@@ -667,7 +667,7 @@ Missing integration is not closed merely because a Feature has Undo support.
 
 ## Bind everything to the document lifetime
 
-Register composition before startup and expose editing only after Core is
+Register startup dependencies before starting Core and expose editing only after Core is
 ready. Keep the runtime's Core instance in its owning closure. A callback that
 reads a changing module export after replacement can accidentally target a
 different document.
@@ -846,9 +846,9 @@ subjects of comparison with Design rather than alternative best-practice sources
 This includes UI observation and lifecycle, not only API calls. Register fixed
 UI properties before Core starts; read them through `getUIProperty` and
 `onUIPropertyChange` with a lifetime-owned React external-store adapter. Dynamic
-entity rows use keyed projection subscriptions because Core's definition graph
-closes at startup. Subscribe at the actual consuming component; keep unchanged
-rows stable and test reads/notifications as well as renders.
+entity rows use keyed projection subscriptions to limit update work. Subscribe
+at the consuming component, keep unchanged rows stable and test reads,
+notifications and renders.
 
 Factory owns Undo/Redo stacks. Call one operation per user action; never derive
 history from translated messages or maintain a UI redo counter. Controllers own
@@ -917,11 +917,12 @@ new consumers only where composition permits it. Do not use duplicate registrati
 as an overwrite operation, mutate registries privately, or use force-removal to
 hide a dependency error.
 
-Core registration composition closes at startup. An App must not promise arbitrary
-live unregister/redefine through Core after that boundary. If changing ordinary
-runtime data satisfies the request, retain the definition. Otherwise use the
-supported replacement lifecycle or report the unsupported boundary. A source
-change does not grant permission to modify Framework.
+Use `core.isCompositionOpen()` to check ordinary registration availability.
+Startup suspends changes until readiness. A running Core keeps the same public
+registration APIs and checks. End active interactions before removing their
+Features. Live or replay-retained instances protect the definitions they use.
+Keep a definition when only its data changes. Renderer configuration and Preset
+installation require `core.isStartupOpen()`.
 
 An old subject reference does not automatically become the new definition's
 subject. Prove that old-source emissions no longer reach consumers and that a

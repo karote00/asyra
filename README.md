@@ -113,18 +113,17 @@ retaining one governed path.
 
 ## A real App-owned Feature
 
-Asyra Design's Undo/Redo Feature is deliberately small. This maintained
-[App source excerpt](apps/asyra-design/src/features/undo-redo/index.ts) keeps
-its App-owned relative imports visible: the App defines the shortcut event,
-Feature name, and common history API, while `defineFeature` is imported through
-the public `@asyra/core` facade.
+Asyra Design registers its [Undo/Redo Feature](apps/asyra-design/src/features/undo-redo/index.ts)
+with `core.defineFeature`. The App defines the shortcut event, Feature name,
+and history operations.
 
 ```ts
+import core from '@asyra/core'
 import {
   featureEnabled,
   type DisabledCommandBehavior
 } from '../../workspace-features'
-import { defineFeature } from '@asyra/core'
+
 import { historyApis } from '../../common-apis'
 import { FeatureNames, InputSystemEvents } from '../../constants'
 import type { SystemContextSnapshotWithDetail } from '@asyra/utils'
@@ -142,7 +141,7 @@ export async function runHistoryCommand(
   return direction === 'undo' ? { undid: true } : { redid: true }
 }
 
-export const undoRedoFeature = defineFeature(
+export const undoRedoFeature = core.defineFeature(
   FeatureNames.UNDO_REDO,
   InputSystemEvents.INPUT_SHORTCUT_UNDOREDO,
   {

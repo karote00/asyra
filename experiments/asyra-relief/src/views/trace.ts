@@ -1,4 +1,5 @@
-import core, { createOverlayLayerRegistration } from '@asyra/core'
+import core from '@asyra/core'
+import { createOverlayLayerRegistration } from '@asyra/render'
 import { baseline, timelineRuler } from './ruler'
 import { point, clamp } from '../domain/exercises'
 import type { Frame } from '../domain/simulation'

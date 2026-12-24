@@ -1,10 +1,9 @@
 import type { DesignTools, Rectangle, Point } from './index.js'
-import core, {
-  defineFeature,
-  runTransaction,
+import core from '@asyra/core'
+import {
   undoWithRenderPolicy,
   redoWithRenderPolicy
-} from '@asyra/core'
+} from '@asyra/reactive-events'
 import { applyPreset, PresetDefaults } from '@asyra/preset'
 
 const workspace = 'workspace'
@@ -128,7 +127,7 @@ export async function start(
       )
     }
 
-    return runTransaction(() => {
+    return core.runTransaction(() => {
       const id = core.createElementInParent(
         { type: 'rect', x, y, width, height },
         workspace
@@ -190,14 +189,14 @@ export async function start(
         return options.document
       }
     })
-    const { api } = defineFeature('canvas.edit', undefined, {
+    const { api } = core.defineFeature('canvas.edit', undefined, {
       api: {
         drawRectangle,
 
         selectAt(point: Point) {
           const id = core.getElementIdAtClientPos(point)
 
-          runTransaction(() =>
+          core.runTransaction(() =>
             core.selectElements(id && id !== workspace ? [id] : [], {
               undoable: false
             })

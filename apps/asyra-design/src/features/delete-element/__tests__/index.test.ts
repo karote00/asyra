@@ -1,7 +1,9 @@
 // @vitest-environment node
 import type { SystemContextSnapshot } from '@asyra/utils'
 import { beforeEach, expect, it, vi } from 'vitest'
-import core from '../../../contexts'
+const { default: core } =
+  await vi.importActual<typeof import('@asyra/core')>('@asyra/core')
+
 import { FeatureNames } from '../../../constants'
 
 const mocks = vi.hoisted(() => ({
@@ -30,12 +32,15 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@asyra/core', async (original) => ({
   ...(await original<typeof import('@asyra/core')>()),
+  default: {
+    runTransaction: (await original<typeof import('@asyra/core')>()).default
+      .runTransaction,
 
-  getFeatureRegistry: () => ({
-    getAPI: (id: string) => (id === FeatureNames.HOVER_ELEMENT ? hoverApi : {})
-  }),
+    getFeature: (id: string) =>
+      id === FeatureNames.HOVER_ELEMENT ? hoverApi : {},
 
-  defineFeature: mocks.define
+    defineFeature: mocks.define
+  }
 }))
 vi.mock('../../../common-apis', () => ({
   elementApis: {

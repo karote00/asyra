@@ -1,10 +1,10 @@
+import { settleCooperativeRenderSlice } from '@asyra/reactive-events'
 import {
-  settleCooperativeRenderSlice,
   type Core,
   type CoreCollaborationBridge,
-  type CoreCollaborationSession,
-  type SharedPublication
+  type CoreCollaborationSession
 } from '@asyra/core'
+import { type SharedPublication } from '@asyra/factory'
 import {
   ProviderFailure,
   createCollaboration,

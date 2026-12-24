@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-vi.mock('../../contexts', () => ({ default: {} }))
-vi.mock('@asyra/core', () => ({ runTransaction: (fn: () => unknown) => fn() }))
+vi.mock('../../contexts', () => ({
+  default: { runTransaction: (fn: () => unknown) => fn() }
+}))
+
 vi.mock('@asyra/preset', () => ({
   projectGroupGeometryPropertyUpdates: vi.fn()
 }))

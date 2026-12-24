@@ -84,15 +84,14 @@ function makeRegistry(scoped = false) {
     ): EventRegistration<TPayload, TOptions> {
       const eventName = getEventName(event)
       // A successor must not replay the previous registration's last event.
-      const owner = scoped ? Symbol(eventName) : undefined
+      const owner = Symbol(eventName)
       const registration: EventRegistration<TPayload, TOptions> = {
         eventName,
 
         publish(payload?: TPayload, options?: TOptions) {
-          const event: Record<string, unknown> = { type: eventName }
-
-          if (owner) {
-            event.eventOwner = owner
+          const event: Record<string, unknown> = {
+            type: eventName,
+            eventOwner: owner
           }
 
           if (payload !== undefined) {
@@ -109,19 +108,32 @@ function makeRegistry(scoped = false) {
         subscribe(
           handler: (payload?: TPayload, options?: TOptions) => void
         ): Subscription {
-          return subscribeToEvents((e: AllEvent) => {
-            if (
-              e.type === eventName &&
-              (e as CustomEventShape).eventOwner === owner
-            ) {
-              const custom = e as CustomEventShape
+          // Only a registration-owned event can identify its replay. Framework
+          // publishers send live, untagged events to the shared registry.
+          let live = false
+          const subscription = subscribeToEvents((e: AllEvent) => {
+            if (e.type !== eventName) {
+              return
+            }
 
+            const custom = e as CustomEventShape
+            const fromFramework =
+              !scoped &&
+              live &&
+              custom.eventOwner === undefined &&
+              registry.get(eventName) === registration
+
+            if (custom.eventOwner === owner || fromFramework) {
               handler(
                 custom.payload as TPayload | undefined,
                 custom.options as TOptions | undefined
               )
             }
           })
+
+          live = true
+
+          return subscription
         }
       }
 

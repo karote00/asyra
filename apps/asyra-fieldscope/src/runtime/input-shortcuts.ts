@@ -1,4 +1,4 @@
-import { keyMap } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import { InputType, ModifierKey, type RawInputEvent } from '@asyra/utils'
 
 interface ShortcutActions {

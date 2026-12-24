@@ -1,13 +1,15 @@
 import {
   defineDataChannelObserver,
+  type DataChannelObserverRegistration
+} from '@asyra/core'
+import {
   EventTypes,
-  renderSceneTreeStore as defaultRenderSceneTree,
   subscribeToSynchronousEvent,
-  type DataChannelObserverRegistration,
   type SelectElementsEvent,
   type SelectVectorPointsEvent,
   type SelectVectorSegmentsEvent
-} from '@asyra/core'
+} from '@asyra/reactive-events'
+import { renderSceneTreeStore as defaultRenderSceneTree } from '@asyra/render'
 import {
   type EVENT_OPTIONS,
   PROPS_ACTIONS,

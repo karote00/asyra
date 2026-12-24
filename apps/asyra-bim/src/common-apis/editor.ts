@@ -1,8 +1,8 @@
 import {
   undoWithRenderPolicy,
-  redoWithRenderPolicy,
-  type Core
-} from '@asyra/core'
+  redoWithRenderPolicy
+} from '@asyra/reactive-events'
+import { type Core } from '@asyra/core'
 import { componentMember, type ComponentRequest } from '../domain/components.js'
 import {
   creationTool,

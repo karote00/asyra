@@ -1,4 +1,7 @@
-import { createOverlayLayerRegistration, type OverlayCanvas } from '@asyra/core'
+import {
+  createOverlayLayerRegistration,
+  type OverlayCanvas
+} from '@asyra/render'
 import type { BoardController, ViewState } from '../controllers/board'
 import type { Point } from '../domain/model'
 import { prepareShape, type ShapePath } from '../domain/shape-path'

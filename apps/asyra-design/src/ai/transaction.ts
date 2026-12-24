@@ -3,7 +3,7 @@ import {
   type AiMutationExecutor,
   type AiTransactionRunner
 } from '@asyra/ai-agent-runtime'
-import type { HistoryGroupHandle } from '@asyra/core'
+import type { HistoryGroupHandle } from '@asyra/factory'
 import { measureBrowserDragAsyncPhase } from '@asyra/utils'
 import { transactionApis } from '../common-apis'
 import type { AiHistoryProjection } from '../common-apis/history'

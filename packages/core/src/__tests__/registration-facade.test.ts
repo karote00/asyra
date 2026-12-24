@@ -51,8 +51,28 @@ const createCoreForTest = () => {
 }
 
 describe('Core registration facade', () => {
-  it('leaves the pure session policy contract at the Utils entry', () => {
-    expect(coreExports).not.toHaveProperty('SessionCancelPolicies')
+  it('keeps Feature System initialization off both Core facades', () => {
+    expect(coreExports.default).not.toHaveProperty('initFeatureSystem')
+    expect(createCoreForTest().core).not.toHaveProperty('initFeatureSystem')
+  })
+
+  it('exposes instance registration without exporting other runtime owners', () => {
+    expect(coreExports.default).toBeInstanceOf(Core)
+    for (const key of [
+      'SessionCancelPolicies',
+      'defineFeature',
+      'getFeature',
+      'getFeatureRegistry',
+      'getSessionManager',
+      'registerPropertySchema',
+      'componentRegistry',
+      'propertyRegistry',
+      'renderStrategyRegistry',
+      'runTransaction',
+      'keyMap'
+    ]) {
+      expect(coreExports).not.toHaveProperty(key)
+    }
   })
 
   beforeEach(() => {
@@ -68,8 +88,13 @@ describe('Core registration facade', () => {
     })
 
     expect(registration.api).toEqual({ owner: 'app' })
+    const ref = { kind: 'feature', key: FEATURE_NAME }
+
+    expect(core.getRegistration(ref)?.ref).toEqual(ref)
+    expect(getFeatureRegistry().has(FEATURE_NAME)).toBe(false)
     expect(core.getFeature(FEATURE_NAME)).toEqual({ owner: 'app' })
     expect(core.unregisterFeature(FEATURE_NAME)).toBe(true)
+    expect(core.getRegistration(ref)).toBeUndefined()
     expect(getFeatureRegistry().has(FEATURE_NAME)).toBe(false)
   })
 
@@ -263,4 +288,26 @@ describe('Core registration facade', () => {
       component.get('value' as keyof PropertyComponentInstanceDataTypes)
     ).toBe(5)
   })
+})
+
+it('publishes completed registration changes once per turn and honors unsubscription', async () => {
+  const { core } = createCoreForTest()
+  const changes = vi.fn(() => core.getRegistrations().length)
+  const dispose = core.subscribeToRegistrationChanges(changes)
+
+  core.defineFeature('one', undefined, {})
+  core.defineFeature('two', undefined, {})
+  await Promise.resolve()
+  expect(changes).toHaveReturnedWith(2)
+  expect(changes).toHaveBeenCalledTimes(1)
+  expect(() => core.defineFeature('one', undefined, {})).toThrow()
+  await Promise.resolve()
+  expect(changes).toHaveBeenCalledTimes(1)
+  core.unregisterFeature('one')
+  await Promise.resolve()
+  expect(changes).toHaveReturnedWith(1)
+  core.unregisterFeature('two')
+  dispose()
+  await Promise.resolve()
+  expect(changes).toHaveBeenCalledTimes(2)
 })

@@ -29,7 +29,7 @@ Use only the package root and the explicitly documented public subpaths.
 
 ## Start here
 
-Compose it when canonical information needs visual projection or engine-backed interaction. Register strategies, layers, and targets before startup.
+Compose it when canonical information needs visual projection or engine-backed interaction. Live strategy changes invalidate matching projections for the next frame.
 
 ## Lifecycle and composition
 

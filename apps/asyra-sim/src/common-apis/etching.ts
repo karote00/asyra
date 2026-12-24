@@ -1,4 +1,4 @@
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { sectionId, ComponentTypes, PropertyFields } from '../constants'
 import {
   etchingDefaults,
@@ -8,7 +8,7 @@ import {
 import { validEtchingRun, type EtchingRun } from '../analysis/etching/result'
 
 export function createEtchingSection(core: Core) {
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.createElement({
       id: sectionId,
       type: ComponentTypes.ETCHING,
@@ -39,7 +39,7 @@ export function editSection(core: Core, patch: Partial<EtchingInput>) {
     throw new Error('Invalid etching settings')
   }
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.updateElementProperties([
       { elementId: sectionId, values: { [PropertyFields.ETCHING]: input } }
     ])
@@ -55,7 +55,7 @@ export function retainSectionRun(core: Core, run: EtchingRun) {
     throw new Error('Invalid or duplicate etching evidence')
   }
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.createElementInParent(
       {
         id: run.id,

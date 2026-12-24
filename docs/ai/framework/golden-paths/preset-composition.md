@@ -82,8 +82,8 @@ strict preset resolution
 -> core.start()
 ```
 
-The first `core.start()` permanently closes composition and owns runtime
-readiness. Preset never executes app callbacks or publishes ready.
+The first `core.start()` closes Preset installation. Core reopens ordinary
+registration at readiness. Preset never executes app callbacks or publishes ready.
 
 ## Handle Apply Failure
 

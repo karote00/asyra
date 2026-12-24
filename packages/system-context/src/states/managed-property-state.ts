@@ -1,10 +1,9 @@
 import { BehaviorSubject } from 'rxjs'
-import { isRecord, type LoadDiagnostic } from '@asyra/utils'
+import { isRecord, type LoadDiagnostic, MapRegistry } from '@asyra/utils'
 
 export type ManagedPropertyValidator<T> = (value: unknown) => value is T
 
 export interface ManagedPropertyRegistrationOptions<T> {
-  silent?: boolean
   validate?: ManagedPropertyValidator<T>
   /**
    * Runtime-only property flag.
@@ -81,7 +80,10 @@ const createValidatorFromDefault = <T>(
 }
 
 export class ManagedPropertyState {
-  private properties = new Map<string, ManagedProperty<unknown>>()
+  private readonly properties = new MapRegistry<
+    string,
+    ManagedProperty<unknown>
+  >()
 
   private validatedLoadArtifacts = new WeakMap<
     ManagedPropertyLoadValidationResult,
@@ -112,35 +114,18 @@ export class ManagedPropertyState {
     defaultValue: T,
     options?: ManagedPropertyRegistrationOptions<T>
   ): BehaviorSubject<T> {
-    const silent = options?.silent ?? true
-
-    if (this.properties.has(key)) {
-      if (!silent) {
-        console.warn(
-          `[ManagedPropertyState] Property "${key}" already registered, returning existing`
-        )
-      }
-
-      const existing = this.getProperty<T>(key)
-
-      if (existing) {
-        return existing.state
-      }
-    }
-
     const state = new BehaviorSubject<T>(defaultValue)
     const validate =
       options?.validate ?? createValidatorFromDefault(defaultValue)
     const runtime = options?.runtime ?? true
 
-    this.properties.set(key, {
+    this.properties.register(
       key,
-      state,
-
-      validate: (value: unknown) => validate(value),
-
-      runtime
-    } as ManagedProperty<unknown>)
+      { key, state, validate, runtime } as ManagedProperty<unknown>,
+      {
+        duplicateErrorMessage: `System property "${key}" is already registered`
+      }
+    )
 
     return state
   }
@@ -286,19 +271,15 @@ export class ManagedPropertyState {
   save(): Record<string, unknown> {
     const result: Record<string, unknown> = {}
 
-    this.properties.forEach((property, key) => {
+    this.properties.values().forEach((property) => {
       if (property.runtime) {
         return
       }
 
-      result[key] = property.state.getValue()
+      result[property.key] = property.state.getValue()
     })
 
     return result
-  }
-
-  getProperty<T>(key: string): ManagedProperty<T> | undefined {
-    return this.properties.get(key) as ManagedProperty<T> | undefined
   }
 
   getObservable<T>(key: string): BehaviorSubject<T> | undefined {
@@ -325,11 +306,11 @@ export class ManagedPropertyState {
   }
 
   getAllKeys(): string[] {
-    return Array.from(this.properties.keys())
+    return this.properties.keys()
   }
 
   resetRuntime(): void {
-    const properties = [...this.properties.values()]
+    const properties = this.properties.values()
 
     this.properties.clear()
     this.validatedLoadArtifacts = new WeakMap()

@@ -1,7 +1,5 @@
-import {
-  BasePropertyComponent,
-  type PropertyComponentDefinition
-} from '@asyra/core'
+import { BasePropertyComponent } from '@asyra/props-manager'
+import { type PropertyComponentDefinition } from '@asyra/core'
 import {
   id,
   isRecord,

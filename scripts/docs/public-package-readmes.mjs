@@ -51,16 +51,16 @@ const PACKAGE_COPY = Object.freeze({
     description:
       'Strict public composition facade and lifecycle coordinator for current Asyra Framework capabilities.',
     owns: [
-      'composition closure, startup ordering, readiness, teardown, load coordination, and curated package facades',
+      'registration admission, startup ordering, readiness, teardown, load coordination, and curated package facades',
       'one pre-start render-engine provider and engine-neutral default adapter'
     ],
     doesNotOwn: [
       'App-domain rules, UI presentation, concrete engine resources, backend policy, permissions, or the future Core Kernel'
     ],
     start:
-      'Use Core for supported App composition and extensions that cross canonical package owners. Register composition before the first `core.start(...)`.\n\nRead the <a href="https://github.com/karote00/asyra/blob/main/docs/public/start/custom-composition.md#build-one-complete-data-path" target="_blank" rel="noopener noreferrer">Core App implementation guide</a> before building: it connects transaction publications, incremental persistence, scoped subscriptions, computation reuse and lifecycle. Working Undo alone does not establish complete integration.',
+      'Use Core for supported App composition and extensions that cross canonical package owners. Configure the renderer before startup. Ordinary registration is open before startup and at readiness.\n\nRead the <a href="https://github.com/karote00/asyra/blob/main/docs/public/start/custom-composition.md#build-one-complete-data-path" target="_blank" rel="noopener noreferrer">Core App implementation guide</a> before building: it connects transaction publications, incremental persistence, scoped subscriptions, computation reuse and lifecycle. Working Undo alone does not establish complete integration.',
     lifecycle:
-      'Startup validates and closes composition, initializes required runtime owners, loads canonical data, and publishes ready only after success. App-owned migrations form one connected migration chain; an unmatched string version passes through to ordinary owner validation. A failure tears down owned work and never reports false readiness. The current no-provider compatibility branch is not a public Headless lifecycle.',
+      'Startup pauses registration and validates relations, initializes required runtime owners, loads canonical data, and publishes ready only after success. App-owned migrations form one connected migration chain; an unmatched string version passes through to ordinary owner validation. A failure tears down owned work and never reports false readiness. The current no-provider compatibility branch is not a public Headless lifecycle.',
     code: "import core from '@asyra/core'"
   }),
   'design-system': Object.freeze({
@@ -197,7 +197,7 @@ const PACKAGE_COPY = Object.freeze({
       'canonical documents, App Feature decisions, concrete SDK objects, Preset provider policy, or patch output for upstream bugs'
     ],
     start:
-      'Compose it when canonical information needs visual projection or engine-backed interaction. Register strategies, layers, and targets before startup.',
+      'Compose it when canonical information needs visual projection or engine-backed interaction. Live strategy changes invalidate matching projections for the next frame.',
     lifecycle:
       'Initialization validates and activates the selected provider. Dirty work requests one frame and explicit flush produces output. Provider, strategy, layer, interaction, resource, or cleanup failures remain explicit and never fall through to another engine.',
     code: "import { RenderAdapter, RenderGraphics } from '@asyra/render'"
