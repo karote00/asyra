@@ -1,4 +1,10 @@
+import { RenderMatrix, multiplyMatrices } from './render-matrix.js'
+import {
+  projectLinearBounds,
+  placeBounds
+} from '../queries/region-placement.js'
 import type { FieldUpdateBatch } from './render-strategy.js'
+import type { TrackedRegion } from '../queries/region-sequence.js'
 import { SceneRegionQuery } from '../queries/scene-region-query.js'
 import type { Rect } from '@asyra/utils'
 import {
@@ -23,11 +29,22 @@ import type {
   RenderEngineResourceHandle
 } from '@asyra/render-engine'
 
-export type RenderBounds = Rect
+export { RenderMatrix } from './render-matrix.js'
 
-const CONTENT_BOUNDS_PARENT_PROPERTY_KEYS = [
-  'x',
-  'y',
+export type RenderBounds = Rect
+export type RenderRegion = Rect & {
+  readonly purpose?: 'interaction'
+  /**
+   * Opt into immutable, identity-stable hits for successive regions.
+   * Use a fresh token when external filter inputs change. The predicate must
+   * be pure and stable for the lifetime of the token.
+   */
+  readonly sequence?: object
+  /** Optional selection policy for elements that must be fully inside the area. */
+  readonly enclose?: (id: string) => boolean
+}
+
+const LINEAR_TRANSFORM_KEYS = [
   'width',
   'height',
   'scaleX',
@@ -35,11 +52,31 @@ const CONTENT_BOUNDS_PARENT_PROPERTY_KEYS = [
   'skewX',
   'skewY',
   'rotation',
-  'angle',
-  'visible',
-  'renderable',
-  'alpha'
+  'angle'
 ] as const
+
+const PRESENTATION_KEYS = ['visible', 'renderable', 'alpha'] as const
+
+function regionChangeFor(properties: RenderEngineObjectProperties) {
+  if ('geometry' in properties || 'transformGroup' in properties) {
+    return 'geometry'
+  }
+
+  if (LINEAR_TRANSFORM_KEYS.some((key) => key in properties)) {
+    return 'transform'
+  }
+
+  if ('x' in properties || 'y' in properties) {
+    return 'position'
+  }
+
+  if (
+    'label' in properties ||
+    PRESENTATION_KEYS.some((key) => key in properties)
+  ) {
+    return 'presentation'
+  }
+}
 
 export interface RenderResourceStyle {
   readonly __renderResourceDescriptor: RenderEngineResourceDescriptor
@@ -95,54 +132,6 @@ export const createRenderResourceStyle = (
     }
   }
 }
-
-export class RenderMatrix {
-  constructor(
-    readonly a = 1,
-    readonly b = 0,
-    readonly c = 0,
-    readonly d = 1,
-    readonly tx = 0,
-    readonly ty = 0
-  ) {}
-
-  clone(): RenderMatrix {
-    return new RenderMatrix(this.a, this.b, this.c, this.d, this.tx, this.ty)
-  }
-
-  apply(point: RenderEnginePoint): RenderEnginePoint {
-    return {
-      x: this.a * point.x + this.c * point.y + this.tx,
-      y: this.b * point.x + this.d * point.y + this.ty
-    }
-  }
-
-  applyInverse(point: RenderEnginePoint): RenderEnginePoint {
-    const determinant = this.a * this.d - this.b * this.c
-
-    if (Math.abs(determinant) <= Number.EPSILON) {
-      return { x: 0, y: 0 }
-    }
-
-    const x = point.x - this.tx
-    const y = point.y - this.ty
-
-    return {
-      x: (this.d * x - this.c * y) / determinant,
-      y: (-this.b * x + this.a * y) / determinant
-    }
-  }
-}
-
-const multiplyMatrices = (parent: RenderMatrix, local: RenderMatrix) =>
-  new RenderMatrix(
-    parent.a * local.a + parent.c * local.b,
-    parent.b * local.a + parent.d * local.b,
-    parent.a * local.c + parent.c * local.d,
-    parent.b * local.c + parent.d * local.d,
-    parent.a * local.tx + parent.c * local.ty + parent.tx,
-    parent.b * local.tx + parent.d * local.ty + parent.ty
-  )
 
 export class RenderPoint {
   constructor(
@@ -206,6 +195,7 @@ export class RenderObjectRuntime {
   private bindings = 0
 
   invalidateBindings() {
+    this.evictedBatches = undefined
     this.bindings++
   }
 
@@ -215,11 +205,7 @@ export class RenderObjectRuntime {
 
   private readonly regionQueries = new Map<RenderNode, SceneRegionQuery>()
 
-  queryRegion(
-    root: RenderNode,
-    bounds: RenderBounds,
-    includes = includeAllRegionNodes
-  ): RenderNode[] {
+  private regionQuery(root: RenderNode, includes = includeAllRegionNodes) {
     assertRenderEngineCapabilities(this.engine, [
       RenderEngineCapabilities.LOCAL_CONTENT_BOUNDS
     ])
@@ -230,6 +216,30 @@ export class RenderObjectRuntime {
         root,
         (query = new SceneRegionQuery(root, includes))
       )
+    }
+
+    return query
+  }
+
+  queryRegionChanges(
+    root: RenderNode,
+    bounds: TrackedRegion,
+    includes = includeAllRegionNodes
+  ) {
+    return this.regionQuery(root, includes).changes(bounds)
+  }
+
+  queryRegion(
+    root: RenderNode,
+    bounds: RenderRegion | null,
+    includes = includeAllRegionNodes
+  ): RenderNode[] {
+    const query = this.regionQuery(root, includes)
+
+    if (!bounds) {
+      query.prepare('interaction')
+
+      return []
     }
 
     return query.query(bounds)
@@ -297,6 +307,9 @@ export class RenderObjectRuntime {
   private readonly dirtyGraphics = new Set<RenderGraphics>()
 
   private readonly localContentBounds = new WeakMap<RenderNode, RenderBounds>()
+
+  // Keys identify immutable memberships only. No nodes or rectangles are retained.
+  private evictedBatches?: WeakSet<readonly RenderGraphics[]>
 
   private readonly resourceByStyle = new WeakMap<
     object,
@@ -403,6 +416,7 @@ export class RenderObjectRuntime {
   }
 
   appendChild(parent: RenderNode, child: RenderNode, index?: number): void {
+    this.evictedBatches = undefined
     this.regionQueries.forEach((query) => query.membership(parent, child))
     this.invalidateContentBounds(parent)
     const parentHandle = parent.getEngineHandle()
@@ -437,6 +451,7 @@ export class RenderObjectRuntime {
   }
 
   removeChild(parent: RenderNode, child: RenderNode): void {
+    this.evictedBatches = undefined
     this.regionQueries.forEach((query) => query.membership(parent, child))
     this.invalidateContentBounds(parent)
     const parentHandle = parent.getEngineHandle()
@@ -478,14 +493,11 @@ export class RenderObjectRuntime {
     node: RenderNode,
     properties: RenderEngineObjectProperties
   ): void {
-    if ('geometry' in properties) {
-      this.regionQueries.forEach((query) => query.change(node, true))
-      this.invalidateContentBounds(node)
-    }
+    const change = regionChangeFor(properties)
 
-    if (CONTENT_BOUNDS_PARENT_PROPERTY_KEYS.some((key) => key in properties)) {
-      this.regionQueries.forEach((query) => query.change(node, true))
-      this.invalidateContentBounds(node.parent)
+    if (change) {
+      this.regionQueries.forEach((query) => query.change(node, change))
+      this.invalidateContentBounds(change === 'geometry' ? node : node.parent)
     }
 
     const handle = node.getEngineHandle()
@@ -519,16 +531,25 @@ export class RenderObjectRuntime {
       ])
     }
 
-    if (
-      !('transformGroup' in properties) ||
-      this.engine.capabilities.has(RenderEngineCapabilities.TRANSFORM_GROUPS)
-    ) {
+    const omitGroup =
+      'transformGroup' in properties &&
+      !this.engine.capabilities.has(RenderEngineCapabilities.TRANSFORM_GROUPS)
+    const omitMember =
+      'regionMember' in properties && !this.engine.indexedPicking
+
+    if (!omitGroup && !omitMember) {
       return properties
     }
 
     const supportedProperties = { ...properties }
 
-    delete supportedProperties.transformGroup
+    if (omitGroup) {
+      delete supportedProperties.transformGroup
+    }
+
+    if (omitMember) {
+      delete supportedProperties.regionMember
+    }
 
     return supportedProperties
   }
@@ -536,7 +557,10 @@ export class RenderObjectRuntime {
   destroyObject(node: RenderNode): void {
     this.invalidateContentBounds(node)
     this.regionQueries.delete(node)
-    this.regionQueries.forEach((query) => query.forget(node))
+    this.regionQueries.forEach((query) => {
+      query.change(node, 'content')
+      query.forget(node)
+    })
     const handle = node.getEngineHandle()
 
     if (!handle) {
@@ -549,7 +573,7 @@ export class RenderObjectRuntime {
   }
 
   markDrawDirty(graphics: RenderGraphics): void {
-    this.regionQueries.forEach((query) => query.change(graphics, true))
+    this.regionQueries.forEach((query) => query.change(graphics, 'geometry'))
     this.invalidateContentBounds(graphics)
     if (graphics.getEngineHandle()) {
       this.dirtyGraphics.add(graphics)
@@ -675,6 +699,7 @@ export class RenderObjectRuntime {
   }
 
   detachResourceLifecycles(): void {
+    this.evictedBatches = undefined
     this.regionQueries.clear()
     this.resourceReleaseSubscriptions.forEach((unsubscribe) => unsubscribe())
     this.resourceReleaseSubscriptions.clear()
@@ -728,30 +753,32 @@ export class RenderObjectRuntime {
 
   invalidatePositions(nodes: readonly RenderGraphics[]): void {
     // Every moved subtree needs fresh spatial extents. Its own local bounds
-    // stay valid and consecutive siblings share the same ancestor chain.
-    this.regionQueries.forEach((query) => {
-      for (const node of nodes) {
-        query.change(node, true)
-      }
-    })
-    let previous: RenderNode | null = null
+    // stay valid. Each query consumes its pending geometry independently.
+    this.regionQueries.forEach((query) => query.changeSubtrees(nodes))
+    if (this.evictedBatches?.has(nodes)) {
+      return
+    }
+
+    const cleared = new Set<RenderNode>()
 
     for (const { parent } of nodes) {
-      if (parent !== previous) {
-        this.invalidateContentBounds(parent)
-        previous = parent
-      }
+      this.invalidateContentBounds(parent, cleared)
+    }
+
+    if (Object.isFrozen(nodes)) {
+      this.evictedBatches ??= new WeakSet()
+      this.evictedBatches.add(nodes)
     }
   }
 
-  private invalidateContentBounds(node: RenderNode | null): void {
-    const changedNode = node
-
-    if (changedNode) {
-      this.regionQueries.forEach((query) => query.change(changedNode))
-    }
-
-    while (node) {
+  // A local measurement can be consumed between two writes without a
+  // region query. Evict it independently of the pending region traversal.
+  private invalidateContentBounds(
+    node: RenderNode | null,
+    cleared?: Set<RenderNode>
+  ): void {
+    while (node && !cleared?.has(node)) {
+      cleared?.add(node)
       this.localContentBounds.delete(node)
       node = node.parent
     }
@@ -802,6 +829,7 @@ export class RenderObjectRuntime {
     }
 
     if (local) {
+      this.evictedBatches = undefined
       this.localContentBounds.set(node, { ...result.bounds })
     }
 
@@ -830,6 +858,9 @@ export class RenderObjectRuntime {
 }
 
 export class RenderNode {
+  /** A document member can own private paint children outside the scene hierarchy. */
+  regionMember = false
+
   readonly children: RenderNode[] = []
 
   parent: RenderContainer | null = null
@@ -887,18 +918,45 @@ export class RenderNode {
 
   protected runtime: RenderObjectRuntime | null = null
 
+  declare private readonly positionPoint?: RenderPoint
+
+  declare readonly position: RenderPoint
+
   protected retainPosition(x: number, y: number): void {
     this._x = x
     this._y = y
-    this.position.x = x
-    this.position.y = y
+    if (this.positionPoint) {
+      this.positionPoint.x = x
+      this.positionPoint.y = y
+    }
   }
 
-  readonly position = new RenderPoint((x, y) => {
-    this._x = x
-    this._y = y
-    this.updateEngineProperties({ x, y })
-  })
+  // Keep position on the enumerable public surface without allocating
+  // a point or capturing a callback on nodes that only use scalar writes.
+  private static readonly positionDescriptor = {
+    enumerable: true,
+    configurable: true,
+
+    get(this: RenderNode): RenderPoint {
+      if (this.positionPoint) {
+        return this.positionPoint
+      }
+
+      const point = new RenderPoint(
+        (x, y) => {
+          this._x = x
+          this._y = y
+          this.updateEngineProperties({ x, y })
+        },
+        this._x,
+        this._y
+      )
+
+      Object.defineProperty(this, 'positionPoint', { value: point })
+
+      return point
+    }
+  }
 
   readonly scale = new RenderPoint(
     (scaleX, scaleY) => {
@@ -915,7 +973,9 @@ export class RenderNode {
     this.updateEngineProperties({ skewX, skewY })
   })
 
-  constructor(readonly objectType: RenderEngineObjectType) {}
+  constructor(readonly objectType: RenderEngineObjectType) {
+    Object.defineProperty(this, 'position', RenderNode.positionDescriptor)
+  }
 
   setSourceSpaceOrigin(origin: RenderEnginePoint): void {
     if (!Number.isFinite(origin.x) || !Number.isFinite(origin.y)) {
@@ -945,7 +1005,10 @@ export class RenderNode {
 
   set x(value: number) {
     this._x = value
-    this.position.x = value
+    if (this.positionPoint) {
+      this.positionPoint.x = value
+    }
+
     this.updateEngineProperties({ x: value })
   }
 
@@ -955,7 +1018,10 @@ export class RenderNode {
 
   set y(value: number) {
     this._y = value
-    this.position.y = value
+    if (this.positionPoint) {
+      this.positionPoint.y = value
+    }
+
     this.updateEngineProperties({ y: value })
   }
 
@@ -1211,16 +1277,13 @@ export class RenderNode {
       eventMode: this.eventMode,
       cursor: this.cursor,
       batched: this.batched,
+      ...(this.regionMember && { regionMember: true }),
       transformGroup: this.transformGroup
     }
   }
 
   private getDimensionScaleX(): number {
-    const geometryBounds = (
-      this as RenderNode & {
-        __geometryLocalBounds?: RenderBounds | null
-      }
-    ).__geometryLocalBounds
+    const geometryBounds = this.__geometryLocalBounds
 
     return geometryBounds &&
       geometryBounds.width > 0 &&
@@ -1231,11 +1294,7 @@ export class RenderNode {
   }
 
   private getDimensionScaleY(): number {
-    const geometryBounds = (
-      this as RenderNode & {
-        __geometryLocalBounds?: RenderBounds | null
-      }
-    ).__geometryLocalBounds
+    const geometryBounds = this.__geometryLocalBounds
 
     return geometryBounds &&
       geometryBounds.height > 0 &&
@@ -1400,8 +1459,16 @@ export class RenderNode {
     )
   }
 
+  queryRegionChanges(bounds: TrackedRegion, includes = includeAllRegionNodes) {
+    if (!this.runtime || !this.handle) {
+      throw new Error('Workspace projection is unavailable')
+    }
+
+    return this.runtime.queryRegionChanges(this, bounds, includes)
+  }
+
   queryRegion(
-    bounds: RenderBounds,
+    bounds: RenderRegion,
     includes = includeAllRegionNodes
   ): RenderNode[] {
     if (!this.runtime || !this.handle) {
@@ -1411,11 +1478,22 @@ export class RenderNode {
     return this.runtime.queryRegion(this, bounds, includes)
   }
 
+  prepareInteractionQuery(includes: (node: RenderNode) => boolean): void {
+    this.runtime?.queryRegion(this, null, includes)
+  }
+
   releaseRegionQuery(): void {
     this.runtime?.releaseRegionQuery(this)
   }
 
-  getTransformRelativeTo(ancestor: RenderNode): RenderMatrix {
+  getTransformRelativeTo(
+    ancestor: RenderNode,
+    parentTransform?: RenderMatrix
+  ): RenderMatrix {
+    if (parentTransform && this !== ancestor) {
+      return multiplyMatrices(parentTransform, this.localTransform)
+    }
+
     let transform = this === ancestor ? new RenderMatrix() : this.localTransform
     let parent = this === ancestor ? ancestor : this.parent
 
@@ -1431,24 +1509,27 @@ export class RenderNode {
     return transform
   }
 
-  getBoundsRelativeTo(ancestor: RenderNode): RenderBounds {
-    const transform = this.getTransformRelativeTo(ancestor)
-    const local = this.getPresentationLocalBounds()
-    const points = [
-      { x: local.x, y: local.y },
-      { x: local.x + local.width, y: local.y },
-      { x: local.x, y: local.y + local.height },
-      { x: local.x + local.width, y: local.y + local.height }
-    ].map((point) => transform.apply(point))
-    const x = Math.min(...points.map((point) => point.x))
-    const y = Math.min(...points.map((point) => point.y))
+  get hasOwnInteractionGeometry(): boolean {
+    return this.transformGroup || !!this.__geometryLocalBounds
+  }
 
-    return {
-      x,
-      y,
-      width: Math.max(...points.map((point) => point.x)) - x,
-      height: Math.max(...points.map((point) => point.y)) - y
-    }
+  declare __geometryLocalBounds?: RenderBounds | null
+
+  /** Geometry in local coordinates, independent of content from descendants. */
+  getInteractionBounds(): RenderBounds | null {
+    const local = this.__geometryLocalBounds
+
+    return (
+      local ?? (this.transformGroup ? null : this.getPresentationLocalBounds())
+    )
+  }
+
+  getBoundsRelativeTo(
+    ancestor: RenderNode,
+    transform = this.getTransformRelativeTo(ancestor),
+    local = this.getPresentationLocalBounds()
+  ): RenderBounds {
+    return placeBounds(projectLinearBounds(transform, local), transform)
   }
 
   getBounds(): RenderBounds {
@@ -1572,7 +1653,7 @@ export class RenderGraphics extends RenderContainer {
     {
       runtime: RenderObjectRuntime
       revision: number
-      handles: RenderEngineObjectHandle[]
+      handles: readonly RenderEngineObjectHandle[]
       order: readonly RenderGraphics[]
     }
   >()
@@ -1599,7 +1680,8 @@ export class RenderGraphics extends RenderContainer {
       cached.order.length === graphics.length &&
       (cached.order === graphics ||
         cached.order.every((graphic, index) => graphic === graphics[index]))
-    const handles: RenderEngineObjectHandle[] = reused ? cached.handles : []
+    const resolved: RenderEngineObjectHandle[] = []
+    const handles = reused ? cached.handles : resolved
 
     if (!reused) {
       for (const graphic of graphics) {
@@ -1609,7 +1691,7 @@ export class RenderGraphics extends RenderContainer {
           return false
         }
 
-        handles.push(handle)
+        resolved.push(handle)
       }
     }
 
@@ -1617,7 +1699,7 @@ export class RenderGraphics extends RenderContainer {
       this.positionBindings.set(graphics, {
         runtime,
         revision: runtime.bindingRevision,
-        handles,
+        handles: Object.freeze(handles),
         order: Object.isFrozen(graphics) ? graphics : graphics.slice()
       })
     }
@@ -1699,6 +1781,32 @@ export class RenderGraphics extends RenderContainer {
     runtime.invalidatePositions(graphics)
 
     return true
+  }
+
+  private get hasStroke(): boolean {
+    return this.drawOperations.some((operation) => operation.type === 'stroke')
+  }
+
+  override getInteractionBounds(): RenderBounds | null {
+    // The path alone can exclude painted pixels. Only leaf paint can use
+    // aggregate native bounds without including other document elements.
+    if (
+      this.__geometryLocalBounds &&
+      !this.transformGroup &&
+      !this.children.some((child) => child.regionMember) &&
+      (this.hasStroke ||
+        this.children.some(
+          (child) =>
+            child.visible &&
+            child.renderable &&
+            child instanceof RenderGraphics &&
+            child.hasStroke
+        ))
+    ) {
+      return this.getPresentationLocalBounds()
+    }
+
+    return super.getInteractionBounds()
   }
 
   private drawOperations: RenderEngineDrawOperation[] = []

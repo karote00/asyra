@@ -1,3 +1,5 @@
+export type { TrackedRegion, RegionChanges } from './queries/region-sequence.js'
+export type { RenderRegion } from './types/render-object.js'
 import render, { Render } from './render.js'
 import RenderAdapter, { PixiJSRenderer } from './renderer.js'
 import renderSceneTreeStore from './stores/scene-tree.js'

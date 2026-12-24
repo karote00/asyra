@@ -1,69 +1,100 @@
 import type { Rect } from '@asyra/utils'
 
-export const assertRegionBounds = (bounds: Rect): void => {
+export interface Edges {
+  x: number
+  y: number
+  right: number
+  bottom: number
+}
+
+export function readRegionBounds(bounds: Rect) {
+  if (!bounds) {
+    throw new Error('Region bounds must be finite with nonnegative dimensions')
+  }
+
+  const { x, y, width, height } = bounds
+  const right = x + width
+  const bottom = y + height
+
   if (
-    !bounds ||
-    ![
-      bounds.x,
-      bounds.y,
-      bounds.width,
-      bounds.height,
-      bounds.x + bounds.width,
-      bounds.y + bounds.height
-    ].every(Number.isFinite) ||
-    bounds.width < 0 ||
-    bounds.height < 0
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    !Number.isFinite(right) ||
+    !Number.isFinite(bottom) ||
+    width < 0 ||
+    height < 0
   ) {
     throw new Error('Region bounds must be finite with nonnegative dimensions')
   }
+
+  return { x, y, width, height, right, bottom }
 }
 
 interface Cell<T> {
   x: number
   y: number
-  entries: Map<T, Rect>
-}
-interface Location {
+  entries: Map<T, Edges>
   size: number
-  key: string
+}
+
+interface Level<T> {
+  // Full scans must preserve insertion order across interleaved columns.
+  cells: Set<Cell<T>>
+  columns: Map<number, Map<number, Cell<T>>>
 }
 
 /** One cell per entry; large extents use a coarser level instead of duplicating IDs. */
 export class RegionIndex<T> {
-  private readonly levels = new Map<number, Map<string, Cell<T>>>()
+  private readonly levels = new Map<number, Level<T>>()
 
-  private readonly locations = new Map<T, Location>()
+  private readonly locations = new Map<T, Cell<T>>()
 
   set(id: T, bounds: Rect): void {
-    assertRegionBounds(bounds)
+    const box = readRegionBounds(bounds)
     const size =
       2 **
-      Math.min(
-        1023,
-        Math.max(
-          0,
-          Math.ceil(Math.log2(Math.max(bounds.width, bounds.height, 1)))
-        )
-      )
-    const x = Math.floor((bounds.x + bounds.width / 2) / size)
-    const y = Math.floor((bounds.y + bounds.height / 2) / size)
-    const key = `${x},${y}`
+      Math.min(1023, Math.ceil(Math.log2(Math.max(box.width, box.height, 1))))
+    const x = Math.floor((box.x + box.width / 2) / size)
+    const y = Math.floor((box.y + box.height / 2) / size)
+    const entry = { x: box.x, y: box.y, right: box.right, bottom: box.bottom }
+    const previous = this.locations.get(id)
 
-    this.delete(id)
+    if (previous) {
+      if (previous.size === size && previous.x === x && previous.y === y) {
+        previous.entries.set(id, entry)
+
+        return
+      }
+
+      this.removeEntry(id, previous)
+    }
+
     let level = this.levels.get(size)
 
     if (!level) {
-      this.levels.set(size, (level = new Map()))
+      level = { cells: new Set(), columns: new Map() }
+      this.levels.set(size, level)
     }
 
-    let cell = level.get(key)
+    let column = level.columns.get(x)
+
+    if (!column) {
+      column = new Map()
+      level.columns.set(x, column)
+    }
+
+    let cell = column.get(y)
 
     if (!cell) {
-      level.set(key, (cell = { x, y, entries: new Map() }))
+      cell = { x, y, size, entries: new Map() }
+      column.set(y, cell)
+      level.cells.add(cell)
     }
 
-    cell.entries.set(id, { ...bounds })
-    this.locations.set(id, { size, key })
+    cell.entries.set(id, entry)
+    this.locations.set(id, cell)
   }
 
   has(id: T): boolean {
@@ -71,38 +102,59 @@ export class RegionIndex<T> {
   }
 
   delete(id: T): void {
-    const location = this.locations.get(id)
+    const cell = this.locations.get(id)
 
-    if (!location) {
+    if (cell) {
+      this.removeEntry(id, cell)
+      this.locations.delete(id)
+    }
+  }
+
+  private removeEntry(id: T, cell: Cell<T>): void {
+    cell.entries.delete(id)
+    if (cell.entries.size) {
       return
     }
 
-    const level = this.levels.get(location.size)
-    const cell = level?.get(location.key)
+    const level = this.levels.get(cell.size)
 
-    if (!level || !cell) {
+    const column = level?.columns.get(cell.x)
+
+    if (!level || column?.get(cell.y) !== cell || !level.cells.delete(cell)) {
       throw new Error('Region index location has no owning cell')
     }
 
-    cell.entries.delete(id)
-    if (!cell.entries.size) {
-      level.delete(location.key)
+    column.delete(cell.y)
+    if (!column.size) {
+      level.columns.delete(cell.x)
     }
 
-    if (!level.size) {
-      this.levels.delete(location.size)
+    if (!level.cells.size) {
+      this.levels.delete(cell.size)
     }
-
-    this.locations.delete(id)
   }
 
-  query(bounds: Rect): {
-    values: T[]
-    visitedCells: number
-    checkedEntries: number
-  } {
-    assertRegionBounds(bounds)
+  query(bounds: Rect) {
+    return this.scan(readRegionBounds(bounds))
+  }
+
+  // The scene validates the range before preparing any pending geometry.
+  scan(range: Edges, accept?: (id: T, box: Edges) => boolean) {
+    const { x: left, y: top, right, bottom } = range
     const result = { values: [] as T[], visitedCells: 0, checkedEntries: 0 }
+
+    const checkEntry = (entry: Edges, id: T) => {
+      result.checkedEntries++
+      if (
+        entry.x <= right &&
+        entry.right >= left &&
+        entry.y <= bottom &&
+        entry.bottom >= top &&
+        (!accept || accept(id, entry))
+      ) {
+        result.values.push(id)
+      }
+    }
 
     const visit = (cell: Cell<T> | undefined) => {
       result.visitedCells++
@@ -110,25 +162,15 @@ export class RegionIndex<T> {
         return
       }
 
-      for (const [id, entry] of cell.entries) {
-        result.checkedEntries++
-        if (
-          entry.x <= bounds.x + bounds.width &&
-          entry.x + entry.width >= bounds.x &&
-          entry.y <= bounds.y + bounds.height &&
-          entry.y + entry.height >= bounds.y
-        ) {
-          result.values.push(id)
-        }
-      }
+      cell.entries.forEach(checkEntry)
     }
 
-    for (const [size, cells] of this.levels) {
+    for (const [size, { cells, columns }] of this.levels) {
       // Full cell padding covers the largest entry in this level, including boundaries.
-      const minX = Math.floor(bounds.x / size) - 1
-      const maxX = Math.floor((bounds.x + bounds.width) / size) + 1
-      const minY = Math.floor(bounds.y / size) - 1
-      const maxY = Math.floor((bounds.y + bounds.height) / size) + 1
+      const minX = Math.floor(left / size) - 1
+      const maxX = Math.floor(right / size) + 1
+      const minY = Math.floor(top / size) - 1
+      const maxY = Math.floor(bottom / size) + 1
       const cellCount = (maxX - minX + 1) * (maxY - minY + 1)
 
       if (
@@ -136,8 +178,14 @@ export class RegionIndex<T> {
         [minX, maxX, minY, maxY].every(Number.isSafeInteger)
       ) {
         for (let x = minX; x <= maxX; x++) {
+          const column = columns.get(x)
+
+          if (!column) {
+            continue
+          }
+
           for (let y = minY; y <= maxY; y++) {
-            visit(cells.get(`${x},${y}`))
+            visit(column.get(y))
           }
         }
       } else {
