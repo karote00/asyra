@@ -125,6 +125,25 @@ const DEFAULT_TEST_GRADIENT = {
   metadata: {}
 } as const
 
+// Admission uses client CSS pixels, including the threshold itself.
+// The first frame applies the preview and the next can paint it.
+const sampleDragFraction = async (
+  page: Page,
+  clientDistance: number,
+  step: number
+) => {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
+  )
+
+  return Math.abs(clientDistance) >= FEATURE_MOVEMENT_THRESHOLD.gradientHandle
+    ? (0.9 * step) / 90
+    : 0
+}
+
 // Independent oracle for this fixed white/red/black linear ramp. Interior
 // samples interpolate; moving a handle must not pin colors to the shape edges.
 const expectRampSamples = async (
@@ -240,13 +259,11 @@ test.describe('Gradient Fill Render', () => {
       const currentY = startHandle.y + (clientDeltaY * step) / 90
 
       await page.mouse.move(startHandle.x, currentY, { steps: 1 })
-      await page.waitForTimeout(8)
-      // The existing Feature treats sub-threshold motion as a click, not a drag.
-      const appliedFraction =
-        (clientDeltaY * step) / (90 * (before?.zoom ?? 1)) >
-        FEATURE_MOVEMENT_THRESHOLD.gradientHandle
-          ? (0.9 * step) / 90
-          : 0
+      const appliedFraction = await sampleDragFraction(
+        page,
+        currentY - startHandle.y,
+        step
+      )
 
       // Stay outside the center-axis color-stop overlays throughout the drag.
       const [top, bottom] = await sampleSelectedElementColors(page, [
@@ -337,13 +354,11 @@ test.describe('Gradient Fill Render', () => {
       const currentY = startHandle.y - (clientDeltaY * step) / 90
 
       await page.mouse.move(startHandle.x, currentY, { steps: 1 })
-      await page.waitForTimeout(8)
-      // The existing Feature treats sub-threshold motion as a click, not a drag.
-      const appliedFraction =
-        (clientDeltaY * step) / (90 * (before?.zoom ?? 1)) >
-        FEATURE_MOVEMENT_THRESHOLD.gradientHandle
-          ? (0.9 * step) / 90
-          : 0
+      const appliedFraction = await sampleDragFraction(
+        page,
+        currentY - startHandle.y,
+        step
+      )
 
       // Stay outside the center-axis color-stop overlays throughout the drag.
       const [top, bottom] = await sampleSelectedElementColors(page, [
@@ -384,13 +399,11 @@ test.describe('Gradient Fill Render', () => {
       const currentY = endHandle.y + (clientDeltaY * step) / 90
 
       await page.mouse.move(endHandle.x, currentY, { steps: 1 })
-      await page.waitForTimeout(8)
-      // The existing Feature treats sub-threshold motion as a click, not a drag.
-      const appliedFraction =
-        (clientDeltaY * step) / (90 * (before?.zoom ?? 1)) >
-        FEATURE_MOVEMENT_THRESHOLD.gradientHandle
-          ? (0.9 * step) / 90
-          : 0
+      const appliedFraction = await sampleDragFraction(
+        page,
+        currentY - endHandle.y,
+        step
+      )
 
       // Stay outside the center-axis color-stop overlays throughout the drag.
       const [top, bottom] = await sampleSelectedElementColors(page, [

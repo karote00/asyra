@@ -15,6 +15,44 @@ const pipeName = 'retained-graphics'
 
 export class RetainedGraphics extends Graphics {
   override readonly renderPipeId = pipeName
+
+  // WebGL paint uses the renderer's texture batch. Preserve the caller's
+  // isolation policy independently of the native tessellation batch mode.
+  private paintMode?: 'auto' | 'no-batch'
+
+  get isolatedPaint() {
+    return this.paintMode === 'no-batch'
+  }
+
+  useTextureBatch() {
+    if (this.context.batchMode === 'batch') {
+      return
+    }
+
+    this.paintMode = this.context.batchMode
+    this.context.batchMode = 'batch'
+    this.context.dirty = true
+  }
+
+  get usesTextureBatch() {
+    return this.paintMode !== undefined
+  }
+
+  setPaintBatching(mode: 'auto' | 'no-batch') {
+    if (this.paintMode !== mode) {
+      this.paintMode = mode
+      this.onViewUpdate()
+    }
+  }
+
+  override clear(): this {
+    if (this.paintMode) {
+      this.context.batchMode = this.paintMode
+      this.paintMode = undefined
+    }
+
+    return super.clear()
+  }
 }
 
 interface Slot {
@@ -71,7 +109,7 @@ export class RetainedGraphicsPipe implements RenderPipe<RetainedGraphics> {
     }
   }
 
-  addRenderable(graphic: Graphics, instructions: InstructionSet) {
+  addRenderable(graphic: RetainedGraphics, instructions: InstructionSet) {
     if (hasNoPaint(graphic)) {
       this.slots.set(graphic, null)
 
@@ -82,7 +120,16 @@ export class RetainedGraphicsPipe implements RenderPipe<RetainedGraphics> {
 
     if (!source) {
       this.slots.delete(graphic)
-      this.renderer.renderPipes.graphics.addRenderable(graphic, instructions)
+      const { batch, graphics } = this.renderer.renderPipes
+
+      if (graphic.isolatedPaint) {
+        batch.break(instructions)
+      }
+
+      graphics.addRenderable(graphic, instructions)
+      if (graphic.isolatedPaint) {
+        batch.break(instructions)
+      }
 
       return
     }

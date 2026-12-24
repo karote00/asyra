@@ -2179,12 +2179,30 @@ describe('PixiRenderEngine', () => {
       type: 'destroy-resource',
       resource: raster.resource
     })
-    expect(pixiState.textures.slice(-1)[0]?.destroy).toHaveBeenCalledOnce()
+    const rasterTexture = pixiState.patterns[0].texture
+    const target = graphics.object
+
+    expect(rasterTexture.destroy).not.toHaveBeenCalled()
     await engine.execute({
       type: 'destroy-resource',
       resource: gradient.resource
     })
+    expect(pixiState.gradients[0].destroy).not.toHaveBeenCalled()
+    expect(() =>
+      engine.execute({
+        type: 'draw',
+        object: target,
+        operations: [{ type: 'fill', paint: { resource: gradient.resource } }]
+      })
+    ).toThrow('does not own resource')
+    engine.execute({
+      type: 'draw',
+      object: graphics.object,
+      operations: [{ type: 'clear' }]
+    })
+    expect(rasterTexture.destroy).toHaveBeenCalledOnce()
     expect(pixiState.gradients[0].destroy).toHaveBeenCalledOnce()
+    engine.destroy()
   })
 
   it('updates Pixi mesh geometry and engine-facing object properties', async () => {

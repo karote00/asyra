@@ -1,5 +1,5 @@
 import { ScenePicking } from './scene-picking.js'
-import { createEngineGraphics } from './retained-graphics.js'
+import { createEngineGraphics, RetainedGraphics } from './retained-graphics.js'
 import { StrokeContexts } from './stroke-context.js'
 import { TextChildren } from './text-children.js'
 import { measureTextLayout } from './text-layout.js'
@@ -26,15 +26,14 @@ import {
   type RenderEngineInteractionType,
   type RenderEngineObjectHandle,
   type RenderEngineObjectProperties,
-  type RenderEnginePaint,
   type RenderEngineMeshMaterial,
   type RenderEngineQuery,
   type RenderEngineQueryResult,
-  type RenderEngineResourceDescriptor,
   type RenderEngineResourceHandle
 } from '@asyra/render-engine'
 import {
   Application,
+  RendererType,
   Container,
   Graphics,
   Mesh,
@@ -43,11 +42,7 @@ import {
   Texture,
   type FederatedPointerEvent
 } from 'pixi.js'
-import {
-  createPixiOwnedResource,
-  getPixiGradientResourceKey,
-  type PixiOwnedResource
-} from './pixi-resources.js'
+import { PaintResources } from './paint-resources.js'
 
 type PixiObject = Container | Graphics | Mesh
 
@@ -151,15 +146,7 @@ export class PixiRenderEngine implements RenderEngine {
 
   private objectHandles = new WeakMap<PixiObject, RenderEngineObjectHandle>()
 
-  private readonly resources = new Map<
-    RenderEngineResourceHandle,
-    PixiOwnedResource
-  >()
-
-  private readonly gradientResources = new Map<
-    string,
-    { resource: PixiOwnedResource; users: number }
-  >()
+  private readonly resources = new PaintResources()
 
   private readonly interactionListeners =
     new Set<RenderEngineInteractionListener>()
@@ -450,10 +437,12 @@ export class PixiRenderEngine implements RenderEngine {
 
         if (this.strokes.reuse(object, command.operations)) {
           this.textChildren.trim(object)
+          this.resources.release(this.resources.detach(object))
         } else {
           this.strokes.writable(object)
           let next = this.textChildren.count(object)
           let replaced = false
+          let previous: ReturnType<PaintResources['detach']>
 
           try {
             for (const operation of command.operations) {
@@ -461,12 +450,19 @@ export class PixiRenderEngine implements RenderEngine {
                 next = 0
                 replaced = true
                 object.clear()
+                const held = this.resources.detach(object)
+
+                if (!previous) {
+                  previous = held
+                } else {
+                  this.resources.release(held)
+                }
               } else if (operation.type === 'text') {
                 this.textChildren.draw(
                   object,
                   next,
                   operation,
-                  this.resolvePaint(operation.paint)
+                  this.resources.resolve(object, operation.paint)
                 )
                 next++
               } else {
@@ -475,6 +471,7 @@ export class PixiRenderEngine implements RenderEngine {
             }
           } finally {
             this.textChildren.trim(object, next, replaced)
+            this.resources.release(previous)
           }
 
           this.strokes.remember(object, command.operations)
@@ -486,7 +483,7 @@ export class PixiRenderEngine implements RenderEngine {
       case 'create-resource': {
         const handle = this.createResourceHandle(command.requestId)
 
-        this.resources.set(handle, this.createOwnedResource(command.descriptor))
+        this.resources.create(handle, command.descriptor)
 
         return {
           commandType: command.type,
@@ -496,7 +493,7 @@ export class PixiRenderEngine implements RenderEngine {
       }
 
       case 'destroy-resource':
-        this.destroyOwnedResource(command.resource)
+        this.resources.close(command.resource)
 
         return { commandType: command.type, status: 'applied' }
       case 'resize':
@@ -785,14 +782,11 @@ export class PixiRenderEngine implements RenderEngine {
       this.detachInteractionEvents(this.app.stage)
     }
 
-    for (const handle of [...this.resources.keys()]) {
-      this.destroyOwnedResource(handle)
-    }
-
     for (const object of [...this.objects.values()].reverse()) {
       this.destroyPixiObject(object)
     }
 
+    this.resources.destroy()
     this.objects.clear()
     this.interactionListeners.clear()
     if (this.app) {
@@ -938,7 +932,9 @@ export class PixiRenderEngine implements RenderEngine {
       if (object instanceof Graphics) {
         const batchMode = properties.batched ? 'auto' : 'no-batch'
 
-        if (object.context.batchMode !== batchMode) {
+        if (object instanceof RetainedGraphics && object.usesTextureBatch) {
+          object.setPaintBatching(batchMode)
+        } else if (object.context.batchMode !== batchMode) {
           this.strokes.writable(object)
           object.context.batchMode = batchMode
           object.context.dirty = true
@@ -1082,76 +1078,27 @@ export class PixiRenderEngine implements RenderEngine {
         graphics.closePath()
         break
       case 'fill':
-        graphics.fill(this.resolvePaint(operation.paint) as never)
+        graphics.fill(
+          this.resources.resolve(graphics, operation.paint) as never
+        )
         break
       case 'stroke':
         graphics.stroke({
-          ...(this.resolvePaint(operation.paint) as object),
+          ...(this.resources.resolve(graphics, operation.paint) as object),
           width: operation.width,
           ...(operation.join === undefined ? {} : { join: operation.join })
         } as never)
         break
     }
-  }
 
-  private resolvePaint(paint: RenderEnginePaint): unknown {
-    if (paint.resource) {
-      const resource = this.resources.get(paint.resource)
-
-      if (!resource) {
-        throw new Error('Pixi render engine does not own resource handle')
-      }
-
-      return resource.value
+    if (
+      (operation.type === 'fill' || operation.type === 'stroke') &&
+      operation.paint.resource &&
+      this.app?.renderer.type === RendererType.WEBGL &&
+      graphics instanceof RetainedGraphics
+    ) {
+      graphics.useTextureBatch()
     }
-
-    return {
-      ...(paint.color !== undefined ? { color: paint.color } : {}),
-      ...(paint.alpha !== undefined ? { alpha: paint.alpha } : {})
-    }
-  }
-
-  private createOwnedResource(
-    descriptor: RenderEngineResourceDescriptor
-  ): PixiOwnedResource {
-    const key = getPixiGradientResourceKey(descriptor)
-
-    if (key === undefined) {
-      return createPixiOwnedResource(descriptor)
-    }
-
-    let entry = this.gradientResources.get(key)
-
-    if (!entry) {
-      entry = { resource: createPixiOwnedResource(descriptor), users: 0 }
-      this.gradientResources.set(key, entry)
-    }
-
-    entry.users += 1
-    const leased = entry
-
-    return {
-      value: leased.resource.value,
-
-      destroy: () => {
-        leased.users -= 1
-        if (leased.users === 0) {
-          this.gradientResources.delete(key)
-          leased.resource.destroy?.()
-        }
-      }
-    }
-  }
-
-  private destroyOwnedResource(handle: RenderEngineResourceHandle): void {
-    const resource = this.resources.get(handle)
-
-    if (!resource) {
-      throw new Error('Pixi render engine does not own resource handle')
-    }
-
-    resource.destroy?.()
-    this.resources.delete(handle)
   }
 
   private destroyPixiObject(object: PixiObject): void {
@@ -1187,6 +1134,10 @@ export class PixiRenderEngine implements RenderEngine {
         textureSource: false
       })
     } finally {
+      if (object instanceof Graphics) {
+        this.resources.release(this.resources.detach(object))
+      }
+
       ownedGeometry?.destroy()
     }
   }

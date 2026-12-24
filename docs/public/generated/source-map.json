@@ -850,7 +850,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render-engine-pixi.md",
-          "sha256": "9bf0fe915b2c49cc594e490774bda980389bce71141f49a8c59d6a5889754d0e"
+          "sha256": "3c65553e7079417dd3aa80f9dbea100031957d92766632be738759a471bf5100"
         },
         {
           "path": "packages/render-engine-pixi/package.json",
