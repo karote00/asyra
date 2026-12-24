@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
+import { blogEntry } from '../lib/blog-entry.mjs'
 import {
   cameraTransform,
   createScrollDriver,
@@ -690,7 +691,7 @@ export function SpatialStory({
             <a className="inline-flex min-h-11 items-center" href="/docs">
               Docs
             </a>
-            <a className="inline-flex min-h-11 items-center" href="/blog">
+            <a className="inline-flex min-h-11 items-center" href={blogEntry}>
               Blog
             </a>
             <a className="inline-flex min-h-11 items-center" href="/atlas">
@@ -721,7 +722,7 @@ export function SpatialStory({
               className="absolute right-0 top-full mt-3 grid min-w-56 gap-1 rounded-lg border border-[#183f35]/20 bg-[#f4f1e7] p-4 text-base shadow-xl [&_a]:flex [&_a]:min-h-11 [&_a]:items-center"
             >
               <a href="/docs">Docs</a>
-              <a href="/blog">Blog</a>
+              <a href={blogEntry}>Blog</a>
               <a href="/atlas">Runtime Atlas</a>
               <a href="/asyra-design">Asyra Design</a>
               <a href="/releases">Releases</a>

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 
 import { DialogCloseButton } from '@/components/dialog-close-button'
 import { useModalDialog } from '@/components/use-modal-dialog'
+import { blogEntry } from '@/lib/blog-entry.mjs'
 import { SITE_ACTIONS } from '@/lib/site-interaction-analytics.mjs'
 
 type SiteHeaderProps = Readonly<{
@@ -13,7 +14,7 @@ type SiteHeaderProps = Readonly<{
 
 const supportingNavigation = [
   { href: '/docs', label: 'Docs' },
-  { href: '/blog', label: 'Blog' },
+  { href: blogEntry, label: 'Blog' },
   { href: '/atlas', label: 'Runtime Atlas' },
   { href: '/asyra-design', label: 'Asyra Design' },
   { href: '/releases', label: 'Releases' },
@@ -26,20 +27,26 @@ export function SiteHeader({ variant = 'supporting' }: SiteHeaderProps) {
   const pathname = usePathname()
   const landing = variant === 'landing'
 
-  const navigationLinks = supportingNavigation.map(({ href, label }) => (
-    <Link
-      aria-current={
-        pathname === href || pathname.startsWith(`${href}/`)
-          ? 'page'
-          : undefined
-      }
-      href={href}
-      key={href}
-      onClick={closeDialog}
-    >
-      {label}
-    </Link>
-  ))
+  const navigationLinks = supportingNavigation.map(({ href, label }) =>
+    href === blogEntry ? (
+      <a href={href} key={href} onClick={closeDialog}>
+        {label}
+      </a>
+    ) : (
+      <Link
+        aria-current={
+          pathname === href || pathname.startsWith(`${href}/`)
+            ? 'page'
+            : undefined
+        }
+        href={href}
+        key={href}
+        onClick={closeDialog}
+      >
+        {label}
+      </Link>
+    )
+  )
 
   return (
     <header className={landing ? 'site-header' : 'site-frame-header'}>

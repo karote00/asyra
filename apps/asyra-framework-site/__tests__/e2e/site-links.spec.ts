@@ -26,7 +26,7 @@ const publicRoutes = [
   '/asyra-design',
   '/releases',
   '/roadmap',
-  '/blog',
+  '/blog/How-Much-Asyra',
   ...manifest.pages.map(({ id }) => publicPageHref(id))
 ]
 const allowedExternalOrigins = new Set([

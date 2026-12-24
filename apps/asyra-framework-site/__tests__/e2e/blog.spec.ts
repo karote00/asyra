@@ -26,28 +26,75 @@ async function expectPreview(page: Page, project: string, shapes: boolean) {
   ).toHaveAttribute('data-ready', shapes ? project : 'true')
 }
 
-test('the blog index links to each article at phone and desktop widths', async ({
+const firstArticle = '/blog/How-Much-Asyra'
+const firstTitle = 'How much Asyra do you need?'
+
+test('Blog opens the first article directly on desktop and mobile', async ({
   page
-}, testInfo) => {
-  for (const width of [320, 1440]) {
+}) => {
+  for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 960 })
-    await page.goto('/blog')
-    const links = page.locator('main article h2 a')
-    await expect(links).toHaveCount(articles.length)
-    for (const [index, article] of articles.entries()) {
-      await expect(links.nth(index)).toHaveAttribute(
-        'href',
-        '/blog/' + article.file + '.html'
+    for (const route of ['/', '/docs']) {
+      await page.goto(route)
+      if (width === 320) {
+        await page
+          .locator(
+            route === '/' ? 'header summary' : 'header .navigation-trigger'
+          )
+          .click()
+      }
+      const link = page
+        .locator('header')
+        .getByRole('link', { name: 'Blog', exact: true })
+
+      await expect(link).toHaveAttribute('href', firstArticle)
+      await expect(
+        page
+          .getByRole('navigation', { name: 'Footer navigation' })
+          .getByRole('link', { name: 'Blog', exact: true })
+      ).toHaveAttribute('href', firstArticle)
+      await link.click()
+      await expect(page).toHaveURL(firstArticle)
+      await expect(page.locator('h1')).toHaveText(firstTitle)
+      await expect(page.locator('.library:visible')).toHaveCount(
+        width === 320 ? 0 : 1
       )
+      if (width === 320) {
+        await page.locator('.mobile-index > summary').click()
+      }
+      const library = page.locator('.library:visible')
+      await expect(library.locator('a')).toHaveCount(articles.length)
+      for (const article of articles.slice(1)) {
+        await expect(
+          library.locator('a[href="' + article.file + '.html"]')
+        ).toHaveCount(1)
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(width)
     }
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth)
-    ).toBeLessThanOrEqual(width)
-    await page.screenshot({
-      fullPage: true,
-      path: testInfo.outputPath('blog-' + width + '.png')
-    })
   }
+})
+
+test('the Blog shortcut opens the first article without an index', async ({
+  page
+}) => {
+  for (const path of ['/blog', '/blog/']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(firstArticle)
+    await expect(page.locator('h1')).toHaveText(firstTitle)
+  }
+  await expectPreview(page, 'selection', true)
+  const library = page.locator('.library:visible')
+  await library.scrollIntoViewIfNeeded()
+  await expect(library).toBeInViewport({ ratio: 1 })
+  await library.locator('summary', { hasText: 'Feature System' }).click()
+  await library.getByRole('link', { name: 'Who gets the drag?' }).click()
+  await expect(page).toHaveURL(/\/blog\/Q031(?:\.html)?$/)
+  await expect(page.locator('h1')).toHaveText('Who gets the drag?')
+  await page.locator('.mast a.current').click()
+  await expect(page).toHaveURL(firstArticle)
+  await expect(page.locator('h1')).toHaveText(firstTitle)
 })
 
 for (const { file, projects, snippets } of articles) {
@@ -64,17 +111,12 @@ for (const { file, projects, snippets } of articles) {
           violations.push(message.text())
         }
       })
-      await page.goto('/blog')
-      const link = page.locator(
-        'main article h2 a[href="/blog/' + file + '.html"]'
-      )
-      const title = await link.innerText()
-
-      await link.click()
+      await page.goto('/blog/' + file + '.html')
+      const title = (await page.title()).replace(/ - Asyra Blog$/, '')
       await expect(page.locator('h1')).toHaveText(title)
       await expect(page.locator('.mast a.current')).toHaveAttribute(
         'href',
-        '/blog'
+        firstArticle
       )
       for (const [index, project] of projects.entries()) {
         if (index > 0) {

@@ -19,7 +19,9 @@ with JavaScript disabled.
 
 ## Blog
 
-The `/blog` index links to four self-contained documents in `public/blog/`.
+Blog links open the first article at `/blog/How-Much-Asyra`. The `/blog`
+shortcut redirects there. Each article lists all four entries in its own
+article navigation.
 Use native links so a reader loads a Playground only when opening an article.
 Keep the article files, standalone demo, source downloads and checksum manifests
 together. The examples identify their Framework revision and include their
