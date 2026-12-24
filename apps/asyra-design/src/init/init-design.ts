@@ -22,7 +22,9 @@ export function initDesign({
   disabledFeatures,
   initProgress
 }: DesignComposition = {}) {
-  applyPreset(core, { pointerMoveDuringDrag: false })
+  applyPreset(core, {
+    enginePointerEvents: 'none'
+  })
   initText(core)
   initSelectionInspector(core.defineUIProperty, hierarchyApis.getElementDataMap)
 

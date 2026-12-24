@@ -23,6 +23,7 @@ vi.mock('@asyra/core', async (importOriginal) => ({
 vi.mock('../../contexts', () => ({
   default: {
     setSystemProperty: mocks.setSystemProperty,
+    getSystemProperty: vi.fn(),
     isInUndoRedo: mocks.isInUndoRedo
   }
 }))

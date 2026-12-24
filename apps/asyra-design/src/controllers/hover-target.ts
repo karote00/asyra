@@ -1,6 +1,12 @@
+import { PrimaryToolType } from '../constants'
+import { updateSelectionHover } from './selection-hover'
 import type { SystemContextSnapshot } from '@asyra/utils'
 import { elementApis, systemContextApis } from '../common-apis'
-import { resolveCurrentCanvasHierarchyTarget } from './canvas-hierarchy-target'
+import {
+  clearCanvasHit,
+  sampleCanvasHit,
+  resolveCurrentCanvasHierarchyTarget
+} from './canvas-hierarchy-target'
 
 /** One target policy for pointer events and post-mutation reevaluation. */
 export const publishHoverTarget = (
@@ -24,10 +30,29 @@ export const publishHoverTarget = (
   return { hoveredId }
 }
 
-export const refreshHoverAtPointer = (
-  snapshot: Pick<SystemContextSnapshot, 'mousePosition' | 'keyMeta' | 'keyCtrl'>
-) =>
-  publishHoverTarget(
-    elementApis.getRenderElementIdAtClientPos(snapshot.mousePosition),
-    snapshot
-  )
+type HoverSnapshot = Pick<
+  SystemContextSnapshot,
+  'mousePosition' | 'keyMeta' | 'keyCtrl'
+> &
+  Partial<Pick<SystemContextSnapshot, 'primaryTool' | 'keyShift'>>
+
+export const refreshHoverAtPointer = (snapshot: HoverSnapshot) => {
+  const { mousePosition, primaryTool, keyShift, keyCtrl, keyMeta } = snapshot
+  const useBox =
+    primaryTool === PrimaryToolType.SELECT &&
+    !keyShift &&
+    !keyCtrl &&
+    !keyMeta &&
+    !systemContextApis.getPathEditingVectorId()
+
+  const box = updateSelectionHover(mousePosition, useBox)
+
+  if (box) {
+    clearCanvasHit()
+    systemContextApis.updateHoveredElementId(box.hoveredId)
+
+    return box
+  }
+
+  return publishHoverTarget(sampleCanvasHit(mousePosition), snapshot)
+}

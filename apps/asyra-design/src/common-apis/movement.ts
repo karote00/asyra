@@ -19,9 +19,7 @@ export const movementApis = {
     core.updateLocalComputedData(updates)
   },
 
-  commit(updates: PositionUpdate[]) {
-    // The displayed point can already equal the requested value. Only Props
-    // can decide whether the authored property actually changed.
-    core.updateElementProperties(updates)
+  commit(ids: readonly string[], keys: readonly ('x' | 'y')[]) {
+    core.syncComputedToProperty(ids, keys)
   }
 }

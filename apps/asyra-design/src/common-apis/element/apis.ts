@@ -30,6 +30,7 @@ import type {
 } from './types'
 import { vectorApis } from './vector-apis'
 import { updateElementProperties as applyElementPropertyUpdate } from './update-element-properties'
+import { hierarchyApis } from '../hierarchy'
 import { viewportApis } from '../viewport'
 import { mutationReceipt, type MutationReceipt } from '../mutation-receipt'
 
@@ -328,7 +329,12 @@ export const elementApis = {
   },
 
   getRenderElementIdAtClientPos: (clientPos: PositionData): string | null => {
-    return core.getElementIdAtClientPos(clientPos)
+    const elements = hierarchyApis.getElementDataMap()
+
+    return core.getElementIdAtClientPos(
+      clientPos,
+      (id) => elements[id]?.lock !== true
+    )
   },
 
   getElementType: (elementId: string): string | undefined => {

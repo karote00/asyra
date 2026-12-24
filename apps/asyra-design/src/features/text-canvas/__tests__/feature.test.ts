@@ -129,14 +129,17 @@ it('routes double-click only to an ordinary text editing target', () => {
 
   feature.execution({
     primaryTool: PrimaryToolType.SELECT,
+    hoveredElementId: 'text',
     mousePosition: { x: 10, y: 20 }
   })
   expect(mocks.beginEdit).toHaveBeenCalledWith('text')
+  expect(mocks.getRenderElementIdAtClientPos).not.toHaveBeenCalled()
   mocks.beginEdit.mockClear()
   mocks.getElementType.mockReturnValueOnce('group')
   expect(
     feature.execution({
       primaryTool: PrimaryToolType.SELECT,
+      hoveredElementId: 'text',
       mousePosition: { x: 10, y: 20 }
     })
   ).toBeNull()
@@ -154,6 +157,7 @@ it('preserves the group child-selection step before editing nested text', () => 
   expect(
     feature.execution({
       primaryTool: PrimaryToolType.SELECT,
+      hoveredElementId: 'text',
       mousePosition: { x: 10, y: 20 }
     })
   ).toBeNull()

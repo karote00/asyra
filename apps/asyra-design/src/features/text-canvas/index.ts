@@ -54,9 +54,7 @@ export const textCanvasFeature = defineFeature(
         return null
       }
 
-      const id = elementApis.getRenderElementIdAtClientPos(
-        snapshot.mousePosition
-      )
+      const id = snapshot.hoveredElementId
 
       if (!id || elementApis.getElementType(id) !== TEXT_COMPONENT_TYPE) {
         return null

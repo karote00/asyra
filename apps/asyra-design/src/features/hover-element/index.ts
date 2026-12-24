@@ -28,7 +28,7 @@ export const hoverElementFeature = defineFeature(
     exclusive: false,
 
     execution: (snapshot: SystemContextSnapshot) => {
-      if (snapshot.mouseDragging) {
+      if (snapshot.mouseDown) {
         return null
       }
 
@@ -49,7 +49,7 @@ export const hoverElementRenderHoverFeature = defineFeature(
     exclusive: false,
 
     execution: (snapshot: SystemContextSnapshot) => {
-      if (snapshot.mouseDragging) {
+      if (snapshot.mouseDown) {
         return null
       }
 
@@ -79,7 +79,7 @@ export const hoverElementRenderLeaveFeature = defineFeature(
     exclusive: false,
 
     execution: (snapshot) => {
-      if (snapshot.mouseDragging) {
+      if (snapshot.mouseDown) {
         return null
       }
 

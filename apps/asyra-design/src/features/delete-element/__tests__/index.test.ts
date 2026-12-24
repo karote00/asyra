@@ -56,6 +56,7 @@ vi.mock('../../../common-apis', () => ({
   }
 }))
 vi.mock('../../../controllers/canvas-hierarchy-target', () => ({
+  sampleCanvasHit: mocks.rawHit,
   resolveCurrentCanvasHierarchyTarget: mocks.target
 }))
 

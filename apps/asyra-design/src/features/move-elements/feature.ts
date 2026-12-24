@@ -4,7 +4,7 @@ import {
   type SystemContextSnapshotWithDetail,
   measureBrowserDragPhase
 } from '@asyra/utils'
-import { defineFeature } from '@asyra/core'
+import { defineFeature, type ComputedUpdateBatch } from '@asyra/core'
 import { SessionCancelPolicies } from '@asyra/utils'
 import {
   elementApis,
@@ -19,8 +19,9 @@ import {
   InputSystemEvents,
   PrimaryToolType
 } from '../../constants'
-import { selectedElements } from '../../controllers/element-selection'
 import { resolveCanvasHierarchyTargetAtClientPos } from '../../controllers/canvas-hierarchy-target'
+import { selectedElements } from '../../controllers/element-selection'
+import { isSelectionHovered } from '../../controllers/selection-hover'
 
 interface MoveElementsState {
   pointerStart: PositionData
@@ -30,52 +31,11 @@ interface MoveElementsState {
   samples?: Partial<Record<'x' | 'y', Float64Array>>
   lastPointer?: PositionData
   latest: PositionData | null
-  edits?: { elementId: string; values: Partial<PositionData> }[]
   startedFromSelectionBounds: boolean
   clickTarget?: string | null
   [key: string]: unknown
 }
 
-const selectionContainsPoint = (
-  elementIds: ReadonlySet<string>,
-  point: PositionData
-): boolean => {
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-
-  for (const elementId of elementIds) {
-    if (elementApis.isElementLocked(elementId)) {
-      continue
-    }
-
-    const bounds = elementApis.getElementClientBounds(elementId)
-
-    if (!bounds) {
-      continue
-    }
-
-    minX = Math.min(minX, bounds.x)
-    minY = Math.min(minY, bounds.y)
-    maxX = Math.max(maxX, bounds.x + bounds.width)
-    maxY = Math.max(maxY, bounds.y + bounds.height)
-    // Later bounds can only expand the box. Keep the complete target list.
-    if (
-      point.x >= minX &&
-      point.x <= maxX &&
-      point.y >= minY &&
-      point.y <= maxY
-    ) {
-      return true
-    }
-  }
-
-  return false
-}
-
-// Only a gap or overlapping candidate needs the selection enclosure.
-// A normal selected hover already belongs to the resolved hierarchy.
 function begin(snapshot: SystemContextSnapshot): MoveElementsState | null {
   if (
     snapshot.primaryTool !== PrimaryToolType.SELECT ||
@@ -89,20 +49,21 @@ function begin(snapshot: SystemContextSnapshot): MoveElementsState | null {
   const selection = selectedElements()
   const hovered = snapshot.hoveredElementId
 
-  if (
-    (hovered && selection.has(hovered)) ||
-    ((!hovered || selection.size > 1) &&
-      selectionContainsPoint(selection, pointerStart))
-  ) {
+  const box =
+    !snapshot.keyMeta &&
+    !snapshot.keyCtrl &&
+    isSelectionHovered(selection, pointerStart)
+
+  if (box || (hovered && selection.has(hovered))) {
     return {
       pointerStart,
       latest: null,
       startedFromSelectionBounds: true,
-      clickTarget: hovered ?? undefined
+      clickTarget: box ? undefined : hovered
     }
   }
 
-  const id = hovered ?? resolveCanvasHierarchyTargetAtClientPos(snapshot)
+  const id = hovered
 
   if (
     !id ||
@@ -156,36 +117,27 @@ function applyPoint(state: MoveElementsState, point: PositionData) {
   }
 
   const origins = (state.origins ??= movementApis.origins(ids))
-  const edits = (state.edits ??= ids.map((elementId) => ({
-    elementId,
-    values: {} as Partial<PositionData>
-  })))
   const samples = (state.samples ??= {} as Partial<
     Record<'x' | 'y', Float64Array>
   >)
-  const fields: { key: 'x' | 'y'; values: Float64Array }[] = []
+  const fields: ComputedUpdateBatch['fields'][number][] = []
 
   const setAxis = (key: 'x' | 'y', base: Float64Array, delta: number) => {
     const values = (samples[key] ??= new Float64Array(ids.length))
 
     if (delta === 0) {
       values.set(base)
-      if (key === 'x') {
-        for (const edit of edits) {
-          delete edit.values.x
-        }
-      } else {
-        for (const edit of edits) {
-          delete edit.values.y
-        }
-      }
     } else {
       for (let i = 0; i < ids.length; i++) {
-        values[i] = edits[i].values[key] = base[i] + delta
+        values[i] = base[i] + delta
       }
     }
 
-    fields.push({ key, values })
+    fields.push({
+      key,
+      values,
+      offset: { origins: base, from: previous[key] - start[key], to: delta }
+    })
   }
 
   if (changeX) {
@@ -259,8 +211,15 @@ export const moveElementsSession = {
         return
       }
 
+      // A box drag never needs a child. Resolve only a confirmed plain click.
       const hoveredElementId =
-        state.clickTarget ?? resolveCanvasHierarchyTargetAtClientPos(snapshot)
+        state.clickTarget === undefined
+          ? resolveCanvasHierarchyTargetAtClientPos({
+              mousePosition: state.pointerStart,
+              keyMeta: snapshot.keyMeta,
+              keyCtrl: snapshot.keyCtrl
+            })
+          : state.clickTarget
       const hoveredSelectionId =
         hoveredElementId &&
         !elementApis.isElementLocked(hoveredElementId) &&
@@ -293,13 +252,14 @@ export const moveElementsSession = {
       const point = state.latest,
         start = state.dragStartWorkspacePos
 
-      if (
-        point &&
-        start &&
-        state.edits &&
-        (point.x !== start.x || point.y !== start.y)
-      ) {
-        movementApis.commit(state.edits)
+      if (point && start && state.ids) {
+        const keys = (['x', 'y'] as const).filter(
+          (key) => point[key] !== start[key]
+        )
+
+        if (keys.length) {
+          movementApis.commit(state.ids, keys)
+        }
       }
     } catch (error) {
       restorePreview(state)

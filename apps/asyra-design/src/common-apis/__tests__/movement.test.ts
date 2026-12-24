@@ -5,6 +5,7 @@ import { movementApis } from '../movement'
 
 const core = vi.hoisted(() => ({
   readElementPropertyValues: vi.fn(),
+  syncComputedToProperty: vi.fn(),
   getElementComputedReader: vi.fn()
 }))
 
@@ -38,4 +39,15 @@ it('samples ordinary edit positions once without querying any Computed reader', 
   core.getElementComputedReader.mockReturnValue({ get: vi.fn(() => 1) })
   movementApis.origins(['a'])
   expect(core.getElementComputedReader).not.toHaveBeenCalled()
+})
+
+it('syncs only the gesture fields once in order without an App reader', () => {
+  vi.clearAllMocks()
+  movementApis.commit(['b', 'a'], ['y'])
+  expect(core.syncComputedToProperty).toHaveBeenCalledExactlyOnceWith(
+    ['b', 'a'],
+    ['y']
+  )
+  expect(core.getElementComputedReader).not.toHaveBeenCalled()
+  expect(core.readElementPropertyValues).not.toHaveBeenCalled()
 })
