@@ -1,3 +1,4 @@
+import { cloneValue } from './value-clone.js'
 import { prepareAtomicFieldReplay } from './atomic-field-replay.js'
 import {
   prepareReversibleFields,
@@ -6,6 +7,7 @@ import {
 } from './shared-fields.js'
 import {
   StagedFieldEntry,
+  retainHistoryEntries,
   createStagedFieldBatch,
   expandFieldInverse,
   stagedPublications,
@@ -43,7 +45,7 @@ interface PendingHistoryGroup {
 }
 
 interface FactoryHistoryEntry {
-  readonly entries: readonly TransactionJournalEntry[]
+  entries: readonly TransactionJournalEntry[]
   readonly progressiveDeliverySequence?: FactoryMutationDeliverySequence
   readonly sourceBatches?: readonly SharedDeliveryBatch[]
   readonly sourceSliceIds?: ReadonlyMap<string, string>
@@ -3384,11 +3386,14 @@ class DataTransact {
         replayOutputIndex < replayEvents.length;
         replayOutputIndex += 1
       ) {
-        const replayEvent = replayEvents[replayOutputIndex]
+        const source = replayEvents[replayOutputIndex]
 
-        if (!replayEvent) {
+        if (!source) {
           continue
         }
+
+        // A replay handler may adopt a value into mutable application state.
+        const replayEvent = mode === 'rollback' ? source : cloneValue(source)
 
         const shared = sharedOutputs?.[replayOutputIndex]
         let restorationEvents: AllEvent[] | undefined
@@ -4399,6 +4404,9 @@ class DataTransact {
                   sharedPublications.push(publication)
                 }
               })
+              if (historyTransition && counts?.undoableChangeCount) {
+                history.entries = retainHistoryEntries(history.entries)
+              }
             } catch (error) {
               this.rollbackFailure = toReplayFailure(error)
               const historyFailures: unknown[] = []

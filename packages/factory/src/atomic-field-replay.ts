@@ -12,6 +12,7 @@ import type {
   SharedPublicationDelivery
 } from './shared-delivery.js'
 import {
+  copyFieldValues,
   toSharedChannelPayload,
   type SharedOptionProjections
 } from './shared-fields.js'
@@ -80,10 +81,16 @@ export function prepareAtomicFieldReplay(
 
     const canonical = (entry.event as { payload: UpdatePropertyChange }).payload
     const shared = source.changes[index] as UpdatePropertyChange
-    const replay = undo ? swap(canonical) : canonical
-    const event = undo
-      ? ({ type: entry.event.type, payload: replay } as AllEvent)
-      : entry.event
+    const replay = copyFieldValues(canonical)
+
+    if (undo) {
+      const after = replay.after
+
+      replay.after = replay.before
+      replay.before = after
+    }
+
+    const event = { type: entry.event.type, payload: replay } as AllEvent
     const channelSource = shared === canonical ? replay : shared
     const payload = toSharedChannelPayload(
       undo && shared !== canonical ? swap(shared) : channelSource,

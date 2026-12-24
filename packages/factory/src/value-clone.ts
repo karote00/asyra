@@ -15,14 +15,29 @@ export const cloneValue = <T>(
     return existing as T
   }
 
-  const clone: object = Array.isArray(value)
-    ? []
-    : Object.create(Object.getPrototypeOf(value))
+  const array: unknown[] | undefined = Array.isArray(source)
+    ? new Array(source.length)
+    : undefined
+  const clone: object = array ?? Object.create(Object.getPrototypeOf(value))
 
   seen.set(source, clone)
-  Reflect.ownKeys(source).forEach((key) => {
-    if (Array.isArray(source) && key === 'length') {
-      return
+  Reflect.ownKeys(source).forEach((key, index) => {
+    if (array) {
+      if (key === 'length') {
+        return
+      }
+
+      // Ordinary indexed writes have the same writable, enumerable and
+      // configurable attributes as a detached snapshot. Keep sparse and
+      // custom properties on the descriptor path.
+      if (
+        key === String(index) &&
+        Object.prototype.propertyIsEnumerable.call(source, key)
+      ) {
+        array[index] = cloneValue(Reflect.get(source, key), seen)
+
+        return
+      }
     }
 
     const descriptor = Object.getOwnPropertyDescriptor(source, key)
@@ -41,9 +56,6 @@ export const cloneValue = <T>(
       writable: true
     })
   })
-  if (Array.isArray(source) && Array.isArray(clone)) {
-    clone.length = source.length
-  }
 
   return clone as T
 }

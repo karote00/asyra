@@ -10,6 +10,8 @@ import {
   type TransactionPayload
 } from './transaction-journal.js'
 
+import { cloneValue } from './value-clone.js'
+
 type TransactionPayloadOptions = NonNullable<TransactionPayload['options']>
 export type SharedOptionProjections = Map<
   NonNullable<UpdateTransactionEvent['options']>,
@@ -103,6 +105,24 @@ export const toSharedChannelPayload = (
   return payload
 }
 
+export function copyFieldValues<T extends { before: unknown; after: unknown }>(
+  field: T
+): T {
+  const copy = { ...field }
+  let seen: WeakMap<object, unknown> | undefined
+
+  for (const name in copy) {
+    const value = copy[name]
+
+    if (value !== null && typeof value === 'object') {
+      seen ??= new WeakMap()
+      copy[name] = cloneValue(value, seen)
+    }
+  }
+
+  return copy
+}
+
 // Only the built-in, single-record swap is fully described by its two
 // values. Other event shapes still require ordinary admission and inversion.
 export function prepareReversibleFields(
@@ -164,11 +184,14 @@ export function prepareReversibleFields(
       return
     }
 
-    const orderedIds = evidence.orderedIds
-    const change = toSharedChannelPayload(payload, options, projections)
+    // A reversible field owns both directions. Detach its input once before
+    // building the lazy forward and inverse evidence from that same value.
+    const orderedIds = [evidence.orderedIds[0]]
+    const owned = copyFieldValues(payload)
+    const change = toSharedChannelPayload(owned, options, projections)
     const entry = new StagedFieldEntry(
       firstIndex + i,
-      { type: EventTypes.UPDATE_PROPERTY, payload } as AllEvent,
+      { type: EventTypes.UPDATE_PROPERTY, payload: owned } as AllEvent,
       orderedIds,
       policy,
       'action',
