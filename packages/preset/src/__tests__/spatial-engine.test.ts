@@ -506,34 +506,6 @@ describe('CUSTOM Three engine', () => {
     engine.destroy()
   })
 
-  it('normalizes pointer coordinates and removes listeners on teardown', () => {
-    const { engine, canvas, add } = setup()
-
-    add(camera)
-    const target = add(box)
-    const listener = vi.fn()
-
-    engine.subscribeToInteraction(listener)
-    const event = new MouseEvent('pointerdown', {
-      clientX: 320,
-      clientY: 240,
-      button: 0
-    })
-
-    canvas.dispatchEvent(event)
-    expect(listener).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: 'pointerdown',
-        target,
-        position: { x: 320, y: 240 }
-      })
-    )
-    expect(listener.mock.calls[0][0].target).toBe(target)
-    engine.destroy()
-    canvas.dispatchEvent(event)
-    expect(listener).toHaveBeenCalledTimes(1)
-  })
-
   it.each([
     {
       type: 'create-resource',

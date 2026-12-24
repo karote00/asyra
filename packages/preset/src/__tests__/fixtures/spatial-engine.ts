@@ -31,7 +31,9 @@ export const box: SpatialDescriptor = {
 }
 
 export const setup = (
-  configureDriver?: (driver: GraphicsDriver) => void,
+  configureDriver?:
+    | ((driver: GraphicsDriver) => void)
+    | Pick<SpatialEngineOptions, 'enginePointerEvents'>,
   resolution = 1,
   batchMeshes = false,
   createEnvironment?: EnginePlatform['createEnvironment'],
@@ -78,7 +80,10 @@ export const setup = (
       renderTarget = value
     }
   })
-  configureDriver?.(driver)
+  if (typeof configureDriver === 'function') {
+    configureDriver(driver)
+  }
+
   let pending: FrameRequestCallback | undefined
   const engine = new ThreeEngine(
     {
@@ -98,7 +103,11 @@ export const setup = (
         pending = undefined
       }
     },
-    { batchMeshes, readDescriptor }
+    {
+      batchMeshes,
+      readDescriptor,
+      ...(typeof configureDriver === 'object' ? configureDriver : {})
+    }
   )
   const root = engine.initialize({
     host: document.createElement('div'),

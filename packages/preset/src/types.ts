@@ -17,6 +17,8 @@ export type PresetApplyErrorCode =
 export interface ApplyPresetOptions {
   /** Keep targeted Pixi move events during a 2D drag. Defaults to true. */
   pointerMoveDuringDrag?: boolean
+  /** Automatic engine targeting. Explicit queries and Input remain available in all modes. */
+  enginePointerEvents?: 'all' | 'move' | 'none'
   profile?: PresetProfile
   defaults?: readonly PresetDefaultId[]
   spatial?: SpatialPresentationOptions

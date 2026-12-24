@@ -25,6 +25,7 @@ export interface ResolvedPresetRequest {
   readonly selectedDefaults: readonly PresetDefaultId[]
   readonly appliedDefaults: readonly PresetDefaultId[]
   readonly pointerMoveDuringDrag?: boolean
+  readonly enginePointerEvents?: ApplyPresetOptions['enginePointerEvents']
   readonly spatial?: SpatialPresentationOptions
 }
 
@@ -32,7 +33,8 @@ const allowedOptionKeys = new Set<keyof ApplyPresetOptions>([
   'profile',
   'defaults',
   'spatial',
-  'pointerMoveDuringDrag'
+  'pointerMoveDuringDrag',
+  'enginePointerEvents'
 ])
 
 const fail = (code: PresetApplyError['code'], message: string): never => {
@@ -172,15 +174,30 @@ export const resolvePresetRequest = (
   const selectedDefaults = resolveSelectedDefaults(options.defaults)
   const appliedDefaults = expandDefaults(selectedDefaults)
 
+  const { enginePointerEvents, pointerMoveDuringDrag } = options
+
   if (
-    options.pointerMoveDuringDrag !== undefined &&
-    (typeof options.pointerMoveDuringDrag !== 'boolean' ||
-      profile !== PresetProfiles['2D'] ||
+    enginePointerEvents !== undefined &&
+    (!['all', 'move', 'none'].includes(enginePointerEvents) ||
+      profile === PresetProfiles.CUSTOM ||
       !appliedDefaults.includes(PresetDefaults.INPUT))
   ) {
     return fail(
       PRESET_APPLY_ERROR_CODES.INVALID_OPTIONS,
-      'Pointer move delivery during drag requires a boolean and the 2D Input default'
+      'enginePointerEvents requires all, move or none and a built-in profile with Input'
+    )
+  }
+
+  if (
+    pointerMoveDuringDrag !== undefined &&
+    (typeof pointerMoveDuringDrag !== 'boolean' ||
+      profile !== PresetProfiles['2D'] ||
+      enginePointerEvents === 'none' ||
+      !appliedDefaults.includes(PresetDefaults.INPUT))
+  ) {
+    return fail(
+      PRESET_APPLY_ERROR_CODES.INVALID_OPTIONS,
+      'pointerMoveDuringDrag requires a boolean and 2D input with engine movement'
     )
   }
 
@@ -244,6 +261,7 @@ export const resolvePresetRequest = (
 
   return Object.freeze({
     profile,
+    ...(enginePointerEvents !== undefined ? { enginePointerEvents } : {}),
     ...(options.pointerMoveDuringDrag !== undefined
       ? { pointerMoveDuringDrag: options.pointerMoveDuringDrag }
       : {}),
