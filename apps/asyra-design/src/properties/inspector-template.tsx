@@ -1,22 +1,18 @@
 import { inspectorRows, inspectorRowAttribute } from './inspector-registry'
 import { NodeFieldInput } from './node-field-input'
-import { createContext, useContext, useSyncExternalStore } from 'react'
+import { InspectorTemplates } from './inspector-context'
+import { useContext, useSyncExternalStore } from 'react'
 import { updateSelectedElementProperties } from '../controllers/scene-tree'
 import { useProperty } from '../hooks'
 import { InspectorNumberInput } from './geometry-input'
 import type {
   InspectorFields,
-  InspectorItemSource,
   InspectorNumberItem,
   InspectorRowId
 } from './inspector-contract'
 
 type Field = InspectorFields[InspectorRowId]
 const labels = { x: 'X', y: 'Y', width: 'W', height: 'H' }
-
-export const InspectorTemplates = createContext<
-  Readonly<Record<InspectorRowId, InspectorItemSource>> | undefined
->(undefined)
 
 function NativeInput({ field }: { field: Field }) {
   const value = useProperty<number | string>(field)

@@ -91,8 +91,7 @@ export function normalizeGroupSelection(
 
 export type SelectionRelation = 'ancestor' | 'descendant'
 
-/** Walk only selected paths and queried (typically virtualized) rows. */
-export function groupSelectionRelations(
+function selectedAncestors(
   selected: ReadonlySet<string>,
   read: ReadSelectionRow
 ) {
@@ -107,12 +106,95 @@ export function groupSelectionRelations(
     }
   }
 
+  return ancestors
+}
+
+/** Share one search budget across queries for the current hierarchy and membership. */
+export function groupSelectionRelations(
+  selected: ReadonlySet<string>,
+  read: ReadSelectionRow,
+  childrenOf?: (id: string) => readonly string[] | undefined
+) {
+  let remaining = selected.size
+  let ancestors: Set<string> | undefined
+  let containers: Map<string, boolean> | undefined
+
+  function hasSelectedChild(id: string): boolean {
+    if (ancestors) {
+      return ancestors.has(id)
+    }
+
+    if (!childrenOf) {
+      ancestors = selectedAncestors(selected, read)
+
+      return ancestors.has(id)
+    }
+
+    const known = containers?.get(id)
+
+    if (known !== undefined) {
+      return known
+    }
+
+    const children = childrenOf(id)
+
+    if (!children?.length) {
+      return false
+    }
+
+    // Visit only the next child, even for a very wide collapsed container.
+    // The explicit stack also supports deeply nested hierarchies.
+    const stack = [{ children, next: 0 }]
+
+    containers ??= new Map()
+    while (stack.length) {
+      const level = stack[stack.length - 1]
+
+      if (level.next === level.children.length) {
+        stack.pop()
+        continue
+      }
+
+      if (!remaining) {
+        ancestors = selectedAncestors(selected, read)
+        containers = undefined
+
+        return ancestors.has(id)
+      }
+
+      remaining--
+      const child = level.children[level.next++]
+
+      const cached = containers.get(child)
+
+      if (selected.has(child) || cached) {
+        containers.set(id, true)
+
+        return true
+      }
+
+      if (cached === false) {
+        continue
+      }
+
+      const nested = childrenOf(child)
+
+      if (nested?.length) {
+        stack.push({ children: nested, next: 0 })
+      }
+    }
+
+    containers.set(id, false)
+
+    return false
+  }
+
   return (id: string): SelectionRelation | undefined => {
     if (!selected.size || selected.has(id)) {
       return
     }
 
-    if (ancestors.has(id)) {
+    if (hasSelectedChild(id)) {
       return 'ancestor'
     }
 

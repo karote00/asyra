@@ -1,6 +1,8 @@
 import { UIItems } from '../workspace/ui-parts'
 import {
   type CSSProperties,
+  type HTMLAttributes,
+  useSyncExternalStore,
   type MouseEvent,
   type PointerEvent,
   useCallback
@@ -17,13 +19,11 @@ import { ElementIcon } from './ElementIcon'
 import { ElementRowActions } from './ElementRowActions'
 import { GroupDisclosure } from './GroupDisclosure'
 
-import type { SelectionRelation } from '@asyra/preset'
+import { useRowState, type RowState } from './row-state'
 
 interface ElementData {
-  relation?: SelectionRelation
+  rows: RowState
   elementId: string
-  isSelected: boolean
-  isHovered: boolean
   depth: number
   canExpand: boolean
   isExpanded: boolean
@@ -40,60 +40,22 @@ type ContentRowStyle = CSSProperties & {
   '--content-row-indent': string
 }
 
-const Element = ({
+// A selection elsewhere in the hierarchy only changes the row decoration.
+// Keep its identity, disclosures and actions on their own existing inputs.
+function LayerRow({
+  rows,
   elementId,
-  relation,
+  depth,
+  dropState,
   isSelected,
   isHovered,
-  depth,
-  canExpand,
-  isExpanded,
-  dropState,
-  onToggleGroup,
-  onSelect,
-  onPointerDown
-}: ElementData) => {
-  const elementData = useElementData(elementId)
-
-  if (!elementData) {
-    return null
-  }
-
-  const { id, name, type, lock, visible } = elementData as ElementRawData
-  const handleElementClick = useCallback(
-    (e: MouseEvent<HTMLDivElement>) => {
-      e.stopPropagation()
-      onSelect(e, id)
-    },
-    [id, onSelect]
+  ...attributes
+}: Pick<ElementData, 'rows' | 'elementId' | 'depth' | 'dropState'> &
+  ReturnType<typeof useRowState> &
+  HTMLAttributes<HTMLDivElement>) {
+  const relation = useSyncExternalStore(rows.subscribeSelection, () =>
+    rows.relation(elementId)
   )
-  const handleElementMouseEnter = useCallback(() => {
-    setHoveredElementId(id)
-  }, [id])
-  const handleElementMouseLeave = useCallback(() => {
-    setHoveredElementId(null)
-  }, [])
-  const handlePointerDown = useCallback(
-    (event: PointerEvent<HTMLDivElement>) => {
-      onPointerDown(event, id)
-    },
-    [id, onPointerDown]
-  )
-  const handleToggleLock = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
-      event.stopPropagation()
-      toggleElementLock(id)
-    },
-    [id]
-  )
-  const handleToggleVisible = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
-      event.stopPropagation()
-      toggleElementVisible(id)
-    },
-    [id]
-  )
-
   let background = relation ? 'rgba(13,153,255,0.065)' : undefined
 
   if (isHovered) {
@@ -141,6 +103,73 @@ const Element = ({
     <div
       className="layer-item flex items-center justify-between cursor-default pr-1 pl-[var(--content-row-indent)]"
       style={contentRowStyle}
+      data-selection-relation={relation}
+      {...attributes}
+    />
+  )
+}
+
+const Element = ({
+  elementId,
+  rows,
+  depth,
+  canExpand,
+  isExpanded,
+  dropState,
+  onToggleGroup,
+  onSelect,
+  onPointerDown
+}: ElementData) => {
+  const { isSelected, isHovered } = useRowState(rows, elementId)
+  const elementData = useElementData(elementId)
+
+  if (!elementData) {
+    return null
+  }
+
+  const { id, name, type, lock, visible } = elementData as ElementRawData
+  const handleElementClick = useCallback(
+    (e: MouseEvent<HTMLDivElement>) => {
+      e.stopPropagation()
+      onSelect(e, id)
+    },
+    [id, onSelect]
+  )
+  const handleElementMouseEnter = useCallback(() => {
+    setHoveredElementId(id)
+  }, [id])
+  const handleElementMouseLeave = useCallback(() => {
+    setHoveredElementId(null)
+  }, [])
+  const handlePointerDown = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      onPointerDown(event, id)
+    },
+    [id, onPointerDown]
+  )
+  const handleToggleLock = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      event.stopPropagation()
+      toggleElementLock(id)
+    },
+    [id]
+  )
+  const handleToggleVisible = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      event.stopPropagation()
+      toggleElementVisible(id)
+    },
+    [id]
+  )
+
+  return (
+    <LayerRow
+      rows={rows}
+      elementId={id}
+      depth={depth}
+      dropState={dropState}
+      isSelected={isSelected}
+      isHovered={isHovered}
       onClick={handleElementClick}
       onPointerDown={handlePointerDown}
       onMouseEnter={handleElementMouseEnter}
@@ -152,7 +181,6 @@ const Element = ({
       data-layer-drag-eligible={!lock}
       data-layer-drop-state={dropState ?? undefined}
       data-selected={isSelected}
-      data-selection-relation={relation}
       data-layer-depth={depth}
     >
       <UIItems
@@ -206,7 +234,7 @@ const Element = ({
           )
         }}
       />
-    </div>
+    </LayerRow>
   )
 }
 

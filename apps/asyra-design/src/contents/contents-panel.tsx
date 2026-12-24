@@ -1,4 +1,4 @@
-import { groupSelectionRelations } from '@asyra/preset'
+import { createRowState } from './row-state'
 import { UIItems } from '../workspace/ui-parts'
 import React, {
   type PointerEvent as ReactPointerEvent,
@@ -46,24 +46,19 @@ import {
   type LayerPointerSession,
   updateLayerPointerSession
 } from '../controllers/layer-pointer-session'
-import {
-  useElementSelection,
-  useElementDataMap,
-  useFlattenedIdsData,
-  useHoveredElementId
-} from '../providers'
+import { useElementDataMap, useFlattenedIdsData } from '../providers'
+
+const estimateSize = () => (ROW_HEIGHT + 2) * 4
 
 const Contents: React.FC = () => {
   const panelRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const flattenedIds = useFlattenedIdsData()
   const elementDataMap = useElementDataMap()
-  const elementSelection = useElementSelection()
-  const relationFor = useMemo(
-    () => groupSelectionRelations(elementSelection, (id) => elementDataMap[id]),
-    [elementSelection, elementDataMap]
+  const rows = useMemo(
+    () => createRowState((id) => elementDataMap[id]),
+    [elementDataMap]
   )
-  const hoveredElementId = useHoveredElementId()
   const lastSelectedId = useRef<string | null>(null)
   const activeLayerMove = useRef<{
     pointerSession: LayerPointerSession
@@ -91,14 +86,17 @@ const Contents: React.FC = () => {
     () => (visibleRows ? visibleRows.map((row) => row.id) : flattenedIds),
     [flattenedIds, visibleRows]
   )
+  const getItemKey = useCallback(
+    (index: number) => visibleIds[index] ?? index,
+    [visibleIds]
+  )
+  const getScrollElement = useCallback(() => scrollRef.current, [])
   const rowVirtualizer = useVirtualizer({
     count: visibleIds.length,
 
-    getItemKey: (index) => visibleIds[index] ?? index,
-
-    getScrollElement: () => scrollRef.current,
-
-    estimateSize: () => (ROW_HEIGHT + 2) * 4, // padding is 2
+    getItemKey,
+    getScrollElement,
+    estimateSize,
 
     overscan: 5
   })
@@ -156,7 +154,7 @@ const Contents: React.FC = () => {
       const rangeSelection = getVisibleRangeSelection({
         canonicalIds: flattenedIds,
         visibleIds,
-        selectedIds: elementSelection,
+        selectedIds: rows.selected(),
         anchorId: lastSelectedId.current,
         clickedId: elementId
       })
@@ -168,13 +166,7 @@ const Contents: React.FC = () => {
       selectElements(rangeSelection.selectedIds)
       lastSelectedId.current = rangeSelection.anchorId
     },
-    [
-      consumeSuppressedClick,
-      elementSelection,
-      flattenedIds,
-      selectElements,
-      visibleIds
-    ]
+    [consumeSuppressedClick, rows, flattenedIds, selectElements, visibleIds]
   )
   const handleToggleGroup = useCallback((groupId: string) => {
     setCollapsedGroupIds((current) => {
@@ -232,7 +224,7 @@ const Contents: React.FC = () => {
 
       const sourceResult = deriveLayerMoveSource({
         sourceElementId: elementId,
-        selectedIds: [...elementSelection],
+        selectedIds: [...rows.selected()],
         flattenedIds,
         elementDataMap
       })
@@ -272,7 +264,7 @@ const Contents: React.FC = () => {
           }
         })
     },
-    [clearLayerMovePresentation, elementDataMap, elementSelection, flattenedIds]
+    [clearLayerMovePresentation, elementDataMap, rows, flattenedIds]
   )
 
   const handleLayerPointerMove = useCallback(
@@ -557,9 +549,7 @@ const Contents: React.FC = () => {
                           >
                             <Element
                               elementId={elementId}
-                              isSelected={elementSelection.has(elementId)}
-                              relation={relationFor(elementId)}
-                              isHovered={hoveredElementId === elementId}
+                              rows={rows}
                               depth={row.depth}
                               canExpand={row.canExpand}
                               isExpanded={row.isExpanded}

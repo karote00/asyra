@@ -6,9 +6,7 @@ import type {
 } from '../properties/inspector-contract'
 import { dimensionRow, inspectorRows } from '../properties/inspector-registry'
 import { InspectorTemplateRow } from '../properties/inspector-template'
-import { useElementSelection } from '../providers'
-import { supportsSizeEdits } from '../common-apis/element/geometry-policy'
-import core from '../contexts'
+import { useSelectionInspector } from '../providers'
 
 function InspectorControls({
   id,
@@ -17,15 +15,10 @@ function InspectorControls({
   id: InspectorRowId
   enabled: boolean
 }) {
-  const selected = useElementSelection()
-  const dimension = id === dimensionRow.id
+  const inspector = useSelectionInspector()
   const sizeUnavailable =
-    dimension &&
-    [...selected].some(
-      (elementId) =>
-        !supportsSizeEdits(core.getElementMetadata(elementId)?.type)
-    )
-  const editable = enabled && selected.size > 0 && !sizeUnavailable
+    id === dimensionRow.id && inspector?.dimensionsUnavailable
+  const editable = enabled && !!inspector && !sizeUnavailable
 
   return (
     <fieldset

@@ -1,4 +1,6 @@
 import { applyPreset } from '@asyra/preset'
+import { initSelectionInspector } from './derived-state/selection-inspector'
+import { hierarchyApis } from '../common-apis/hierarchy'
 import { initText } from './capabilities/init-text'
 import core from '../contexts'
 import { initAreaSelection } from './capabilities/init-area-selection'
@@ -22,6 +24,7 @@ export function initDesign({
 }: DesignComposition = {}) {
   applyPreset(core, { pointerMoveDuringDrag: false })
   initText(core)
+  initSelectionInspector(core.defineUIProperty, hierarchyApis.getElementDataMap)
 
   // DEV runtime diagnostics are loaded from an optional package subpath.
   void initCanvasPipelineDebugger()
