@@ -101,12 +101,7 @@ test.describe('Gradient Fill Handles', () => {
       return readTestCapture('gradient-preview-deliveries')
     })
 
-    expect(previewDeliveries).toContainEqual(
-      expect.objectContaining({
-        options: expect.objectContaining({ sharedDelivery: 'immediate' })
-      })
-    )
-    const previewDeliveryCount = previewDeliveries.length
+    expect(previewDeliveries).toEqual([])
 
     await page.mouse.up()
     const finalDeliveries = await page.evaluate(async () => {
@@ -115,7 +110,7 @@ test.describe('Gradient Fill Handles', () => {
       return readTestCapture('gradient-preview-deliveries')
     })
 
-    expect(finalDeliveries).toHaveLength(previewDeliveryCount)
+    expect(finalDeliveries).toHaveLength(1)
     await page.evaluate(async () => {
       const { stopTestCapture } = await import('../src/testing/runtime-access')
 

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getElementById: vi.fn(),
   patchElementProperties: vi.fn(),
   updateElementProperties: vi.fn(),
+  preview: vi.fn(),
   runTransaction: vi.fn((operation: () => unknown) => operation()),
   updatePropertyById: vi.fn()
 }))
@@ -28,6 +29,7 @@ vi.mock('../../contexts', () => ({
       mocks.getElementById(elementId) ? { id: elementId } : undefined,
 
     patchElementProperties: mocks.patchElementProperties,
+    updateLocalComputedData: mocks.preview,
     updateElementProperties: mocks.updateElementProperties,
     updatePropertyById: mocks.updatePropertyById
   }
@@ -828,3 +830,24 @@ it.each([NaN, Infinity, -Infinity])(
     })
   }
 )
+
+it('keeps each paint preview local and preserves sibling fills', () => {
+  vi.clearAllMocks()
+  const fills = [
+    { id: 'a', opacity: 0.2 },
+    { id: 'b', opacity: 0.5 }
+  ]
+
+  mocks.getElementById.mockReturnValue({
+    getAllComputedData: () => ({ fills })
+  })
+  fillApis.previewFill('element', 'a', { opacity: 0.4 })
+  expect(mocks.preview).toHaveBeenCalledExactlyOnceWith([
+    {
+      elementId: 'element',
+      values: { fills: [{ id: 'a', opacity: 0.4 }, fills[1]] }
+    }
+  ])
+  expect(mocks.patchElementProperties).not.toHaveBeenCalled()
+  expect(fills[0].opacity).toBe(0.2)
+})

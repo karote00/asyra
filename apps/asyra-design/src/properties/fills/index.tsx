@@ -1,18 +1,16 @@
 import { MIXED_STRING } from '@asyra/utils'
-import { useFills } from '../../providers'
-import { useProperty } from '../../hooks'
-import { fillApis } from '../../common-apis'
+import { useFills, useSelectionInspector } from '../../providers'
+import { fillApis, selectionApis } from '../../common-apis'
 import FillList from './list'
 
 const Fills = () => {
   const fillsValue = useFills()
-  const selection = useProperty<Set<string>>('elementSelection')
-  const elementIds = Array.from(selection)
+  const ownerElementId = useSelectionInspector()?.ownerId ?? null
   const mixed = fillsValue === MIXED_STRING
   const fills = mixed ? [] : fillsValue
 
   const handleAddFill = () => {
-    fillApis.addFills(elementIds)
+    fillApis.addFills(selectionApis.getSelectedIds())
   }
 
   const handleRemoveFill = (index: number) => {
@@ -20,13 +18,15 @@ const Fills = () => {
       return
     }
 
-    fillApis.removeFills(fillApis.getFillTargetsAtIndex(elementIds, index))
+    fillApis.removeFills(
+      fillApis.getFillTargetsAtIndex(selectionApis.getSelectedIds(), index)
+    )
   }
 
   return (
     <FillList
       fills={fills}
-      elementIds={elementIds}
+      ownerElementId={ownerElementId}
       mixed={mixed}
       onAdd={handleAddFill}
       onRemoveFill={handleRemoveFill}

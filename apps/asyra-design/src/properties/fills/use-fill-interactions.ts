@@ -7,24 +7,21 @@ import {
 } from '@asyra/utils'
 import { isEqual } from 'lodash'
 import { useEffect, useMemo, useRef } from 'react'
-import { fillApis, transactionApis, type FillPatch } from '../../common-apis'
+import {
+  fillApis,
+  selectionApis,
+  transactionApis,
+  type FillPatch
+} from '../../common-apis'
 import { ALLOWED_COLOR_FORMATS } from '../../constants'
 import { systemContextApis } from '../../common-apis'
 import {
-  endInteractionTransaction,
-  startInteractionTransaction
+  type PaintInteraction,
+  startPaintInteraction
 } from '../interaction-transaction'
 import { convertUserColorToDefault, convertToHexUpper } from './color-format'
 import { applyFillPatch, hasFillPatch } from './fill-patch'
 import { toGradientPreviewCss } from './gradient-preview'
-
-const FILL_COLOR_PICKER_DRAG_OPTIONS: EVENT_OPTIONS = {
-  sharedDelivery: 'immediate',
-  history: {
-    mode: 'replace-latest',
-    key: 'fill-color-picker:value'
-  }
-}
 
 const createColorPatch = (sourceFill: FillAttrs, color: string): FillPatch => {
   const patch: FillPatch = {}
@@ -121,7 +118,6 @@ interface UseFillInteractionsArgs {
   fill: FillAttrs | null
   fillId: string
   ownerElementId: string | null
-  elementIds: string[]
   index: number
 }
 
@@ -129,11 +125,12 @@ export const useFillInteractions = ({
   fill,
   fillId,
   ownerElementId,
-  elementIds,
   index
 }: UseFillInteractionsArgs) => {
   const isColorPickerOpenRef = useRef(false)
-  const colorPickerTransactionRef = useRef(false)
+  const colorPickerTransactionRef = useRef<PaintInteraction<FillPatch> | null>(
+    null
+  )
   const pickerFillRef = useRef<FillAttrs | null>(fill)
   const pickerLatestFillRef = useRef<FillAttrs | null>(null)
 
@@ -204,13 +201,25 @@ export const useFillInteractions = ({
   )
 
   const commitFillPatch = (patch: FillPatch, options?: EVENT_OPTIONS) => {
-    if (!elementIds.length || !hasFillPatch(patch)) {
+    if (!hasFillPatch(patch)) {
+      return
+    }
+
+    if (colorPickerTransactionRef.current) {
+      colorPickerTransactionRef.current.update(patch)
+
+      return
+    }
+
+    const ids = selectionApis.getSelectedIds()
+
+    if (!ids.length) {
       return
     }
 
     fillApis.updateFillFieldsBatch(
       fillApis
-        .getFillTargetsAtIndex(elementIds, index)
+        .getFillTargetsAtIndex(ids, index)
         .map((target) => ({ ...target, patch })),
       options
     )
@@ -235,11 +244,7 @@ export const useFillInteractions = ({
     })
   }
 
-  const writePickerFill = (
-    color: string,
-    opacity: number,
-    options?: EVENT_OPTIONS
-  ) => {
+  const writePickerFill = (color: string, opacity: number) => {
     const sourceFill = colorPickerTransactionRef.current
       ? (pickerLatestFillRef.current ?? pickerFillRef.current)
       : pickerFillRef.current
@@ -252,30 +257,43 @@ export const useFillInteractions = ({
     const nextFill = applyFillPatch(sourceFill, patch)
 
     pickerLatestFillRef.current = nextFill
-    commitFillPatch(patch, options)
+    commitFillPatch(patch)
 
     return nextFill
   }
 
   const startFillInteractionTransaction = () => {
-    const wasActive = colorPickerTransactionRef.current
-
-    startInteractionTransaction(
-      colorPickerTransactionRef,
-      pickerFillRef.current !== null
-    )
-    if (!wasActive && colorPickerTransactionRef.current) {
-      transactionApis.configureSharedDeliverySequence({
-        mode: 'atomic',
-        batchPublications: false,
-        slices: []
-      })
+    if (colorPickerTransactionRef.current || !pickerFillRef.current) {
+      return
     }
+
+    const ids = selectionApis.getSelectedIds()
+
+    if (!ids.length) {
+      return
+    }
+
+    const targets = fillApis.getFillTargetsAtIndex(ids, index)
+
+    colorPickerTransactionRef.current = startPaintInteraction<FillPatch>(
+      (patch) => fillApis.previewFills(targets, patch),
+      (patch) =>
+        fillApis.updateFillFieldsBatch(
+          targets.map((target) => ({ ...target, patch }))
+        ),
+      () => fillApis.discardPaintPreview(ids)
+    )
   }
 
   const endFillInteractionTransaction = () => {
-    endInteractionTransaction(colorPickerTransactionRef)
+    const interaction = colorPickerTransactionRef.current
+
+    colorPickerTransactionRef.current = null
+    pickerLatestFillRef.current = null
+    interaction?.end()
   }
+
+  useEffect(() => endFillInteractionTransaction, [fillId, ownerElementId])
 
   const handleKindChange = (nextKind: FillAttrs['kind']) => {
     if (!fill) {
@@ -379,7 +397,7 @@ export const useFillInteractions = ({
     opacity: number
   }) => {
     if (colorPickerTransactionRef.current) {
-      writePickerFill(next.color, next.opacity, FILL_COLOR_PICKER_DRAG_OPTIONS)
+      writePickerFill(next.color, next.opacity)
 
       return
     }
@@ -408,7 +426,7 @@ export const useFillInteractions = ({
       return
     }
 
-    writePickerFill(next.color, next.opacity, FILL_COLOR_PICKER_DRAG_OPTIONS)
+    writePickerFill(next.color, next.opacity)
     pickerLatestFillRef.current = null
     endFillInteractionTransaction()
   }

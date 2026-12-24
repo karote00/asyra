@@ -70,3 +70,10 @@ Feature: Properties Panel
     When I drag a gradient handle on canvas
     Then the selected element computed `fills` gradientHandles should update
     And the drag should produce one undoable action
+
+  # Test: playwright apps/asyra-design/e2e/properties.spec.ts :: Property Management > gradient strip stop drag previews locally and commits only the last position
+  Scenario: Settle a gradient stop after local feedback
+    Given an editable gradient fill
+    When I drag a color stop along the strip
+    Then the preview changes without sharing intermediate positions
+    And release records the final position in one reversible action

@@ -1,3 +1,4 @@
+import { previewPaint, discardPaintPreview } from './paint-preview'
 import { CommonApiInputError } from './common-api-input-error'
 import type {
   ElementPropertyPatchUpdate,
@@ -265,6 +266,19 @@ const getCanvasPositionFromClient = (clientPos: PositionData): PositionData => {
 }
 
 export const fillApis = {
+  discardPaintPreview,
+
+  previewFill(elementId: string, id: string, patch: FillPatch) {
+    previewPaint('fills', [{ elementId, id, patch }])
+  },
+
+  previewFills(targets: readonly FillTarget[], patch: FillPatch) {
+    previewPaint(
+      'fills',
+      targets.map(({ elementId, fillId }) => ({ elementId, id: fillId, patch }))
+    )
+  },
+
   getFillTargetsAtIndex: (
     elementIds: readonly string[],
     index: number
