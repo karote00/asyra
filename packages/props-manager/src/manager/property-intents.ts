@@ -1053,13 +1053,16 @@ export const prepareOwnerPropertyMutations = (
   prepareDirect: (
     operations: PropertyMutation[],
     owners: PropertyComponentInstanceTypes[]
-  ) => PreparedPropertyMutationBatch
+  ) => PreparedPropertyMutationBatch,
+  resolved?: readonly PropertyComponentInstanceTypes[]
 ): PreparedPropertyIntentBatch => {
   const intents: PropertyIntent[] = []
   const direct: PropertyMutation[] = []
   const owners: PropertyComponentInstanceTypes[] = []
 
-  for (const { target, mutation } of updates) {
+  for (let index = 0; index < updates.length; index++) {
+    const { target, mutation } = updates[index]
+
     if (
       target.path.length !== 0 ||
       target.root.componentId !== mutation.propertyId
@@ -1067,9 +1070,14 @@ export const prepareOwnerPropertyMutations = (
       fail('Owner mutation requires its exact root target')
     }
 
-    const component = manager.getPropertyById(mutation.propertyId)
+    const component = resolved
+      ? resolved[index]
+      : manager.getPropertyById(mutation.propertyId)
 
-    if (!component) {
+    if (
+      !component ||
+      (resolved && component.get('id') !== mutation.propertyId)
+    ) {
       return fail('Missing owner property')
     }
 

@@ -3,6 +3,7 @@ import { MouseButton, type SystemContextSnapshotWithDetail } from '@asyra/utils'
 import type { CanvasInput, ModelingInput } from '../common-apis/interaction.js'
 import { MemberKeys } from '../domain/member.js'
 import { creationTool, type ModelTool } from '../domain/tools.js'
+import { CANVAS_DRAG_THRESHOLD } from '../common-apis/interaction.js'
 import { InputSystemEvents } from '@asyra/preset'
 import type { Marquee } from '../render-layers/selection-feedback.js'
 import type {
@@ -30,6 +31,7 @@ interface ModelingSession extends PointerState {
   direct: boolean
 }
 interface AreaSession extends PointerState {
+  hits?: string[]
   additive: boolean
   select: boolean
 }
@@ -86,8 +88,8 @@ export function canvasGesture(
     pick: (point: Pointer, alternateId?: string | null) => string | null
     moveTarget: (point: Pointer, alternateId: string | null) => MemberHit | null
     select: (id: string | null, options: { toggle: boolean }) => void
-    selectArea: (value: Marquee, additive: boolean) => void
-    marquee: (value: Marquee | null) => void
+    commitArea: (ids: string[], additive: boolean) => void
+    marquee: (value: Marquee | null, additive?: boolean) => string[]
     hover: (id: string | null) => void
     beginNavigation: (point: Pointer) => void
     endNavigation: () => void
@@ -205,7 +207,8 @@ export function canvasGesture(
       state.operation = operation.beginGesture(
         state.start,
         state.hit.id,
-        state.hit.plane
+        state.hit.plane,
+        state.hit.selected
       )
     }
 
@@ -339,22 +342,61 @@ export function canvasGesture(
             return null
           }
 
+          if (!hit.selected) {
+            ports.select(hit.id, { toggle: false })
+          }
+
           ports.hover(null)
 
-          return { start: canvas.point, direct: false, operation: null, hit }
+          return {
+            start: canvas.point,
+            direct: false,
+            operation: null,
+            hit: hit.selected ? hit : { ...hit, selected: [hit.id] }
+          }
         },
 
         onUpdate: updateModel,
 
         onEnd(input, state) {
+          const intent = detail(input)
+          const point = intent?.canvas?.point
+          let release = releasePoint(input, state)
+
+          if (
+            !state.operation &&
+            state.hit &&
+            point &&
+            !state.last &&
+            !intent?.cancelled &&
+            Math.hypot(point.x - state.start.x, point.y - state.start.y) >=
+              CANVAS_DRAG_THRESHOLD
+          ) {
+            state.operation = operation.beginGesture(
+              state.start,
+              state.hit.id,
+              state.hit.plane,
+              state.hit.selected
+            )
+            release = point
+          }
+
           if (!state.operation) {
-            click(input, state, false)
+            if (state.hit && !state.last && !intent?.cancelled) {
+              const hit = state.hit
+
+              if (hit.clickId !== undefined || hit.selected?.length !== 1) {
+                ports.select(hit.clickId === undefined ? hit.id : hit.clickId, {
+                  toggle: false
+                })
+              }
+            }
 
             return
           }
 
           try {
-            operation.commitGesture(state.operation, releasePoint(input, state))
+            operation.commitGesture(state.operation, release)
           } catch (error) {
             fail(state)
             throw error
@@ -417,16 +459,13 @@ export function canvasGesture(
           }
 
           state.last = point
-          ports.marquee(area(state, point))
+          state.hits = ports.marquee(area(state, point), state.additive)
         },
 
         onEnd(input, state) {
           try {
-            if (state.last) {
-              ports.selectArea(
-                area(state, releasePoint(input, state) ?? state.last),
-                state.additive
-              )
+            if (state.hits) {
+              ports.commitArea(state.hits, state.additive)
             } else if (state.select) {
               click(input, state, state.additive)
             }

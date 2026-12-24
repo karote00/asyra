@@ -3,7 +3,6 @@ import {
   StrokeJoinTypes,
   createDefaultStroke,
   emitDiagnosticCounter,
-  isFiniteNumber,
   isRecord,
   setElementGeometryLocalBounds
 } from '@asyra/utils'
@@ -33,6 +32,7 @@ import {
   toMeshProjectionPaint
 } from './fills.js'
 import { PRESET_REGISTRATION } from '../registration.js'
+import { positionBatch } from './position-batch.js'
 import { prepareVectorCompoundFill } from './vector-compound-fill.js'
 
 const emitVectorRenderCounter = emitDiagnosticCounter
@@ -679,39 +679,6 @@ const renderVectorGraphic = (
   }
 }
 
-// The registry only groups distinct X and Y fields. Keep the ordinary
-// finite-number semantics for each field and issue one engine position command.
-const vectorPositionBatch: NonNullable<
-  EngineNeutralRenderStrategy['directPropertyBatch']
-> = {
-  keys: ['x', 'y'],
-
-  update(graphic, changes) {
-    const x = changes[0].key === 'x' ? changes[0].after : changes[1].after
-    const y = changes[0].key === 'y' ? changes[0].after : changes[1].after
-
-    if (isFiniteNumber(x) && isFiniteNumber(y)) {
-      graphic.position.set(x, y)
-    } else if (isFiniteNumber(x)) {
-      graphic.x = x
-    } else if (isFiniteNumber(y)) {
-      graphic.y = y
-    }
-  },
-
-  updateMany(graphics, rows, batch) {
-    if (RenderGraphics.updatePositions(graphics, rows, batch)) {
-      return true
-    }
-
-    for (let i = 0; i < rows.length; i++) {
-      vectorPositionBatch.update(graphics[i], rows[i].changes)
-    }
-
-    return true
-  }
-}
-
 export const VECTOR_RENDER_STRATEGY: EngineNeutralRenderStrategy =
   Object.assign(
     (
@@ -721,7 +688,7 @@ export const VECTOR_RENDER_STRATEGY: EngineNeutralRenderStrategy =
       renderVectorGraphic(graphic, data)
     },
     {
-      directPropertyBatch: vectorPositionBatch,
+      directPropertyBatch: positionBatch,
       directPropertyKeys: Object.freeze([
         'x',
         'y',

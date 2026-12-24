@@ -207,7 +207,7 @@ export class MeshBatches {
     shown: boolean,
     translated = false
   ): void {
-    this.revision++
+    this.invalidateCoordinates()
     placement.batch.coordinates.reset(placement.slot)
     const elements = matrix.elements
     const previous = placement.matrix.elements
@@ -368,7 +368,7 @@ export class MeshBatches {
     const { batch, slot } = placement
 
     batch.host?.direction?.(slot)
-    this.revision++
+    this.invalidateCoordinates()
     batch.coordinates.reset(slot)
     this.placements.delete(handle)
     batch.slots.delete(handle)
@@ -394,6 +394,20 @@ export class MeshBatches {
 
   private revision = 0
 
+  private coordinates?: {
+    order: readonly object[]
+    write: (
+      axes: readonly number[],
+      values: readonly Float64Array[],
+      reverse: boolean
+    ) => boolean
+  }
+
+  private invalidateCoordinates() {
+    this.coordinates = undefined
+    this.revision++
+  }
+
   takeTranslation(handle: object) {
     const p = this.placements.get(handle)
 
@@ -402,7 +416,32 @@ export class MeshBatches {
 
   /** Bind handles to actual instance slots. Geometry, visibility, reallocation
    * and ordinary pose writes retire all previous admission evidence. */
-  bindCoordinates(handles: readonly object[]) {
+  bindCoordinates<T extends object>(
+    handles: readonly T[],
+    eligible: (handle: T) => boolean
+  ) {
+    // A different traversal can name the very same live placements. Verify
+    // every handle before using the existing partition and linear bounds.
+    const current = this.coordinates
+
+    if (current && current.order.length === handles.length) {
+      const last = handles.length - 1
+      const reverse = handles[0] !== current.order[0]
+
+      if (
+        handles.every(
+          (handle, i) => current.order[reverse ? last - i : i] === handle
+        )
+      ) {
+        return (axes: readonly number[], values: readonly Float64Array[]) =>
+          current.write(axes, values, reverse)
+      }
+    }
+
+    if (!handles.every(eligible)) {
+      return
+    }
+
     const groups = new Map<Batch, { indices: number[]; slots: number[] }>()
     const revision = this.revision
 
@@ -426,7 +465,11 @@ export class MeshBatches {
       batch.coordinates.bind(slot, p.linearBounds)
     }
 
-    return (a: number, b: number, x: Float64Array, y: Float64Array) => {
+    const write = (
+      axes: readonly number[],
+      values: readonly Float64Array[],
+      reverse = false
+    ) => {
       if (this.revision !== revision) {
         return false
       }
@@ -435,19 +478,22 @@ export class MeshBatches {
         batch.coordinates.write(
           indices,
           slots,
-          a,
-          b,
-          x,
-          y,
+          axes,
+          values,
           batch.mesh.instanceMatrix.array as Float32Array,
           batch.bounds,
-          batch.pendingSlots
+          batch.pendingSlots,
+          reverse ? handles.length : 0
         )
         this.dirty.add(batch)
       }
 
       return true
     }
+
+    this.coordinates = { order: handles, write }
+
+    return write
   }
 
   has(handle: object) {

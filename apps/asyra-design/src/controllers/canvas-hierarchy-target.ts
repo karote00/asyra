@@ -1,10 +1,12 @@
+import { resolveCanvasMember } from './canvas-selection-scope'
 import {
   EntityTypes,
   type ElementRawData,
   type PositionData,
   type SystemContextSnapshot
 } from '@asyra/utils'
-import { elementApis, hierarchyApis, selectionApis } from '../common-apis'
+import { elementApis, hierarchyApis } from '../common-apis'
+import { selectedElements } from './element-selection'
 import core from '../contexts'
 
 export type CanvasHierarchyElementDataMap = Record<
@@ -25,6 +27,11 @@ export interface ResolveCreateElementParentInput extends ResolveCanvasHierarchyT
 }
 
 interface ValidHierarchyProjection {
+  selection?: {
+    members: ReadonlySet<string>
+    size: number
+    parents: ReadonlySet<string> | null
+  }
   flattenedIdSet: ReadonlySet<string>
   workspaceId: string
 }
@@ -34,106 +41,46 @@ const validateHierarchyProjection = (
   elementDataMap: CanvasHierarchyElementDataMap,
   expectedWorkspaceId?: string
 ): ValidHierarchyProjection | null => {
-  const flattenedIdSet = new Set(flattenedIds)
-  const projectedIds = Object.keys(elementDataMap)
-  const hasExpectedWorkspace =
-    typeof expectedWorkspaceId === 'string' && expectedWorkspaceId.length > 0
-
-  if (flattenedIds.length === 0) {
-    if (projectedIds.length !== 0 || !hasExpectedWorkspace) {
-      return null
-    }
-
-    return {
-      flattenedIdSet,
-      workspaceId: expectedWorkspaceId
-    }
-  }
-
-  if (
-    flattenedIdSet.size !== flattenedIds.length ||
-    projectedIds.length !== flattenedIds.length
-  ) {
+  // A parent must precede every child. A single forward pass also rules out
+  // cycles, disconnected roots and missing parents, including in external input.
+  if (Object.keys(elementDataMap).length !== flattenedIds.length) {
     return null
   }
 
-  const flattenedIndexes = new Map(
-    flattenedIds.map((elementId, index) => [elementId, index])
-  )
-  const rootParentIds = new Set<string>()
+  const flattenedIdSet = new Set<string>()
+  let workspaceId = expectedWorkspaceId
 
-  for (const elementId of flattenedIds) {
-    const element = elementDataMap[elementId]
-    const parentId = element?.parentId
+  for (const id of flattenedIds) {
+    const row = elementDataMap[id]
+    const parent = row?.parentId
 
     if (
-      element?.id !== elementId ||
-      element.type === EntityTypes.WORKSPACE ||
-      typeof parentId !== 'string' ||
-      parentId.length === 0
+      !row ||
+      row.id !== id ||
+      row.type === EntityTypes.WORKSPACE ||
+      typeof parent !== 'string' ||
+      !parent ||
+      flattenedIdSet.has(id)
     ) {
       return null
     }
 
-    if (!flattenedIdSet.has(parentId)) {
-      rootParentIds.add(parentId)
-      continue
-    }
-
-    const parentIndex = flattenedIndexes.get(parentId)
-    const elementIndex = flattenedIndexes.get(elementId)
-
-    if (
-      parentIndex === undefined ||
-      elementIndex === undefined ||
-      parentIndex >= elementIndex
-    ) {
-      return null
-    }
-  }
-
-  if (
-    projectedIds.some((elementId) => !flattenedIdSet.has(elementId)) ||
-    rootParentIds.size !== 1
-  ) {
-    return null
-  }
-
-  const workspaceId = [...rootParentIds][0]
-
-  if (hasExpectedWorkspace && workspaceId !== expectedWorkspaceId) {
-    return null
-  }
-
-  for (const elementId of flattenedIds) {
-    const visited = new Set<string>()
-    let currentId = elementId
-
-    while (currentId !== workspaceId) {
-      if (visited.has(currentId)) {
+    if (!flattenedIdSet.has(parent)) {
+      if (Object.prototype.hasOwnProperty.call(elementDataMap, parent)) {
         return null
       }
 
-      visited.add(currentId)
-
-      const parentId = elementDataMap[currentId]?.parentId
-
-      if (typeof parentId !== 'string' || parentId.length === 0) {
+      if (workspaceId && workspaceId !== parent) {
         return null
       }
 
-      if (parentId !== workspaceId && !flattenedIdSet.has(parentId)) {
-        return null
-      }
-
-      currentId = parentId
+      workspaceId = parent
     }
+
+    flattenedIdSet.add(id)
   }
 
-  return {
-    flattenedIdSet,
-    workspaceId
-  }
+  return workspaceId ? { flattenedIdSet, workspaceId } : null
 }
 
 type HierarchyInput = Pick<
@@ -148,6 +95,28 @@ let retainedProjection:
       projection: ValidHierarchyProjection | null
     }
   | undefined
+let pointerHit: { point: PositionData; id: string } | undefined
+
+export function clearCanvasHit() {
+  pointerHit = undefined
+}
+
+export function sampleCanvasHit(point: PositionData) {
+  const id = elementApis.getRenderElementIdAtClientPos(point)
+
+  pointerHit = id ? { point: { ...point }, id } : undefined
+
+  return id
+}
+
+function hitAt(point: PositionData) {
+  return pointerHit &&
+    pointerHit.point.x === point.x &&
+    pointerHit.point.y === point.y
+    ? pointerHit.id
+    : null
+}
+
 let releaseProjection: (() => void) | undefined
 
 /** Only owner-published replacement projections may reuse admission. */
@@ -156,6 +125,7 @@ const currentHierarchy = () => {
     releaseProjection = core.registerRuntimeCleanup(
       'canvas-hierarchy-target',
       () => {
+        pointerHit = undefined
         retainedProjection = undefined
         releaseProjection = undefined
       }
@@ -197,13 +167,85 @@ export const resolveCanvasHierarchyTarget = (
       : null
   )
 
+type AdmittedTarget = Omit<
+  ResolveCanvasHierarchyTargetInput,
+  'selectedElementIds'
+> & {
+  selectedElementIds: readonly string[] | ReadonlySet<string>
+}
+
+// The Selection owner replaces its Set on add/remove and clears it in place.
+// A new workspace, hierarchy map or order retires the entire projection.
+// Explicit caller arrays are mutable and never share the resolved scope.
+function parentScope(
+  projection: ValidHierarchyProjection,
+  map: CanvasHierarchyElementDataMap,
+  ids: AdmittedTarget['selectedElementIds']
+) {
+  const live = 'has' in ids
+  const last = projection.selection
+
+  if (live && last?.members === ids && last.size === ids.size) {
+    return last.parents
+  }
+
+  if (!live && new Set(ids).size !== ids.length) {
+    return null
+  }
+
+  const parents = new Set<string>()
+
+  for (const id of ids) {
+    const parent = map[id]?.parentId
+
+    if (
+      !projection.flattenedIdSet.has(id) ||
+      typeof parent !== 'string' ||
+      !parent
+    ) {
+      return null
+    }
+
+    parents.add(parent)
+  }
+
+  if (!parents.size) {
+    parents.add(projection.workspaceId)
+  }
+
+  if (live) {
+    projection.selection = { members: ids, size: ids.size, parents }
+  }
+
+  return parents
+}
+
+export function captureCanvasSelectionScope(
+  initial?: readonly string[]
+): ReadonlySet<string> | null {
+  const live = selectedElements()
+  const ids =
+    initial &&
+    (initial.length !== live.size || initial.some((id) => !live.has(id)))
+      ? initial
+      : live
+
+  if (ids === live && !live.size) {
+    return new Set<string>()
+  }
+
+  const { input, projection } = currentHierarchy()
+
+  return projection ? parentScope(projection, input.elementDataMap, ids) : null
+}
+
 const resolveAdmittedCanvasHierarchyTarget = (
   {
     hitElementId,
     selectedElementIds,
     bypassParentScope,
     elementDataMap
-  }: ResolveCanvasHierarchyTargetInput,
+  }: AdmittedTarget,
   projection: ValidHierarchyProjection | null
 ): string | null => {
   if (!hitElementId) {
@@ -214,55 +256,18 @@ const resolveAdmittedCanvasHierarchyTarget = (
     return null
   }
 
-  if (bypassParentScope) {
-    return elementDataMap[hitElementId]?.type === EntityTypes.GROUP
-      ? null
-      : hitElementId
-  }
+  const parents = bypassParentScope
+    ? new Set([projection.workspaceId])
+    : parentScope(projection, elementDataMap, selectedElementIds)
 
-  const selectedIdSet = new Set(selectedElementIds)
-
-  if (selectedIdSet.size !== selectedElementIds.length) {
-    return null
-  }
-
-  const referenceParentIds = new Set<string>()
-
-  if (selectedElementIds.length === 0) {
-    referenceParentIds.add(projection.workspaceId)
-  } else {
-    for (const selectedElementId of selectedElementIds) {
-      if (!projection.flattenedIdSet.has(selectedElementId)) {
-        return null
-      }
-
-      const parentId = elementDataMap[selectedElementId]?.parentId
-
-      if (typeof parentId !== 'string' || parentId.length === 0) {
-        return null
-      }
-
-      referenceParentIds.add(parentId)
-    }
-  }
-
-  let currentId = hitElementId
-
-  while (projection.flattenedIdSet.has(currentId)) {
-    const parentId = elementDataMap[currentId]?.parentId
-
-    if (typeof parentId !== 'string' || parentId.length === 0) {
-      return null
-    }
-
-    if (referenceParentIds.has(parentId)) {
-      return currentId
-    }
-
-    currentId = parentId
-  }
-
-  return null
+  return parents
+    ? resolveCanvasMember(
+        hitElementId,
+        (id) => elementDataMap[id],
+        parents,
+        bypassParentScope
+      )
+    : null
 }
 
 type ContainerChildInput = HierarchyInput & {
@@ -333,7 +338,7 @@ export const resolveContainerChildAtClientPos = (
     {
       ...input,
       containerId,
-      hitElementId: elementApis.getRenderElementIdAtClientPos(clientPosition)
+      hitElementId: hitAt(clientPosition)
     },
     projection
   )
@@ -352,7 +357,7 @@ export const resolveCreateElementParent = (
   )
 
 const resolveAdmittedCreateParent = (
-  { workspaceId, ...targetInput }: ResolveCreateElementParentInput,
+  { workspaceId, ...targetInput }: AdmittedTarget & { workspaceId: string },
   projection: ValidHierarchyProjection | null
 ): string | null => {
   if (!projection || projection.workspaceId !== workspaceId) {
@@ -391,13 +396,17 @@ export const resolveCurrentCanvasHierarchyTarget = (
   hitElementId: string | null,
   snapshot: Pick<SystemContextSnapshot, 'keyMeta' | 'keyCtrl'>
 ): string | null => {
+  if (!hitElementId) {
+    return null
+  }
+
   const { input, projection } = currentHierarchy()
 
   return resolveAdmittedCanvasHierarchyTarget(
     {
       ...input,
       hitElementId,
-      selectedElementIds: selectionApis.getSelectedIds(),
+      selectedElementIds: selectedElements(),
       bypassParentScope: snapshot.keyMeta || snapshot.keyCtrl
     },
     projection
@@ -408,7 +417,7 @@ export const resolveCanvasHierarchyTargetAtClientPos = (
   snapshot: Pick<SystemContextSnapshot, 'mousePosition' | 'keyMeta' | 'keyCtrl'>
 ): string | null =>
   resolveCurrentCanvasHierarchyTarget(
-    elementApis.getRenderElementIdAtClientPos(snapshot.mousePosition),
+    sampleCanvasHit(snapshot.mousePosition),
     snapshot
   )
 
@@ -424,10 +433,8 @@ export const resolveCreateElementParentAtClientPos = (
   return resolveAdmittedCreateParent(
     {
       ...input,
-      hitElementId: elementApis.getRenderElementIdAtClientPos(
-        snapshot.mousePosition
-      ),
-      selectedElementIds: selectionApis.getSelectedIds(),
+      hitElementId: hitAt(snapshot.mousePosition),
+      selectedElementIds: selectedElements(),
       bypassParentScope: snapshot.keyMeta || snapshot.keyCtrl,
       workspaceId
     },

@@ -2,6 +2,8 @@
 // node scripts/drag-performance.mjs all 40000 1000 120 1 32
 // node scripts/drag-performance.mjs except-one 40000 1000 120 1 32
 // node scripts/drag-performance.mjs connections 40000 300 120 1 16 1000
+// Set DRAG_TRAJECTORY=both, x, y or mixed to vary the actual changed fields.
+// Set REMOTE_FRAME=1 in except-one mode to add a separate stationary frame.
 // Set SHAPES_ONLY=1 to replace arrows with rectangles at the same positions.
 // Preserve the same count, drag targets and selection across both trials.
 // Set MEASURE_HISTORY=1 to verify Undo, Redo and an ordinary inverse move.
@@ -59,7 +61,9 @@ const profileStage =
   (process.env.PROFILE_RELEASE === '1' ? 'release' : undefined)
 
 if (profileStage) {
-  assert.ok(['first', 'release', 'undo', 'redo'].includes(profileStage))
+  assert.ok(
+    ['first', 'steady', 'release', 'undo', 'redo'].includes(profileStage)
+  )
   if (profileStage === 'undo' || profileStage === 'redo') {
     assert.equal(process.env.MEASURE_HISTORY, '1')
   }
@@ -160,6 +164,16 @@ try {
     await window.next()
     await window.next()
   }, scale)
+  const trajectory = process.env.DRAG_TRAJECTORY ?? 'both'
+
+  assert(['both', 'x', 'y', 'mixed'].includes(trajectory))
+  if (process.env.REMOTE_FRAME === '1') {
+    assert(!all, 'A stationary frame requires an explicit selection')
+    await page.evaluate(() =>
+      window.board.session.commands.create('frame', { x: -50000, y: -50000 })
+    )
+  }
+
   console.log('loaded')
   if (all) {
     await page.keyboard.press('ControlOrMeta+a')
@@ -209,6 +223,7 @@ try {
       count,
       scale,
       moving,
+      trajectory,
       profile,
       replay,
       progressive
@@ -222,13 +237,13 @@ try {
 
       const target = document.querySelector('[data-board-pointer="canvas"]')
 
-      function mouse(type, dx, dy) {
+      function mouse(type, dx, dy, buttons = type === 'mouseup' ? 0 : 1) {
         target.dispatchEvent(
           new MouseEvent(type, {
             bubbles: true,
             cancelable: true,
             button: 0,
-            buttons: type === 'mouseup' ? 0 : 1,
+            buttons,
             clientX: 224 + (128 + dx) / scale,
             clientY: 224 + dy / scale
           })
@@ -238,6 +253,8 @@ try {
       const history = core.getUndoHistoryDepth()
       const phases = profile ? window.profileDrag(session) : undefined
 
+      mouse('mousemove', 0, 0, 0)
+      await window.next()
       phases?.start('press')
       const before = performance.now()
 
@@ -287,11 +304,19 @@ try {
       const firstMotion = performance.now()
 
       for (let i = 0; i < samples + warmup; i++) {
-        const dx = scale === 1 ? 10 + 2 * (i % 10) : scale * (1 + (i % 3)),
-          dy = scale === 1 ? 5 + 2 * (i % 12) : scale * (1 + (i % 4))
+        const j = trajectory === 'mixed' ? Math.floor(i / 2) : i
+        const horizontal =
+          scale === 1 ? 10 + 2 * (i % 10) : scale * (1 + (i % 3))
+        const vertical = scale === 1 ? 5 + 2 * (j % 12) : scale * (1 + (j % 4))
+        const dx = trajectory === 'y' ? 0 : horizontal,
+          dy = trajectory === 'x' ? 0 : vertical
         const draws = window.draws
 
         const firstInput = i === 0 ? performance.now() : undefined
+
+        if (window.profileStage === 'steady' && i === warmup) {
+          await window.startReleaseProfile()
+        }
 
         mouse('mousemove', dx, dy)
 
@@ -302,9 +327,9 @@ try {
         }
 
         if (
-          window.profileStage === 'first' &&
           !firstProfile &&
-          firstMovementFrame >= 0
+          ((window.profileStage === 'first' && firstMovementFrame >= 0) ||
+            (window.profileStage === 'steady' && i === warmup + 19))
         ) {
           firstProfile = await window.endReleaseProfile()
         }
@@ -410,8 +435,8 @@ try {
       })
 
       result.badPreview = 0
-      const xMove = 5 * Math.round(lastX / 5),
-        yMove = 5 * Math.round(lastY / 5)
+      const xMove = lastX,
+        yMove = lastY
 
       if (window.profileStage === 'release') {
         await window.startReleaseProfile()
@@ -521,6 +546,7 @@ try {
       count,
       scale,
       moving,
+      trajectory,
       progressive,
       replay: process.env.MEASURE_HISTORY === '1',
       profile: process.env.PROFILE_DRAG === '1'

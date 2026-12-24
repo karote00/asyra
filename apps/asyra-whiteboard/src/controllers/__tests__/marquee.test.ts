@@ -19,6 +19,7 @@ async function board() {
       bottom: number,
       shift = false
     ) {
+      controller.hover({ x, y })
       await controller.begin({ x, y }, shift)
       await controller.move({ x: right, y: bottom }, shift)
       const live = controller.get('selected')
@@ -177,6 +178,7 @@ it('keeps a click inside a hollow shape distinct from a marquee drag', async () 
     })
 
     controller.select([])
+    controller.hover({ x: 150, y: 150 })
     await controller.begin({ x: 150, y: 150 })
     await controller.end({ x: 150, y: 150 })
     expect(controller.get('selected')).toEqual([id])
@@ -205,6 +207,7 @@ it('retires a cancelled area gesture before the next toggle or replacement', asy
     })
 
     controller.select([second])
+    controller.hover({ x: 50, y: 50 })
     await controller.begin({ x: 50, y: 50 }, true)
     await controller.move({ x: 170, y: 170 }, true)
     expect(controller.get('selected')).toEqual([second, first])

@@ -13,7 +13,7 @@ const source = vi.hoisted(() => ({
 }))
 
 vi.mock('../../providers', () => ({
-  useElementSelection: () => new Set([source.id])
+  useSelectionInspector: () => ({ ownerId: source.id, singleType: 'marker' })
 }))
 vi.mock('../../contexts', () => ({
   default: {

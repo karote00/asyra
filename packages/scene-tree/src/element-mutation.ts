@@ -34,6 +34,10 @@ export interface ElementPropertyPatchTargetRequest {
 export type ElementPropertyTargetRequest =
   ElementPropertyValuesTargetRequest | ElementPropertyPatchTargetRequest
 
+export type ElementPropertyTargetBatch =
+  | readonly ElementPropertyTargetRequest[]
+  | { readonly elementIds: readonly string[]; readonly keys: readonly string[] }
+
 export interface ResolvedElementPropertyTargets {
   readonly kind: 'resolved-element-property-targets'
   readonly orderedElementIds: readonly string[]

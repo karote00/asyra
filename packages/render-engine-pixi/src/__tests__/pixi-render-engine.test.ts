@@ -1,3 +1,7 @@
+import {
+  verifyTextLifecycle,
+  verifyOffscreenText
+} from './text-lifecycle-cases.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runRenderEngineContract } from '@asyra/render-engine/testing'
 import type { RenderEngineInteractionEvent } from '@asyra/render-engine'
@@ -18,7 +22,9 @@ interface MockApplicationRecord {
   canvas: unknown
   renderer: {
     resize: MockFunction
-    extract: { canvas: MockFunction }
+    extract: {
+      canvas: ReturnType<typeof vi.fn<(...args: unknown[]) => unknown>>
+    }
     events: {
       features: { move: boolean }
       rootBoundary: {
@@ -39,6 +45,9 @@ interface MockApplicationRecord {
 }
 
 interface MockGraphicsRecord {
+  children: unknown[]
+  destroyed: boolean
+  skew: { set: MockFunction }
   position: { set: MockFunction }
   context: { batchMode: 'auto' | 'batch' | 'no-batch' }
   drawOperations: { type: string; args: unknown[] }[]
@@ -243,14 +252,18 @@ vi.mock('pixi.js', async () => {
       let a = this.scale.x,
         d = this.scale.y
       let parent = this.parent
+      let tx = this.x,
+        ty = this.y
 
       while (parent) {
+        tx = parent.x + parent.scale.x * tx
+        ty = parent.y + parent.scale.y * ty
         a *= parent.scale.x
         d *= parent.scale.y
         parent = parent.parent
       }
 
-      return { a, b: 0, c: 0, d }
+      return { a, b: 0, c: 0, d, tx, ty }
     }
 
     get localTransform() {
@@ -351,6 +364,8 @@ vi.mock('pixi.js', async () => {
   }
 
   class MockMeshGeometry {
+    batchMode = 'auto'
+
     positions: Float32Array
 
     indices: Uint32Array
@@ -489,6 +504,7 @@ vi.mock('pixi.js', async () => {
     }
 
     readonly renderer = {
+      screen: { width: 800, height: 600 },
       resolution: 1,
       extract: {
         canvas: vi.fn(() => ({
@@ -840,6 +856,26 @@ describe('PixiRenderEngine', () => {
 
     expect(text.transformReads).toBe(reads)
     expect(text.resolutionWrites).toHaveLength(writes)
+    const measured = vi.fn(() => 60)
+
+    Object.defineProperty(text, 'width', { configurable: true, get: measured })
+    for (const zoom of [1.49, 1.47, 1.5]) {
+      engine.execute({
+        type: 'set-viewport',
+        position: { x: 0, y: 0 },
+        scale: { x: zoom, y: zoom }
+      })
+      engine.execute({ type: 'flush' })
+      expect(text.resolution).toBeGreaterThanOrEqual(zoom * 2)
+    }
+
+    expect(text.resolutionWrites).toHaveLength(writes)
+    expect(measured).not.toHaveBeenCalled()
+    Object.defineProperty(text, 'width', {
+      configurable: true,
+      writable: true,
+      value: 60
+    })
     engine.execute({
       type: 'update-object',
       object,
@@ -879,6 +915,12 @@ describe('PixiRenderEngine', () => {
     expect(text.destroyed).toBe(true)
     engine.destroy()
   })
+
+  it('retains text across overview zoom, edits and fill removal, and releases the final owner', () =>
+    verifyTextLifecycle(pixiState.texts))
+
+  it('prepares original text off screen and upgrades only when the viewport or the label reaches it', () =>
+    verifyOffscreenText(pixiState.texts))
 
   it('materializes literal text and releases only owned text on clear and destroy', async () => {
     const engine = new PixiRenderEngine()
@@ -935,6 +977,23 @@ describe('PixiRenderEngine', () => {
         }
       }
     })
+    const before = pixiState.operationTypes.length
+
+    engine.execute({
+      type: 'draw',
+      object,
+      operations: [
+        { type: 'clear' },
+        { type: 'rect', x: 0, y: 0, width: 240, height: 80 },
+        operation
+      ]
+    })
+    expect(pixiState.operationTypes.slice(before)).not.toContain('append-child')
+    expect(pixiState.texts).toHaveLength(1)
+    expect(pixiState.graphics[0].children).toEqual([
+      pixiState.graphics[1],
+      pixiState.texts[0]
+    ])
     engine.execute({ type: 'draw', object, operations: [{ type: 'clear' }] })
     expect(pixiState.texts[0].destroyed).toBe(true)
     expect(pixiState.graphics[0]).toHaveProperty('children', [
@@ -967,28 +1026,24 @@ describe('PixiRenderEngine', () => {
       throw new Error('Missing handles')
     }
 
-    engine.execute({
-      type: 'draw',
-      object,
-      operations: [
-        {
-          type: 'text',
-          text: 'Painted',
-          x: 0,
-          y: 0,
-          width: 200,
-          height: 80,
-          fontFamily: 'sans-serif',
-          fontSize: 24,
-          fontWeight: 'normal',
-          fontStyle: 'normal',
-          align: 'left',
-          lineHeight: 30,
-          letterSpacing: 0,
-          paint: { resource }
-        }
-      ]
-    })
+    const painted = {
+      type: 'text',
+      text: 'Painted',
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 80,
+      fontFamily: 'sans-serif',
+      fontSize: 24,
+      fontWeight: 'normal',
+      fontStyle: 'normal',
+      align: 'left',
+      lineHeight: 30,
+      letterSpacing: 0,
+      paint: { resource }
+    } as const
+
+    engine.execute({ type: 'draw', object, operations: [painted] })
     const text = pixiState.texts[0]
     const paint = pixiState.graphics[1]
 
@@ -1003,6 +1058,13 @@ describe('PixiRenderEngine', () => {
       type: 'fill',
       args: [paintValue]
     })
+    expect(pixiState.graphics[0].children).toEqual([paint, text])
+    engine.execute({
+      type: 'draw',
+      object,
+      operations: [{ type: 'clear' }, painted]
+    })
+    expect(paint.destroyed).toBe(false)
     expect(pixiState.graphics[0].children).toEqual([paint, text])
     engine.execute({ type: 'draw', object, operations: [{ type: 'clear' }] })
     expect(text.destroyed).toBe(true)
@@ -1441,9 +1503,12 @@ describe('PixiRenderEngine', () => {
       enable = set
 
       return release
-    })
+    }, 'move')
 
     await engine.initialize({ host: {}, width: 320, height: 240 })
+    expect(getLastApplication().init.mock.calls[0][0]).toMatchObject({
+      eventFeatures: { click: false }
+    })
     const { features, rootBoundary } = getLastApplication().renderer.events
 
     enable(false)
@@ -1455,6 +1520,20 @@ describe('PixiRenderEngine', () => {
     engine.destroy()
     engine.destroy()
     expect(release).toHaveBeenCalledOnce()
+  })
+
+  it('allows explicit queries without automatic pointer targeting', async () => {
+    const engine = new PixiRenderEngine(undefined, 'none')
+
+    await engine.initialize({ host: {}, width: 320, height: 240 })
+    const app = getLastApplication()
+
+    expect(app.init.mock.calls[0][0]).toMatchObject({
+      eventFeatures: { click: false, move: false }
+    })
+    engine.query({ type: 'hit-test', point: { x: 0, y: 0 } })
+    expect(app.renderer.events.rootBoundary.hitTest).toHaveBeenCalledOnce()
+    engine.destroy()
   })
 
   it('hit-tests an empty stage before any pointer event without rendering', async () => {
@@ -1518,7 +1597,12 @@ describe('PixiRenderEngine', () => {
     })
 
     // EventSystem may replace its boundary root with the last rendered object.
-    boundary.rootTarget = { emit: vi.fn(), position: { set: vi.fn() } }
+    boundary.rootTarget = {
+      children: [],
+      isRenderGroup: false,
+      emit: vi.fn(),
+      position: { set: vi.fn() }
+    }
     expect(engine.query({ type: 'hit-test', point })).toEqual({
       type: 'hit',
       target: object,
@@ -1757,6 +1841,54 @@ describe('PixiRenderEngine', () => {
       })
     }
   )
+
+  it('admits immutable handle order once while checking every new coordinate', async () => {
+    const engine = new PixiRenderEngine()
+
+    await engine.initialize({ host: {}, width: 10, height: 10 })
+    const handle = engine.execute({
+      type: 'create-object',
+      requestId: 'shape',
+      objectType: 'graphics'
+    }).object
+
+    if (!handle) {
+      throw new Error('Missing handle')
+    }
+
+    let reads = 0
+    const handles = new Proxy(Object.freeze([handle]), {
+      get(target, key) {
+        if (key === '0') {
+          reads++
+        }
+
+        return Reflect.get(target, key)
+      }
+    })
+    const rows = [
+      {
+        changes: [
+          { key: 'x', after: 1 },
+          { key: 'y', after: 2 }
+        ]
+      }
+    ]
+
+    expect(engine.updateObjectPositions(handles, rows)).toBe(true)
+    expect(reads).toBeGreaterThan(0)
+    reads = 0
+    rows[0].changes[0].after = 4
+    expect(engine.updateObjectPositions(handles, rows)).toBe(true)
+    expect(reads).toBe(0)
+    rows[0].changes[0].after = NaN
+    expect(engine.updateObjectPositions(handles, rows)).toBe(false)
+    expect(pixiState.graphics[0].position.set.mock.calls).toEqual([
+      [1, 2],
+      [4, 2]
+    ])
+    engine.destroy()
+  })
 
   it('applies ordered XY rows through Pixi only after admitting the complete batch', async () => {
     const engine = new PixiRenderEngine()
@@ -2054,12 +2186,30 @@ describe('PixiRenderEngine', () => {
       type: 'destroy-resource',
       resource: raster.resource
     })
-    expect(pixiState.textures.slice(-1)[0]?.destroy).toHaveBeenCalledOnce()
+    const rasterTexture = pixiState.patterns[0].texture
+    const target = graphics.object
+
+    expect(rasterTexture.destroy).not.toHaveBeenCalled()
     await engine.execute({
       type: 'destroy-resource',
       resource: gradient.resource
     })
+    expect(pixiState.gradients[0].destroy).not.toHaveBeenCalled()
+    expect(() =>
+      engine.execute({
+        type: 'draw',
+        object: target,
+        operations: [{ type: 'fill', paint: { resource: gradient.resource } }]
+      })
+    ).toThrow('does not own resource')
+    engine.execute({
+      type: 'draw',
+      object: graphics.object,
+      operations: [{ type: 'clear' }]
+    })
+    expect(rasterTexture.destroy).toHaveBeenCalledOnce()
     expect(pixiState.gradients[0].destroy).toHaveBeenCalledOnce()
+    engine.destroy()
   })
 
   it('updates Pixi mesh geometry and engine-facing object properties', async () => {

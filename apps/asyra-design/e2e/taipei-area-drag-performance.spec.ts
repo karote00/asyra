@@ -1,10 +1,7 @@
-import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
 import { MIXED_STRING } from '@asyra/utils'
 import { expect, test } from '@playwright/test'
-import { createTestDocumentIdentity, waitForAppReady } from './test-utils'
+import { openTaipeiArea } from './taipei-area-fixture'
 
 test.beforeEach(async ({ page }, info) => {
   if (process.env.DESIGN_AREA_DRAG !== '1') {
@@ -62,99 +59,17 @@ test('records full Taipei area selection and real movement without substituting 
     'Explicit full-document comparison only'
   )
   test.setTimeout(0)
-  const storage = process.env.DOCUMENT_BACKEND_DATA_DIR
-
-  if (!storage || !process.env.E2E_DOCUMENT_BACKEND_URL) {
-    throw new Error('Isolated document service and evidence directory required')
-  }
-
-  const fixture = resolve('e2e/fixtures/large-document')
-  const manifest = JSON.parse(
-    await readFile(resolve(fixture, 'manifest.json'), 'utf8')
+  const { from, to, canvas, manifest, identity } = await openTaipeiArea(
+    page,
+    info
   )
-  const bytes = execFileSync(
-    'unzip',
-    ['-p', resolve(fixture, 'Taipei-101-full-document.zip'), 'document.json'],
-    { maxBuffer: 160 * 1024 * 1024 }
-  )
-
-  expect(createHash('sha256').update(bytes).digest('hex')).toBe(manifest.sha256)
-  const document = JSON.parse(bytes.toString('utf8'))
-  const identity = createTestDocumentIdentity()
-
-  await mkdir(storage, { recursive: true })
-  await writeFile(
-    resolve(
-      storage,
-      `${Buffer.from(identity.fileId).toString('base64url')}.json`
-    ),
-    JSON.stringify({
-      protocolVersion: 1,
-      documentId: identity.fileId,
-      record: {
-        document,
-        documentGeneration: 0,
-        durableSequence: 0,
-        publicationSequences: {},
-        batches: {}
-      }
-    })
-  )
-  await page.setViewportSize({ width: 1728, height: 882 })
-  await page.goto(identity.url)
-  await waitForAppReady(page)
-  await page.waitForFunction(
-    async (count) => {
-      const { core, getActiveCollaborationHandle } =
-        await import('../src/testing/runtime-access')
-
-      return (
-        core.getCanonicalElementCount() === count &&
-        core.getProjectedElementCount() === count &&
-        getActiveCollaborationHandle()?.getStatus() === 'connected' &&
-        core.getAllElementsBounds() !== null
-      )
-    },
-    manifest.elements,
-    { timeout: 0 }
-  )
-  const canvas = await page.evaluate(async () => {
-    const { viewportApis } = await import('../src/common-apis/viewport')
-    const { core } = await import('../src/testing/runtime-access')
-
-    viewportApis.zoomFit()
-    await new Promise(requestAnimationFrame)
-    await new Promise(requestAnimationFrame)
-    const bounds = core.getCanvasBounds()
-    const canvas = document.querySelector('canvas')
-
-    if (!bounds || !canvas) {
-      throw new Error('Missing canvas')
-    }
-
-    return {
-      left: bounds.left,
-      top: bounds.top,
-      width: bounds.width,
-      height: bounds.height,
-      backing: [canvas.width, canvas.height]
-    }
-  })
-
-  await page.screenshot({ path: info.outputPath('loaded.png') })
-  const from = {
-    x: canvas.left + canvas.width * 0.309,
-    y: canvas.top + canvas.height * 0.355
-  }
-  const to = {
-    x: canvas.left + canvas.width * 0.7,
-    y: canvas.top + canvas.height * 0.672
-  }
-
   await page.mouse.move(from.x, from.y)
+  // Exercise independent elements inside the nested drawing.
+  await page.keyboard.down('Meta')
   await page.mouse.down()
   await page.mouse.move(to.x, to.y, { steps: 15 })
   await page.mouse.up()
+  await page.keyboard.up('Meta')
   const comparison = process.env.DESIGN_DRAG_COMPARISON === '1'
 
   if (comparison) {
@@ -221,20 +136,28 @@ test('records full Taipei area selection and real movement without substituting 
   const history = await page.evaluateHandle(async (ids) => {
     const { elementApis } = await import('../src/testing/runtime-access')
     const { historyApis } = await import('../src/common-apis/history')
+
     const positions = () =>
       JSON.stringify(ids.map((id) => elementApis.getElementPosition(id)))
+
     const before = positions()
+
     return async () => {
       const moved = positions()
+
       const timed = async (fn: () => Promise<void>) => {
         const start = performance.now()
+
         await fn()
         await new Promise(requestAnimationFrame)
+
         return performance.now() - start
       }
+
       const undoMs = await timed(() => historyApis.undo())
       const restored = positions() === before
       const redoMs = await timed(() => historyApis.redo())
+
       return {
         undoMs,
         redoMs,
@@ -260,6 +183,7 @@ test('records full Taipei area selection and real movement without substituting 
   })
   await page.mouse.move(selected.point.x, selected.point.y)
   const down = performance.now()
+
   await page.mouse.down()
   const downMs = performance.now() - down
   const result = await page.evaluate(
@@ -287,6 +211,7 @@ test('records full Taipei area selection and real movement without substituting 
           })
         : () => undefined
       const update = core.updateElementProperties.bind(core)
+      const sync = core.syncComputedToProperty
       const preview = core.updateLocalComputedData.bind(core)
       const previews: number[] = []
       const writes: number[] = []
@@ -296,12 +221,20 @@ test('records full Taipei area selection and real movement without substituting 
         throw new Error('Missing canvas input surface')
       }
 
-      core.updateLocalComputedData = (updates) => {
+      core.updateLocalComputedData = (...args) => {
+        const [updates] = args
+
         previews.push(
-          'columns' in updates ? updates.elementIds.length : updates.length
+          'elementIds' in updates ? updates.elementIds.length : updates.length
         )
 
-        return preview(updates)
+        return preview(...args)
+      }
+
+      core.syncComputedToProperty = (...args) => {
+        writes.push(args[0].length)
+
+        return sync.apply(core, args)
       }
 
       core.updateElementProperties = (...args) => {
@@ -373,12 +306,12 @@ test('records full Taipei area selection and real movement without substituting 
           return execute.call(this, command)
         }
 
-        engine.updateObjectPositions = function (handles, rows) {
-          const accepted = updatePositions.call(this, handles, rows)
+        engine.updateObjectPositions = function (...args) {
+          const accepted = updatePositions.apply(this, args)
 
           if (accepted) {
             count('xy-batches')
-            count('xy-rows', rows.length)
+            count('xy-rows', args[1].length)
           }
 
           return accepted
@@ -444,6 +377,7 @@ test('records full Taipei area selection and real movement without substituting 
       } finally {
         core.updateLocalComputedData = preview
         core.updateElementProperties = update
+        core.syncComputedToProperty = sync
         release()
         releaseWork?.()
         releaseProfile()
@@ -453,8 +387,15 @@ test('records full Taipei area selection and real movement without substituting 
     },
     { selected, profile, countWork }
   )
-  const done = new Promise<{ stream: string }>((resolve) =>
-    trace.once('Tracing.tracingComplete', resolve)
+  const done = new Promise<string>((resolve, reject) =>
+    trace.once('Tracing.tracingComplete', ({ stream }) => {
+      if (!stream) {
+        reject(new Error('Missing browser trace stream'))
+
+        return
+      }
+      resolve(stream)
+    })
   )
 
   await trace.send('Tracing.end')
@@ -464,7 +405,7 @@ test('records full Taipei area selection and real movement without substituting 
     await writeFile(info.outputPath('cpu.json'), JSON.stringify(cpu))
   }
 
-  const { stream } = await done
+  const stream = await done
   let contents = ''
 
   for (;;) {
@@ -559,6 +500,7 @@ test('records full Taipei area selection and real movement without substituting 
 
     return metrics
   })
+
   await page.mouse.up()
   // Keep screenshot capture outside the release measurement.
   await page.evaluate(
@@ -603,7 +545,10 @@ test('records full Taipei area selection and real movement without substituting 
       })
     )
     .toBe(1)
-  if (profile) await trace.send('Profiler.start')
+  if (profile) {
+    await trace.send('Profiler.start')
+  }
+
   const replay = await history.evaluate((run) => run())
 
   if (profile) {
@@ -611,6 +556,7 @@ test('records full Taipei area selection and real movement without substituting 
 
     await writeFile(info.outputPath('history-cpu.json'), JSON.stringify(cpu))
   }
+
   await history.dispose()
   await writeFile(
     info.outputPath('history.json'),

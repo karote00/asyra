@@ -76,6 +76,35 @@ describe('ordered native batch partitions', () => {
     other.destroy({ children: true })
     parent.destroy()
   })
+  it('retains declared transform containers with independent and partially moved children', () => {
+    const partitions = new PixiBatchPartitions()
+    const parent = new Graphics({ isRenderGroup: true, x: 40, y: 10 })
+    const items = Array.from(
+      { length: 260 },
+      (_, i) => new Container({ x: i - 45, y: 10 })
+    )
+
+    items.forEach((item) => partitions.append(parent, item))
+    const selected = items.slice(1)
+    const changes = {
+      x: Float64Array.from(selected, (o) => o.x + 25),
+      y: Float64Array.from(selected, (o) => o.y - 5)
+    }
+    const unchanged = vi.spyOn(items[180].position, 'set')
+
+    partitions.setPositions(selected, changes)
+    expect(items[0].getGlobalPosition()).toMatchObject({ x: -5, y: 20 })
+    expect(items[180].getGlobalPosition()).toMatchObject({ x: 200, y: 15 })
+    expect(unchanged).not.toHaveBeenCalled()
+    expect(ordered(parent)).toEqual(items)
+    partitions.setIndex(parent, items[180], 0)
+    expect(items[180].getGlobalPosition()).toMatchObject({ x: 200, y: 15 })
+    expect(ordered(parent)[0]).toBe(items[180])
+    partitions.dispose(parent)
+    items.forEach((item) => item.destroy())
+    parent.destroy()
+  })
+
   it('keeps small and graphics-owned child hierarchies direct', () => {
     const partitions = new PixiBatchPartitions()
     const parent = new Graphics()
@@ -295,6 +324,96 @@ describe('partition translation', () => {
     partitions.dispose(scene)
     expect(children[200].x).toBe(203.5)
     scene.destroy()
+  })
+
+  it('reuses local positions only for unchanged blocks across independent edits', () => {
+    const partitions = new PixiBatchPartitions()
+    const parent = new Container()
+    const children = Object.freeze(
+      Array.from({ length: 256 }, (_, i) => new Container({ x: i, y: -i }))
+    )
+
+    children.forEach((child) => partitions.append(parent, child))
+    const x = Float64Array.from(children, (_, i) => i + 5)
+    const y = Float64Array.from(children, (_, i) => 7 - i)
+    const read = vi.spyOn(children[210], 'x', 'get')
+
+    try {
+      partitions.setPositions(children, { x, y })
+      read.mockClear()
+      for (let i = 0; i < children.length; i++) {
+        x[i] -= 9
+        y[i] += 8
+      }
+
+      partitions.setPositions(children, { x, y })
+      expect(read).not.toHaveBeenCalled()
+      expect(children[210].getGlobalPosition()).toMatchObject({
+        x: 206,
+        y: -195
+      })
+
+      partitions.setPositions([children[18]], [row(99, 100)])
+      read.mockClear()
+      partitions.setPositions(children, { x, y })
+      expect(read).not.toHaveBeenCalled()
+      expect(children[18].getGlobalPosition()).toMatchObject({ x: 14, y: -3 })
+      expect(children[210].getGlobalPosition()).toMatchObject({
+        x: 206,
+        y: -195
+      })
+
+      // An individual command restores a translated block before changing one axis.
+      partitions.restorePosition(children[210])
+      children[210].y = 42
+      partitions.setPositions(children, { x, y })
+      expect(children[210].getGlobalPosition()).toMatchObject({
+        x: 206,
+        y: -195
+      })
+    } finally {
+      read.mockRestore()
+      partitions.dispose(parent)
+      parent.destroy({ children: true })
+    }
+  })
+
+  it('writes each child once when a complete translation becomes nonuniform', () => {
+    const partitions = new PixiBatchPartitions()
+    const parent = new Container()
+    const children = Array.from(
+      { length: 256 },
+      (_, i) => new Container({ x: i })
+    )
+
+    children.forEach((child) => partitions.append(parent, child))
+    const write = vi.spyOn(children[15].position, 'set')
+
+    try {
+      partitions.setPositions(
+        children,
+        children.map((_, i) => row(i + 8, 5))
+      )
+      expect(write).not.toHaveBeenCalled()
+
+      const target = (i: number) => (i === 15 ? 15.0000001 : i)
+
+      partitions.setPositions(
+        children,
+        children.map((_, i) => row(target(i), 12))
+      )
+      expect(write).toHaveBeenCalledExactlyOnceWith(target(15), 12)
+      expect(children[15].getGlobalPosition().x).toBe(target(15))
+      partitions.setPositions(
+        children,
+        children.map((_, i) => row(i, 12))
+      )
+      expect(children[15].getGlobalPosition()).toMatchObject({ x: 15, y: 12 })
+    } finally {
+      write.mockRestore()
+      partitions.dispose(parent)
+      parent.destroy({ children: true })
+    }
   })
 
   it('does not infer complete membership from counts or round unequal deltas', () => {

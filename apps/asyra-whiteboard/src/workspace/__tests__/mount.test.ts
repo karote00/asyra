@@ -352,6 +352,18 @@ it('routes native mouse input through Core and Feature sessions without React po
       }).toEqual({ point: { x: 120, y: 120 }, candidates: [id] })
       await act(async () => {
         canvas.dispatchEvent(
+          new MouseEvent('mousemove', {
+            bubbles: true,
+            buttons: 0,
+            clientX: 120,
+            clientY: 120
+          })
+        )
+      })
+      const queries = vi.spyOn(workspace.session.core, 'getElementIdsInBounds')
+
+      await act(async () => {
+        canvas.dispatchEvent(
           new MouseEvent('mousedown', {
             bubbles: true,
             button: 0,
@@ -366,6 +378,8 @@ it('routes native mouse input through Core and Feature sessions without React po
           1
         )
       )
+      expect(point).not.toHaveBeenCalled()
+      expect(queries).not.toHaveBeenCalled()
       expect(
         [
           ...getCore().getSessionManager().getAllActiveSessions().values()

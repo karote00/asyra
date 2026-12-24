@@ -18,6 +18,7 @@ import {
   readSpatialBloom,
   type SpatialPresentationOptions
 } from './lighting.js'
+import type { ApplyPresetOptions } from '../types.js'
 import { SPATIAL_ENGINE_CAPABILITIES } from './lazy-engine.js'
 import { SurfaceTextureStore } from './surface-textures.js'
 import * as THREE from 'three'
@@ -132,6 +133,7 @@ const createDefaultDriver = (): GraphicsDriver => {
 
 export type { SpatialLighting } from './lighting.js'
 export interface SpatialEngineOptions extends SpatialPresentationOptions {
+  enginePointerEvents?: ApplyPresetOptions['enginePointerEvents']
   readDescriptor?: (value: unknown) => SpatialDescriptor
 }
 
@@ -957,7 +959,7 @@ export class ThreeEngine implements RenderEngine {
   updateMeshCoordinates(
     handles: readonly RenderEngineObjectHandle[],
     rows: readonly MeshCoordinateRow[],
-    values?: readonly [Float64Array, Float64Array]
+    values?: readonly Float64Array[]
   ): boolean {
     this.assertActive()
     if (this.options.readDescriptor || handles.length !== rows.length) {
@@ -2343,7 +2345,13 @@ export class ThreeEngine implements RenderEngine {
       'pointerout'
     ] as const
 
+    const mode = this.options.enginePointerEvents ?? 'all'
+
     for (const type of types) {
+      if (mode === 'none' || (mode === 'move' && type !== 'pointermove')) {
+        continue
+      }
+
       const handler = (event: Event) => {
         if (this.destroyed) {
           return

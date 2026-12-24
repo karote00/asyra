@@ -5,10 +5,16 @@ import {
   PointerKey,
   type RawInputEvent
 } from '@asyra/utils'
-import { INTERACTION_INPUT, type PointerIntent } from '../features/interaction'
+import {
+  DRAG_THRESHOLD_PX,
+  INTERACTION_INPUT,
+  type PointerIntent
+} from '../features/interaction'
 
 import { RESIZE_HANDLES } from '../domain/transform'
 
+export const HOVER_INPUT = 'board-hover-input'
+export const HOVER_FEATURE = 'board-hover'
 export const EDIT_INPUT = 'board-edit-input'
 export const EDIT_FEATURE = 'board-edit'
 
@@ -16,7 +22,11 @@ export function pointerCombinations(
   scope: HTMLElement,
   panning: () => boolean = () => false
 ): Parameters<Core['registerInputKeyCombinations']>[0] {
-  function admit(raw: RawInputEvent, start = false) {
+  function admit(
+    raw: RawInputEvent,
+    source?: EventTarget | null,
+    dragAdmitted = false
+  ) {
     if (!scope.isConnected) {
       return false
     }
@@ -39,14 +49,16 @@ export function pointerCombinations(
       screen,
       clickCount: raw.pointer.clickCount,
       shift: raw.modifiers.shift,
+      bypassGrid: raw.modifiers.alt,
+      dragAdmitted,
       pan: raw.pointer.button === MouseButton.MIDDLE || panning()
     }
 
-    if (start) {
-      const root = scope.getRootNode() as Document | ShadowRoot
-      const target = root
-        .elementFromPoint(raw.pointer.clientX, raw.pointer.clientY)
-        ?.closest<HTMLElement>('[data-board-pointer]')
+    if (source) {
+      const target =
+        source instanceof Element
+          ? source.closest<HTMLElement>('[data-board-pointer]')
+          : null
 
       if (!target || !scope.contains(target)) {
         return false
@@ -92,6 +104,14 @@ export function pointerCombinations(
   }
 
   const combinations: Parameters<Core['registerInputKeyCombinations']>[0] = {
+    [HOVER_INPUT]: [
+      {
+        type: InputType.POINTER,
+        keys: [PointerKey.LEFT_MOUSE_MOVE],
+
+        callback: (raw) => admit(raw)
+      }
+    ],
     [INTERACTION_INPUT + '.start']: [],
     [INTERACTION_INPUT + '.update']: [],
     [INTERACTION_INPUT + '.end']: [],
@@ -100,7 +120,7 @@ export function pointerCombinations(
         type: InputType.POINTER,
         keys: [PointerKey.MOUSE_DOUBLE_CLICK],
 
-        callback: (raw) => admit(raw, true)
+        callback: (raw, source) => !!source && admit(raw, source)
       }
     ]
   }
@@ -121,13 +141,14 @@ export function pointerCombinations(
       type: InputType.POINTER,
       keys: [down],
 
-      callback: (raw) => admit(raw, true)
+      callback: (raw, source) => !!source && admit(raw, source)
     })
     combinations[INTERACTION_INPUT + '.update']?.push({
       type: InputType.POINTER,
       keys: [down, move],
+      dragThreshold: DRAG_THRESHOLD_PX,
 
-      callback: (raw) => admit(raw)
+      callback: (raw) => admit(raw, undefined, true)
     })
     combinations[INTERACTION_INPUT + '.end']?.push({
       type: InputType.POINTER,

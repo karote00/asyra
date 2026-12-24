@@ -46,6 +46,7 @@ it('moves individual elements without rebuilding invariant routes and restores s
     const builds = projection.geometryBuilds,
       depth = core.getUndoHistoryDepth()
 
+    controller.hover({ x: 135, y: 230 })
     await controller.begin({ x: 135, y: 230 })
     await controller.move({ x: 155, y: 240 })
     for (const [i, id] of ids.entries()) {
@@ -71,6 +72,7 @@ it('moves individual elements without rebuilding invariant routes and restores s
       y: 200
     })
     controller.select([...ids.slice(0, -1), link])
+    controller.hover({ x: 135, y: 230 })
     await controller.begin({ x: 135, y: 230 })
     await controller.move({ x: 155, y: 240 })
     for (const [i, id] of ids.entries()) {
@@ -88,6 +90,7 @@ it('moves individual elements without rebuilding invariant routes and restores s
     controller.select([first])
     const work = projection.routingWork.graphBuilds
 
+    controller.hover({ x: 135, y: 230 })
     await controller.begin({ x: 135, y: 230 })
     await controller.move({ x: 155, y: 240 })
     expect(projection.routes.get(link)?.points).toEqual([
@@ -138,10 +141,11 @@ it('keeps the visible label set, inspector and history consistent across a whole
     const visible = () => {
       projection.labelViewport.update()
 
-      return core.getElementComputedData(first)?.labelInViewport
+      return projection.labelViewport.isVisible(first)
     }
 
     expect(visible()).toBe(true)
+    c.hover({ x: 152, y: 150 })
     await c.begin({ x: 152, y: 150 })
     await c.move({ x: 152, y: 900 })
     expect(visible()).toBe(false)
@@ -151,6 +155,7 @@ it('keeps the visible label set, inspector and history consistent across a whole
     expect(visible()).toBe(true)
     expect(core.getUIProperty('y')).toBe(100)
     expect(core.getUndoHistoryDepth()).toBe(depth)
+    c.hover({ x: 152, y: 150 })
     await c.begin({ x: 152, y: 150 })
     await c.move({ x: 172, y: 180 })
     await c.end({ x: 172, y: 180 })
@@ -217,6 +222,7 @@ it.each(['group', 'frame'] as const)(
       // Grab the frame itself. Clicking a child remains a valid way to select it.
       const x = kind === 'frame' ? 190 : 130
 
+      controller.hover({ x, y: 130 })
       await controller.begin({ x, y: 130 })
       await controller.move({ x: x + 20, y: 140 })
       expect(controller.get('selected')).toEqual([parent])

@@ -8,6 +8,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { createDrawingPreviewLayer } from './render-layers/drawing-preview'
 import { createSession } from './init/session'
 import { waitForCore } from './init/core-context'
+import { bindGrid } from './common-apis/grid'
 import { createBoardController } from './controllers/board'
 import { registerBoardPointer } from './features/pointer'
 import { registerBoardNavigation } from './features/navigation'
@@ -61,6 +62,7 @@ export async function mountWorkspace(
   let opened: OpenedWorkspace | undefined
   let session: ReturnType<typeof createSession> | undefined
   let runtime: WorkspaceRuntime | undefined
+  let releaseGrid: (() => void) | undefined
   let releaseSurface: (() => Promise<void>) | undefined
   let resize: ResizeObserver | undefined
   let root: Root | undefined
@@ -86,6 +88,7 @@ export async function mountWorkspace(
       releaseShortcuts?.()
       releaseNavigation?.()
       releasePointer?.()
+      releaseGrid?.()
       await Promise.resolve()
       try {
         root?.unmount()
@@ -160,6 +163,7 @@ export async function mountWorkspace(
     }
 
     options.signal?.throwIfAborted()
+    releaseGrid = bindGrid(surface, runtime.controller)
     runtime.room = opened.activate(session)
     if (runtime.room) {
       const room = runtime.room

@@ -129,7 +129,8 @@ export const applyPreset = (
         ? core.getSystemPropertyObservable<boolean>(
             PresetSystemPropertyKeys.MOUSE_DRAGGING
           )
-        : undefined
+        : undefined,
+      resolved.enginePointerEvents
     )
 
     if (provider.cleanup) {

@@ -9,6 +9,8 @@ const createRenderDeltaSummary = () => ({
   renderSnapshotDeltaApplies: 12,
   elementSaveCallsDuringDelta: 12,
   computedSnapshotCallsDuringDelta: 13,
+  computedFieldCallsDuringDelta: 24,
+  computedFieldsDuringDelta: 156,
   fullRehydrateReference: { count: 12 },
   sceneTree: { count: 12 },
   renderSnapshot: { count: 12 },
@@ -68,7 +70,9 @@ test('render contracts still reject violations of work and sample-count limits',
     ['full rehydrate during delta', 'fullRehydrateCallsDuringDelta', 1],
     ['delta apply count', 'renderSnapshotDeltaApplies', 11],
     ['element save work', 'elementSaveCallsDuringDelta', 13],
-    ['computed snapshot work', 'computedSnapshotCallsDuringDelta', 14]
+    ['computed snapshot work', 'computedSnapshotCallsDuringDelta', 14],
+    ['additional field query', 'computedFieldCallsDuringDelta', 25],
+    ['wider field queries', 'computedFieldsDuringDelta', 157]
   ]
 
   for (const [label, field, value] of violations) {

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import type { SystemContextSnapshot } from '@asyra/utils'
+import { EntityTypes, type SystemContextSnapshot } from '@asyra/utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 const { default: core } =
   await vi.importActual<typeof import('@asyra/core')>('@asyra/core')
@@ -26,29 +26,49 @@ const mocks = vi.hoisted(() => ({
   visible: vi.fn(() => true),
   editing: vi.fn(() => false),
   path: vi.fn(() => null),
-  publish: vi.fn(),
-  target: vi.fn((id: string | null) => id)
+  publish: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (original) => ({
-  ...(await original<typeof import('@asyra/core')>()),
-  default: {
-    runTransaction: (await original<typeof import('@asyra/core')>()).default
-      .runTransaction,
+vi.mock('@asyra/core', async (original) => {
+  const actual = await original<typeof import('@asyra/core')>()
+  const { runTransaction, getSelection, registerRuntimeCleanup } =
+    actual.default
 
-    getFeature: (id: string) =>
-      id === FeatureNames.HOVER_ELEMENT ? hoverApi : {},
+  return {
+    ...actual,
+    default: {
+      runTransaction,
+      getSelection,
+      registerRuntimeCleanup,
 
-    defineFeature: mocks.define
+      getFeature: (id: string) =>
+        id === FeatureNames.HOVER_ELEMENT ? hoverApi : {},
+
+      defineFeature: mocks.define
+    }
   }
-}))
+})
 vi.mock('../../../common-apis', () => ({
   elementApis: {
     deleteElement: mocks.remove,
     getElementIdAtClientPos: mocks.oldHit,
-    getRenderElementIdAtClientPos: mocks.rawHit,
-    isElementLocked: mocks.locked,
-    isElementVisible: mocks.visible
+    getRenderElementIdAtClientPos: mocks.rawHit
+  },
+  hierarchyApis: {
+    getWorkspaceId: () => 'workspace',
+
+    getFlattenedElementIds: () => ['group', 'bottom'],
+
+    getElementDataMap: () => ({
+      group: { id: 'group', type: EntityTypes.GROUP, parentId: 'workspace' },
+      bottom: {
+        id: 'bottom',
+        type: EntityTypes.ELEMENT,
+        parentId: 'group',
+        lock: mocks.locked(),
+        visible: mocks.visible()
+      }
+    })
   },
   selectionApis: {
     getSelectedIds: mocks.selected,
@@ -60,10 +80,6 @@ vi.mock('../../../common-apis', () => ({
     updateHoveredElementId: mocks.publish
   }
 }))
-vi.mock('../../../controllers/canvas-hierarchy-target', () => ({
-  resolveCurrentCanvasHierarchyTarget: mocks.target
-}))
-
 import '../../hover-element'
 import '..'
 
@@ -87,7 +103,6 @@ beforeEach(() => {
   mocks.locked.mockReturnValue(false)
   mocks.visible.mockReturnValue(true)
   mocks.editing.mockReturnValue(false)
-  mocks.target.mockImplementation((id) => id)
 })
 
 it.each(['locked', 'hidden'] as const)(
@@ -101,13 +116,18 @@ it.each(['locked', 'hidden'] as const)(
 )
 
 it('uses the same hierarchy target after deletion and clears selection only after success', () => {
-  mocks.target.mockReturnValue('group')
   expect(execute()).toEqual({ deletedElementId: 'top' })
   expect(mocks.publish).toHaveBeenCalledExactlyOnceWith('group')
+  expect(mocks.rawHit).toHaveBeenCalledOnce()
   expect(mocks.oldHit).not.toHaveBeenCalled()
   expect(mocks.select.mock.invocationCallOrder[0]).toBeGreaterThan(
     mocks.remove.mock.invocationCallOrder[0]
   )
+})
+
+it('publishes the visible child for a deep hit after deletion', () => {
+  definition.execution({ ...core.getSystemContextSnapshot(), keyMeta: true })
+  expect(mocks.publish).toHaveBeenCalledExactlyOnceWith('bottom')
 })
 
 it('preserves selection and hover when deletion is not accepted', () => {

@@ -127,6 +127,7 @@ __metadata:
     "@asyra/render": "workspace:*"
     "@asyra/render-engine-pixi": "workspace:*"
     "@asyra/scene-tree": "workspace:*"
+    "@asyra/selection": "workspace:*"
     "@asyra/ui-context": "workspace:*"
     "@asyra/utils": "workspace:*"
     "@playwright/test": "npm:^1.62.1"

@@ -32,6 +32,29 @@ describe('viewport common APIs', () => {
     document.body.innerHTML = ''
   })
 
+  it.each([true, false])(
+    'uses one scale read for a stable zoom pivot with a caller sample %s',
+    (sampled) => {
+      const { ZOOM, VIEWPORT_POSITION } = PresetSystemPropertyKeys
+
+      mocks.core.getSystemProperty.mockImplementation((key: string) =>
+        key === ZOOM ? 2 : { x: 10, y: 20 }
+      )
+      const sample = sampled ? viewportApis.getScale() : undefined
+
+      viewportApis.zoomToCenter(4, 110, 80, sample)
+
+      expect(mocks.core.getSystemProperty.mock.calls).toEqual([
+        [ZOOM],
+        [VIEWPORT_POSITION]
+      ])
+      expect(mocks.core.setSystemProperty.mock.calls).toEqual([
+        [ZOOM, 4],
+        [VIEWPORT_POSITION, { x: -90, y: -40 }]
+      ])
+    }
+  )
+
   it('hands completed Core world bounds directly to zoom-fit', () => {
     const elementsBounds = {
       minX: 100,

@@ -196,6 +196,10 @@ not be reused to implement ordinary position, dimension or other value edits.
   child-first snapshots, registers all new instances through one
   `registerMany(...)` boundary, updates the relationship indexes, and hands one
   ordered evidence batch to the transaction owner.
+- Synchronous field replay resolves adjacent updates to the same property once
+  per batch while active membership stays stable. Each event still invokes the
+  registered setter in order with its own options. A different ID, replacement,
+  staged membership or nested batch cannot reuse a stale component.
 - Add and remove replay are batch-symmetric at the transaction boundary:
   compatible component snapshots from one source payload are handed off once
   in source order, while a batch of one retains the same shape.
@@ -280,7 +284,6 @@ Undo, compensation and remote replay preserve unrelated fields instead of
 replacing an entire override map. Load validates complete structural references
 before replacement; existing scalar load-fallback policy does not authorize
 flattening an invalid inheritance graph. Public App callers use Core coordination.
-
 
 Sharing requires an independent same-type source. A target with explicit overrides
 or child bindings must be reset or detached before rebinding; re-sharing cannot

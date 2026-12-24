@@ -169,47 +169,50 @@ function composeFeatureSystem(
 
       eventBindings.set(eventName, binding)
 
-      binding.subscription = subscribeToEventBatches((events) => {
-        for (const raw of events) {
-          if (binding.cleanupRequested || raw.type !== eventName) {
-            continue
+      binding.subscription = subscribeToEventBatches(
+        (events) => {
+          for (const raw of events) {
+            if (binding.cleanupRequested) {
+              continue
+            }
+
+            const owner =
+              'interactionOwner' in raw ? raw.interactionOwner : undefined
+
+            if (owner !== corePackages.render?.interactionOwner) {
+              continue
+            }
+
+            const commands = executionRegistry.capture(
+              eventName,
+              eligibility.capture()
+            )
+
+            if (!commands?.hasEligible()) {
+              continue
+            }
+
+            const getSnapshot = captureRenderInput(
+              systemContext,
+              'payload' in raw ? raw.payload : undefined,
+              'detail' in raw ? raw.detail : undefined
+            )
+
+            void interactionQueue
+              .run(() => {
+                if (!binding.cleanupRequested && commands.hasEligible()) {
+                  return executionRegistry.execute(
+                    eventName,
+                    getSnapshot(),
+                    commands
+                  )
+                }
+              })
+              .catch(console.error)
           }
-
-          const owner =
-            'interactionOwner' in raw ? raw.interactionOwner : undefined
-
-          if (owner !== corePackages.render?.interactionOwner) {
-            continue
-          }
-
-          const commands = executionRegistry.capture(
-            eventName,
-            eligibility.capture()
-          )
-
-          if (!commands?.hasEligible()) {
-            continue
-          }
-
-          const getSnapshot = captureRenderInput(
-            systemContext,
-            'payload' in raw ? raw.payload : undefined,
-            'detail' in raw ? raw.detail : undefined
-          )
-
-          void interactionQueue
-            .run(() => {
-              if (!binding.cleanupRequested && commands.hasEligible()) {
-                return executionRegistry.execute(
-                  eventName,
-                  getSnapshot(),
-                  commands
-                )
-              }
-            })
-            .catch(console.error)
-        }
-      })
+        },
+        { type: eventName }
+      )
 
       return binding
     }

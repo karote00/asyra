@@ -20,8 +20,13 @@ export const hoverElementFeature = core.defineFeature(
   InputSystemEvents.INPUT_MOUSE_MOVE,
   {
     api: {
-      setHoveredElementId: (id: string | null) =>
-        systemContextApis.updateHoveredElementId(id),
+      setHoveredElementId: (id: string | null) => {
+        const editing = systemContextApis.getPathEditingVectorId()
+
+        if (!editing || id === editing || id === null) {
+          systemContextApis.updateHoveredElementId(id)
+        }
+      },
 
       refreshHoverAtPointer
     },
@@ -29,7 +34,7 @@ export const hoverElementFeature = core.defineFeature(
     exclusive: false,
 
     execution: (snapshot: SystemContextSnapshot) => {
-      if (snapshot.mouseDragging) {
+      if (snapshot.mouseDown) {
         return null
       }
 
@@ -50,7 +55,7 @@ export const hoverElementRenderHoverFeature = core.defineFeature(
     exclusive: false,
 
     execution: (snapshot: SystemContextSnapshot) => {
-      if (snapshot.mouseDragging) {
+      if (snapshot.mouseDown) {
         return null
       }
 
@@ -80,7 +85,7 @@ export const hoverElementRenderLeaveFeature = core.defineFeature(
     exclusive: false,
 
     execution: (snapshot) => {
-      if (snapshot.mouseDragging) {
+      if (snapshot.mouseDown) {
         return null
       }
 

@@ -107,7 +107,7 @@ describe('create-element canonical parent handoff', () => {
     expect(mocks.createElement).toHaveBeenCalledWith(
       {
         type: PrimaryToolType.RECTANGLE,
-        clientPosition: { x: 110, y: 220 },
+        workspacePosition: { x: 110, y: 220 },
         parentId: 'group-2'
       },
       { sharedDelivery: 'immediate' }

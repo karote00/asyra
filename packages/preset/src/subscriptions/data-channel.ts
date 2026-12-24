@@ -33,6 +33,7 @@ import {
 } from '@asyra/utils'
 import type {
   FileLoadCompleteEvent,
+  LocalSelectionChangedEvent,
   UpdateComputedDataBatchEvent,
   UpdateComputedDataEvent,
   UpdateComputedDataPatchEvent
@@ -43,7 +44,11 @@ import {
   subscribeToAppliedEventBatches
 } from '@asyra/reactive-events'
 import { PresetProfiles } from '../constants.js'
-import { createPlanarUIProjection } from './planar-ui-source.js'
+import {
+  invalidateSelectionOverlay,
+  updateSelectionOverlay
+} from '../render-layers/selection-overlay.js'
+import { observePlanarSelection } from './planar-ui-source.js'
 import { createSpatialUIProjection } from './spatial-ui-source.js'
 import { createSpatialSceneReader as createAppliedSceneReader } from './spatial-scene-changes.js'
 import type {
@@ -352,13 +357,21 @@ const updateRenderSceneTreeBatch = (
 
 // Render selection mirror used by overlay/render behavior.
 const updateRenderSelection = (
-  change: SelectionChange,
+  change: Pick<LocalSelectionChangedEvent, 'action' | 'delta'>,
   renderSelectionStore: PresetDependencies['renderSelectionStore']
 ) => {
   switch (change.action) {
     case SelectionActions.SELECT_ELEMENTS:
     case SelectionActions.DESELECT_ELEMENTS:
-      renderSelectionStore.updateSelection(SelectionChannels.ELEMENT)
+      if (change.delta) {
+        renderSelectionStore.updateSelection(
+          SelectionChannels.ELEMENT,
+          change.delta
+        )
+      } else {
+        renderSelectionStore.updateSelection(SelectionChannels.ELEMENT)
+      }
+
       break
     case SelectionActions.SELECT_VECTOR_POINTS:
     case SelectionActions.DESELECT_VECTOR_POINTS:
@@ -378,18 +391,41 @@ const getSelectedIds = (
 ): Set<string> => {
   const selection = core.getSelection(type)
 
-  return selection ? selection.getSelectedIds() : new Set<string>()
+  return selection ? selection.getSelectedIds('snapshot') : new Set<string>()
 }
 
 const syncElementSelectionAndDerived = (
   core: PresetCoreAPIs,
   deps: PresetDependencies,
-  lifetime: UIContextSyncLifetime
+  lifetime: UIContextSyncLifetime,
+  change?: Pick<LocalSelectionChangedEvent, 'delta' | 'action'>
 ) => {
   const selectedIds = getSelectedIds(core, SelectionChannels.ELEMENT)
+  const delta = change?.delta
 
-  deps.uiContext.set('elementSelection', selectedIds)
-  lifetime.computedProjection?.select(selectedIds)
+  // The local preview already delivered this exact membership. Scene refresh,
+  // replay and other clients still bind their own inputs.
+  const delivered = change && !delta && lifetime.preview === selectedIds
+
+  lifetime.preview = delta?.current
+  if (delivered) {
+    return
+  }
+
+  const subject =
+    delta && deps.uiContext.getSubject<Set<string>>('elementSelection')
+
+  if (
+    subject &&
+    delta?.previous === subject.value &&
+    delta.current === selectedIds
+  ) {
+    subject.next(selectedIds)
+  } else {
+    deps.uiContext.set('elementSelection', selectedIds)
+  }
+
+  lifetime.selectionUpdates?.select(selectedIds, delta)
 }
 
 const syncSelectionOnElementRemovals = (
@@ -457,8 +493,9 @@ const createPendingUIContextSync = (): PendingUIContextSync => ({
 
 interface UIContextSyncLifetime {
   profile: PresetProfile
-  computedProjection?: ReturnType<
-    PresetDependencies['uiContext']['createComputedProjection']
+  preview?: ReadonlySet<string>
+  selectionUpdates?: ReturnType<
+    PresetDependencies['uiContext']['observeSelection']
   >
   disposed: boolean
   pending: PendingUIContextSync
@@ -520,15 +557,15 @@ const flushPendingUIContextSync = (
       syncElementSelectionAndDerived(core, deps, lifetime)
     }
 
-    if (lifetime.computedProjection && !pending.elementSelectionAndDerived) {
-      lifetime.computedProjection.apply(pending.sceneTreeChanges)
+    if (lifetime.selectionUpdates && !pending.elementSelectionAndDerived) {
+      lifetime.selectionUpdates.apply(pending.sceneTreeChanges)
     }
   })
 }
 
 // Selection channel updates only affect selection-derived UI properties.
 const updateUIContextElementSelection = (
-  change: SelectionChange,
+  change: Pick<LocalSelectionChangedEvent, 'action' | 'delta'>,
   core: PresetCoreAPIs,
   deps: PresetDependencies,
   lifetime: UIContextSyncLifetime
@@ -536,13 +573,13 @@ const updateUIContextElementSelection = (
   switch (change.action) {
     case SelectionActions.SELECT_ELEMENTS:
     case SelectionActions.DESELECT_ELEMENTS:
-      syncElementSelectionAndDerived(core, deps, lifetime)
+      syncElementSelectionAndDerived(core, deps, lifetime, change)
       break
   }
 }
 
 const updateVectorEditingSelection = (
-  change: SelectionChange,
+  change: Pick<SelectionChange, 'action'>,
   core: PresetCoreAPIs,
   deps: PresetDependencies
 ): void => {
@@ -676,10 +713,10 @@ export const registerDefaultDataChannelObservers = (
   const uiContextSyncLifetime = createUIContextSyncLifetime(profile)
 
   if (uiContextEnabled) {
-    uiContextSyncLifetime.computedProjection =
+    uiContextSyncLifetime.selectionUpdates =
       profile === PresetProfiles['3D']
         ? createSpatialUIProjection(deps)
-        : createPlanarUIProjection(deps)
+        : observePlanarSelection(deps)
   }
 
   let disposed = false
@@ -720,7 +757,7 @@ export const registerDefaultDataChannelObservers = (
       }
     }
 
-    uiContextSyncLifetime.computedProjection?.dispose()
+    uiContextSyncLifetime.selectionUpdates?.dispose()
     uiContextSyncLifetime.disposed = true
     uiContextSyncLifetime.hierarchy = undefined
     resetPendingUIContextSync(uiContextSyncLifetime)
@@ -847,6 +884,7 @@ export const registerDefaultDataChannelObservers = (
                   changes as UpdateElementBatchChange[]
                 )
               ) {
+                invalidateSelectionOverlay(core, changes, numeric)
                 emitDiagnosticCounter(
                   'render-projection-outcome-applied',
                   changes.length
@@ -856,7 +894,10 @@ export const registerDefaultDataChannelObservers = (
                 return
               }
 
-              updateRenderSceneTreeBatch(changes, renderSceneTreeStore)
+              if (changes.length) {
+                invalidateSelectionOverlay(core, changes)
+                updateRenderSceneTreeBatch(changes, renderSceneTreeStore)
+              }
             }
           },
           { synchronous: true }
@@ -865,11 +906,11 @@ export const registerDefaultDataChannelObservers = (
       cleanupReporter.report()
     }
 
-    if (uiContextSyncLifetime.computedProjection) {
+    if (uiContextSyncLifetime.selectionUpdates) {
       const read = appliedReader()
-      const projection = uiContextSyncLifetime.computedProjection
+      const updates = uiContextSyncLifetime.selectionUpdates
       // Unrelated editors may overlap. Only wait for an owner whose
-      // accepted changes reached this projection.
+      // accepted changes reached this subscription.
       const boundaries = new Map<
         ReturnType<typeof getTransactionOwner>,
         boolean
@@ -918,14 +959,14 @@ export const registerDefaultDataChannelObservers = (
               const replay = mode === 'undo' || mode === 'redo'
 
               if (numeric) {
-                projection.invalidateUpdateBatch(numeric.rows, numeric.keys)
+                updates.invalidateUpdateBatch(numeric.rows, numeric.keys)
                 if (!replay) {
-                  projection.flush()
+                  updates.flush()
                 }
               } else if (replay) {
-                projection.invalidate(changes)
+                updates.invalidate(changes)
               } else {
-                projection.apply(changes)
+                updates.apply(changes)
               }
 
               return
@@ -950,7 +991,7 @@ export const registerDefaultDataChannelObservers = (
           boundaries.delete(getTransactionOwner())
           if (![...boundaries.values()].some(Boolean)) {
             flushPendingUIContextSync(uiContextSyncLifetime, core, deps)
-            projection.flush()
+            updates.flush()
           }
         })
       )
@@ -969,6 +1010,7 @@ export const registerDefaultDataChannelObservers = (
               return
             }
 
+            invalidateSelectionOverlay(core)
             renderSceneTreeStore.reload()
           }
         )
@@ -976,11 +1018,49 @@ export const registerDefaultDataChannelObservers = (
       cleanupReporter.report()
     }
 
-    if (uiContextEnabled || vectorEditingEnabled) {
+    if (selectionEnabled || uiContextEnabled || vectorEditingEnabled) {
       eventSubscriptions.push(
         subscribeToAppliedEventBatches(
           (events) => {
             if (deps.sceneTree.getAppliedFieldBatch?.(events)) {
+              return
+            }
+
+            const localSelection = events[0] as
+              LocalSelectionChangedEvent | undefined
+
+            if (localSelection?.type === EventTypes.LOCAL_SELECTION_CHANGED) {
+              if (
+                localSelection.projectionOwner !==
+                deps.sceneTree.projectionOwner
+              ) {
+                return
+              }
+
+              if (selectionEnabled) {
+                if (
+                  localSelection.delta &&
+                  localSelection.action === SelectionActions.SELECT_ELEMENTS
+                ) {
+                  updateSelectionOverlay(core, localSelection.delta)
+                }
+
+                updateRenderSelection(localSelection, deps.renderSelectionStore)
+              }
+
+              if (uiContextEnabled) {
+                updateUIContextElementSelection(
+                  localSelection,
+                  core,
+                  deps,
+                  uiContextSyncLifetime
+                )
+              }
+
+              if (vectorEditingEnabled) {
+                updateVectorEditingSelection(localSelection, core, deps)
+              }
+
               return
             }
 
@@ -1119,6 +1199,7 @@ export const registerDefaultDataChannelObservers = (
     }
 
     if (renderSceneEnabled) {
+      invalidateSelectionOverlay(core)
       renderSceneTreeStore.reload()
     }
 

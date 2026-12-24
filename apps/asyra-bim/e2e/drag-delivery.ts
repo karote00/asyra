@@ -16,7 +16,7 @@ export async function observeDragDelivery(page: Page) {
     const { core, model } = window.modelStudio
     const scene = core.getPresetDependencies().sceneTree
     const preview = core.updateLocalComputedData
-    const update = core.updateElementProperties
+    const update = core.syncComputedToProperty
     const initialDepth = core.getUndoHistoryDepth()
     const selected = new Set(
       core.getUIProperty<string[]>('model.movement-targets')
@@ -39,7 +39,7 @@ export async function observeDragDelivery(page: Page) {
       nextFrameMs = -1
     let releasedAt = 0,
       publishedBeforeRelease = 0
-    let pending: Parameters<typeof update>[0] = []
+    let pending: { elementId: string; values: readonly number[] }[] = []
     const failures: string[] = []
 
     const batch = subscribeToEventBatches((events) => {
@@ -82,16 +82,38 @@ export async function observeDragDelivery(page: Page) {
       preview.call(core, updates)
       const ids = new Set<string>()
 
-      if ('fields' in updates)
+      const batch = 'fields' in updates ? updates : undefined
+
+      if (
+        batch &&
+        (batch.fields.length !== axes.length ||
+          axes.some(
+            (key, axis) =>
+              batch.fields[axis].key !== key ||
+              batch.fields[axis].values.length !== batch.elementIds.length
+          ))
+      ) {
         throw new Error('Expected all three axes in this perspective sample')
-      for (const { elementId, values } of updates) {
+      }
+
+      const count =
+        'fields' in updates ? updates.elementIds.length : updates.length
+
+      for (let i = 0; i < count; i++) {
+        const elementId =
+          'fields' in updates ? updates.elementIds[i] : updates[i].elementId
         const position = model.rows.get(elementId)?.member.position
 
         if (
           !selected.has(elementId) ||
           ids.has(elementId) ||
           !position ||
-          axes.some((key, index) => values[key] !== position[index])
+          axes.some(
+            (key, index) =>
+              ('fields' in updates
+                ? updates.fields[index].values[i]
+                : updates[i].values[key]) !== position[index]
+          )
         ) {
           throw new Error(
             'Incorrect member or coordinate in preview ' + samples
@@ -110,11 +132,13 @@ export async function observeDragDelivery(page: Page) {
       changed += window.renderCounters.fieldUpdates - fields
     }
 
-    core.updateElementProperties = (updates, options) => {
+    core.syncComputedToProperty = (updates, keys, options) => {
       writes++
       if (
         !releasedAt ||
         updates.length !== selected.size ||
+        keys.length !== axes.length ||
+        axes.some((key, i) => keys[i] !== key) ||
         options?.history ||
         options?.sharedDelivery === 'immediate'
       ) {
@@ -123,24 +147,25 @@ export async function observeDragDelivery(page: Page) {
 
       const ids = new Set<string>()
 
-      for (const { elementId, values } of updates) {
+      pending = updates.map((elementId) => {
         const last = model.rows.get(elementId)?.member.position
 
         if (
           !selected.has(elementId) ||
           ids.has(elementId) ||
           !last ||
-          axes.some((key, index) => values[key] !== last[index])
+          last.some((v) => !Number.isFinite(v))
         ) {
           throw new Error('Release differs from the final preview')
         }
 
         ids.add(elementId)
-      }
 
-      pending = updates
+        return { elementId, values: [...last] }
+      })
+
       const previous = window.renderCounters.elementUpdates
-      const result = update.call(core, updates, options)
+      const result = update.call(core, updates, keys, options)
 
       if (
         !result.changed ||
@@ -184,7 +209,7 @@ export async function observeDragDelivery(page: Page) {
                   ?.props.getPropId('memberPosition') ||
               change.key !== key ||
               typeof change.after !== 'number' ||
-              change.after !== next.values[key]
+              change.after !== next.values[offset % axes.length]
             ) {
               if (!failures.length) {
                 failures.push('Unexpected delivery ' + deliveries)
@@ -220,7 +245,7 @@ export async function observeDragDelivery(page: Page) {
 
     return () => {
       core.updateLocalComputedData = preview
-      core.updateElementProperties = update
+      core.syncComputedToProperty = update
       document.removeEventListener('pointerup', release, true)
       document.removeEventListener('mouseup', mouseUp, true)
       offPublication()

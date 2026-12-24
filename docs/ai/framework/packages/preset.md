@@ -99,6 +99,12 @@ Interactive presentation events expire at dispatch. Ordinary hierarchy edits
 batch until settlement. An explicitly immediate local structural dependency
 can update the list during creation without sending anything to peers.
 
+With Input installed, the built-in 2D and 3D profiles accept `enginePointerEvents`.
+`all` keeps the default automatic targeting, `move` limits it to pointer
+movement and `none` disables automatic targeting. Input System delivery and
+explicit hit queries remain available. Do not combine `none` with
+`pointerMoveDuringDrag`.
+
 A 2D installation with the Input default can set `pointerMoveDuringDrag: false`
 when it consumes drag samples through Input System and ignores engine hover
 while dragging. System Context's `mouseDragging` observable controls Pixi move
@@ -106,8 +112,12 @@ targeting. Apps needing live drag targets keep the default. Verify ordinary
 hover and explicit picking before, during and after the session.
 
 The shared `normalizeGroupSelection` helper consumes direct parent IDs and
-group sizes before selection. `groupSelectionRelations` derives ancestor and
-descendant hints for visible rows without writing selection. Scene Tree already projects applied properties in this
+group sizes before selection. `groupSelectionRelations(selected, read, childrenOf?)`
+derives ancestor and descendant hints without writing selection. Supply the
+complete child lookup when available, including collapsed descendants. Calls
+share a search budget equal to membership size. Exhausting it switches to a
+single walk of selected parent paths. Start a new query for a new membership
+or hierarchy. Scene Tree already projects applied properties in this
 flow, so 3D does not install a duplicate canonical PROPS observer.
 Render and immediate UI share the applied batch reader for one dispatch.
 The vector strategy accepts a distinct X/Y pair in either order. Render offers
@@ -690,7 +700,6 @@ Worker factory; Sim retains its bundled worker script. It owns request IDs,
 result admission, cancellation, five-second deadline and termination. Source
 bytes, archive receipts, domain/solid analysis, canonical acceptance and storage
 acknowledgement remain App-owned. No transaction spans decoding.
-
 
 ### Camera orientation and optional constraints
 

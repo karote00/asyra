@@ -127,7 +127,7 @@ it('preserves Design container samples, drag intent and wheel routing while a co
     ])
     expect(viewport.panTo.mock.calls).toEqual([[1, 3]])
     expect(viewport.zoomToCenter.mock.calls).toEqual([
-      [expect.any(Number), 59, 68]
+      [expect.any(Number), 59, 68, 1]
     ])
   } finally {
     unblock.resolve(undefined)

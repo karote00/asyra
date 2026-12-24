@@ -35,6 +35,7 @@ it('Escape rolls back a live move before a second Escape clears selection', asyn
 
   try {
     view.select([id])
+    view.hover({ x: 150, y: 150 })
     await view.begin({ x: 150, y: 150 })
     await view.move({ x: 250, y: 250 })
     await view.escape()

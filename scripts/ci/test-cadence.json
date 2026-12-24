@@ -56,6 +56,7 @@
         "apps/asyra-design/server/__tests__/native-conversation-handoff.integration.test.ts"
       ],
       "HIERARCHY_PROBE_BROWSER": [
+        "packages/render-engine-pixi/src/__tests__/paint-browser.test.ts",
         "packages/render-engine-pixi/src/__tests__/retained-hierarchy-browser.test.ts",
         "packages/render-engine-pixi/src/__tests__/shared-program-browser.test.ts",
         "packages/render-engine-pixi/src/__tests__/stroke-context-browser.test.ts"
@@ -775,6 +776,36 @@
         }
       },
       {
+        "reason": "area-measurement",
+        "pattern": "apps/asyra-design/e2e/area-computation\\.ts",
+        "proofs": {
+          "apps/asyra-design": ["e2e/taipei-area-profile.spec.ts"]
+        }
+      },
+      {
+        "reason": "area-measurement",
+        "pattern": "apps/asyra-design/e2e/area-selection-cadence\\.ts",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/taipei-area-cadence.spec.ts",
+            "e2e/taipei-area-manual.spec.ts",
+            "e2e/taipei-area-profile.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "area-measurement",
+        "pattern": "apps/asyra-design/e2e/taipei-area-(document|fixture)\\.ts",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/taipei-area-cadence.spec.ts",
+            "e2e/taipei-area-drag-performance.spec.ts",
+            "e2e/taipei-area-manual.spec.ts",
+            "e2e/taipei-area-profile.spec.ts"
+          ]
+        }
+      },
+      {
         "reason": "pen-interaction",
         "pattern": "apps/asyra-design/(src/(features/pen-tool/index\\.ts|testing/(pen-observation|runtime-access)\\.ts)|e2e/pen-before-display-refresh\\.ts)",
         "proofs": {
@@ -1003,6 +1034,7 @@
       },
       "scripts/__tests__/browser-discovery.test.mjs": {
         "patterns": [
+          "scripts/ci/browser-evidence.mjs",
           "create-app/asyra-whiteboard/template/playwright.config.ts",
           "create-app/asyra-whiteboard/template/e2e/performance.spec.ts",
           "create-app/asyra-design/template/e2e/vite-document-database.config.ts",
@@ -1352,6 +1384,7 @@
         "e2e/surface-sampling.spec.ts",
         "e2e/tools.spec.ts",
         "e2e/tree-pointer.spec.ts",
+        "e2e/tree-reads.spec.ts",
         "e2e/workspace.spec.ts"
       ],
       "hardware": [
@@ -1405,7 +1438,10 @@
         "e2e/large-document-navigation.spec.ts",
         "e2e/recorded-document-reload.spec.ts",
         "e2e/status-toast-visual.spec.ts",
-        "e2e/taipei-area-drag-performance.spec.ts"
+        "e2e/taipei-area-cadence.spec.ts",
+        "e2e/taipei-area-drag-performance.spec.ts",
+        "e2e/taipei-area-manual.spec.ts",
+        "e2e/taipei-area-profile.spec.ts"
       ],
       "manualTitles": {
         "e2e/app.spec.ts": [

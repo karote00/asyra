@@ -12,13 +12,24 @@ import type {
   SharedPublicationDelivery
 } from './shared-delivery.js'
 import {
+  copyFieldValues,
   toSharedChannelPayload,
   type SharedOptionProjections
 } from './shared-fields.js'
 
-// Only the original, complete transaction-end batch proves a one-to-one
-// correspondence. A subset or regrouped source requires the general mapping.
-export function atomicFieldSource(entries: readonly TransactionJournalEntry[]) {
+function swap(change: UpdatePropertyChange): UpdatePropertyChange {
+  return { ...change, before: change.after, after: change.before }
+}
+
+// Prepare in occurrence order. No ID is consumed and nothing escapes until
+// every record proves that it belongs to the single original publication.
+export function prepareAtomicFieldReplay(
+  entries: readonly TransactionJournalEntry[],
+  origin: 'undo' | 'redo',
+  transactionId: number,
+  artifactId: string,
+  nextBatchId: () => string
+) {
   if (entries.length < 2) {
     return
   }
@@ -33,7 +44,21 @@ export function atomicFieldSource(entries: readonly TransactionJournalEntry[]) {
     return
   }
 
-  for (const [index, entry] of entries.entries()) {
+  const undo = origin === 'undo'
+  const options = {
+    undoable: false,
+    rollbackable: true,
+    sharedDelivery: source.sharedDelivery
+  }
+  const projections: SharedOptionProjections = new Map()
+  const events: AllEvent[] = []
+  const changes: TransactionPayload[] = []
+  const forward: SharedPublicationDelivery<TransactionPayload>[] = []
+  const recordIds: string[] = []
+
+  for (let i = 0; i < entries.length; i++) {
+    const index = undo ? entries.length - i - 1 : i
+    const entry = entries[index]
     const record = entry.shared?.records[0]
     const change = (entry.event as { payload?: Partial<UpdatePropertyChange> })
       .payload
@@ -48,50 +73,24 @@ export function atomicFieldSource(entries: readonly TransactionJournalEntry[]) {
       typeof change.key !== 'string' ||
       change.id !== entry.orderedIds[0] ||
       'layer' in change ||
-      typeof change.before !== 'number' ||
-      typeof change.after !== 'number'
+      !('before' in change) ||
+      !('after' in change)
     ) {
       return
     }
-  }
 
-  return source
-}
-
-function swap(change: UpdatePropertyChange): UpdatePropertyChange {
-  return { ...change, before: change.after, after: change.before }
-}
-
-export function prepareAtomicFieldReplay(
-  entries: readonly TransactionJournalEntry[],
-  source: SharedDeliveryBatch,
-  origin: 'undo' | 'redo',
-  transactionId: number,
-  artifactId: string,
-  batchId: string
-) {
-  const undo = origin === 'undo'
-  const options = {
-    undoable: false,
-    rollbackable: true,
-    sharedDelivery: source.sharedDelivery
-  }
-  const projections: SharedOptionProjections = new Map()
-  const events: AllEvent[] = []
-  const changes: TransactionPayload[] = []
-  const forward: SharedPublicationDelivery<TransactionPayload>[] = []
-  const recordIds: string[] = []
-
-  for (let i = 0; i < entries.length; i++) {
-    const entry = entries[undo ? entries.length - i - 1 : i] as StagedFieldEntry
     const canonical = (entry.event as { payload: UpdatePropertyChange }).payload
-    const shared = source.changes[
-      undo ? entries.length - i - 1 : i
-    ] as UpdatePropertyChange
-    const replay = undo ? swap(canonical) : canonical
-    const event = undo
-      ? ({ type: entry.event.type, payload: replay } as AllEvent)
-      : entry.event
+    const shared = source.changes[index] as UpdatePropertyChange
+    const replay = copyFieldValues(canonical)
+
+    if (undo) {
+      const after = replay.after
+
+      replay.after = replay.before
+      replay.before = after
+    }
+
+    const event = { type: entry.event.type, payload: replay } as AllEvent
     const channelSource = shared === canonical ? replay : shared
     const payload = toSharedChannelPayload(
       undo && shared !== canonical ? swap(shared) : channelSource,
@@ -113,6 +112,7 @@ export function prepareAtomicFieldReplay(
 
   let deliveries: SharedDelivery[] | undefined
   let records: SharedDeliveryBatch['records'] | undefined
+  const batchId = nextBatchId()
   const batch: SharedDeliveryBatch = {
     batchId,
     transactionId,

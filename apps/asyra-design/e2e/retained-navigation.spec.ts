@@ -1,6 +1,11 @@
 import { writeFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { createTestDocumentURL, waitForAppReady } from './test-utils'
+import {
+  createRectangle,
+  createTestDocumentURL,
+  getSelectedElementClientCenter,
+  waitForAppReady
+} from './test-utils'
 import { installNavigationWorkProbe } from './navigation-work-probe'
 
 test('wheel input avoids unused engine hit tests while pointer targets remain available', async ({
@@ -406,19 +411,20 @@ test('native linear material preserves source-space colors and polygon coverage'
   expect(evidence.samples[3]).toEqual([255, 255, 255, 255])
 })
 
-test('Design suppresses redundant move picking only during a drag and restores targeting on release', async ({
+test('Design reuses its selected target in the box and picks once outside after a drag', async ({
   page
 }) => {
   await page.goto(createTestDocumentURL())
   await waitForAppReady(page)
-  const canvas = page.locator('canvas').first()
-  const box = await canvas.boundingBox()
+  await createRectangle(page, 0.4, 0.4)
+  const center = await getSelectedElementClientCenter(page)
 
-  if (!box) {
-    throw new Error('No Design canvas')
+  if (!center) {
+    throw new Error('Missing rectangle center')
   }
 
   const probe = await page.evaluateHandle(async () => {
+    const { core } = await import('../src/testing/runtime-access')
     const { EventBoundary } = await import('../e2e/fixtures/pixi-version')
     const boundary = EventBoundary.prototype
     const hit = boundary.hitTest
@@ -431,26 +437,14 @@ test('Design suppresses redundant move picking only during a drag and restores t
     }
 
     return {
-      move() {
-        const surface = document.querySelector('canvas')
+      id: core.getSelectedElementIds()[0],
 
-        if (!surface) {
-          throw new Error('Canvas detached')
-        }
+      sample() {
+        const picks = work
 
         work = 0
-        surface.dispatchEvent(
-          new PointerEvent('pointermove', {
-            clientX: 520,
-            clientY: 400,
-            bubbles: true,
-            pointerType: 'mouse',
-            pointerId: 1,
-            isPrimary: true
-          })
-        )
 
-        return work
+        return { picks, hovered: core.getSystemProperty('hoveredElementId') }
       },
 
       dispose() {
@@ -460,13 +454,29 @@ test('Design suppresses redundant move picking only during a drag and restores t
   })
 
   try {
-    expect(await probe.evaluate((p) => p.move())).toBeGreaterThan(0)
-    await page.mouse.move(box.x + 340, box.y + 240)
+    const id = await probe.evaluate((p) => p.id)
+
+    expect(id).toBeTruthy()
+    await page.mouse.move(center.x, center.y)
+    expect(await probe.evaluate((p) => p.sample())).toEqual({
+      picks: 0,
+      hovered: id
+    })
     await page.mouse.down()
-    await page.mouse.move(box.x + 355, box.y + 255)
-    expect(await probe.evaluate((p) => p.move())).toBe(0)
+    await page.mouse.move(center.x + 15, center.y + 15)
+    await page.mouse.move(center.x + 120, center.y + 120)
     await page.mouse.up()
-    expect(await probe.evaluate((p) => p.move())).toBeGreaterThan(0)
+    expect(await probe.evaluate((p) => p.sample().picks)).toBe(0)
+    await page.mouse.move(center.x + 121, center.y + 121)
+    expect(await probe.evaluate((p) => p.sample())).toEqual({
+      picks: 0,
+      hovered: id
+    })
+    await page.mouse.move(center.x, center.y)
+    expect(await probe.evaluate((p) => p.sample())).toEqual({
+      picks: 1,
+      hovered: null
+    })
   } finally {
     await probe.evaluate((p) => p.dispose())
     await probe.dispose()

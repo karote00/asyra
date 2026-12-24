@@ -170,3 +170,44 @@ it('hands successful definition cleanup to the ordinary Core lifetime', async ()
 
   expect(next.getPropertyComponent(SPATIAL_MESH_PROPERTY)).toBeUndefined()
 })
+
+it('keeps mesh field delivery independent of caller snapshots and clears removed optional fields', () => {
+  const graphic = new RenderGraphics()
+  const data = {
+    id: 'entity',
+    ...SpatialMeshDefaults,
+    visible: true,
+    appearance: { ...SpatialMeshDefaults.appearance, metalness: 0.8 }
+  } as Parameters<typeof SPATIAL_MESH_RENDER_STRATEGY>[1]
+
+  SPATIAL_MESH_RENDER_STRATEGY(graphic, data)
+  const mesh = graphic.children[0] as RenderMesh
+  const update = vi.spyOn(mesh, 'update')
+
+  try {
+    SPATIAL_MESH_RENDER_STRATEGY(graphic, structuredClone(data))
+    expect(update).not.toHaveBeenCalled()
+    SPATIAL_MESH_RENDER_STRATEGY.updateProperty?.(
+      graphic,
+      'appearance',
+      data.appearance as never,
+      { ...SpatialMeshDefaults.appearance, opacity: 0.4 } as never
+    )
+    expect(update).toHaveBeenCalledExactlyOnceWith({
+      'spatialV0.opacity': 0.4,
+      'spatialV0.metalness': undefined
+    })
+    update.mockClear()
+    const shape = { kind: 'sphere', radius: 4 }
+
+    SPATIAL_MESH_RENDER_STRATEGY.updateProperty?.(
+      graphic,
+      'geometry',
+      data.geometry as never,
+      { shape } as never
+    )
+    expect(update).toHaveBeenCalledExactlyOnceWith({ 'spatialV0.shape': shape })
+  } finally {
+    graphic.destroy()
+  }
+})

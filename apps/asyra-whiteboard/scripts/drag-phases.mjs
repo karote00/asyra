@@ -47,6 +47,7 @@ export function profileDrag({
     'getElementIdAtClientPos',
     'readElementPropertyTargets',
     'updateElementProperties',
+    'syncComputedToProperty',
     'updateLocalComputedData',
     'projectLocalComputedDataForElements'
   ]) {

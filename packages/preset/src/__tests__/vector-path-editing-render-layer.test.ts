@@ -292,7 +292,11 @@ describe('vector topology mutation intent', () => {
     expect(source).toContain("type: 'setHandleMode'")
     expect(source).toContain("type: 'setHandles'")
     expect(source).toContain("type: 'removeLastSinglePointSubpath'")
-    expect(source).toContain('assertVectorTopologyOperationCanPatch(elementId)')
+    expect(source).toMatch(
+      /assertVectorTopologyOperationPatchScope\(\s*operation,\s*patch,/
+    )
+    expect(source).toContain('getValidatedVectorComputedPatchRequest({')
+    expect(source).toContain('commitCanonicalVectorPropertyPatch(')
     expect(source).not.toContain(
       'commitVectorTopology(elementId, splitResult.topology)'
     )
@@ -355,35 +359,39 @@ describe('vector path editing feature entry boundary', () => {
     expect(source).not.toMatch(/@asyra\/preset/)
   })
 
-  it('clears drag state when the input drag session ends', () => {
+  it('routes pointer release to the shared drag end callback', () => {
     const source = keyCombinationsSource()
     const dragEndBlock = source.match(
       /\[InputSystemEvents\.INPUT_DRAG_END\]: \[[\s\S]*?\n {2}\],/
     )?.[0]
 
-    expect(dragEndBlock).toContain('down: false')
-    expect(dragEndBlock).toContain('dragging: false')
+    expect(dragEndBlock).toContain('keys: [PointerKey.LEFT_MOUSE_UP]')
+    expect(dragEndBlock).toContain('callback: endDrag')
   })
 })
 
 describe('vector path editing transaction boundary', () => {
-  it('publishes canonical drag frames immediately and compacts local History per gesture', () => {
+  it('previews both Pen gestures locally and settles each preview on completion', () => {
     const source = penToolFeatureSource()
 
     expect(source).toContain('pen-tool:drag-point-update')
+    expect(source).toMatch(
+      /const previewOptions = [^=]+=> \(\{\s*undoable: false,\s*transientPreview: \(state\.preview \?\?= new VectorPreview\(\)\),\s*skipResult: true/
+    )
+    expect(source).toMatch(
+      /updateVectorPointTargetPosition\(\s*dragTarget,\s*position,\s*previewOptions\(dragTarget\)/
+    )
+    expect(source).toMatch(
+      /applyBezierDragForNewPoint\(\s*state,\s*mouseWorkspacePos,\s*previewOptions\(state\)/
+    )
+    expect(source.match(/elementApis\.commitVectorPreview\(/g)).toHaveLength(2)
+    expect(source).toMatch(
+      /elementApis\.commitVectorPreview\(\s*dragTarget\.elementId,\s*dragTarget\.preview\s*\)/
+    )
     expect(source).toContain(
-      'updateVectorPointTargetPosition(\n            dragTarget,\n            computedPatchIntent.patch.position,'
+      'elementApis.commitVectorPreview(state.elementId, state.preview)'
     )
-    expect(source).toMatch(
-      /const PEN_CREATE_POINT_HANDLES_OPTIONS = \{\s*undoable: true,\s*sharedDelivery: 'immediate',\s*skipResult: true\s*\}/
-    )
-    expect(source).toMatch(
-      /const PEN_REPLACE_POINT_HANDLES_OPTIONS = \{\s*\.\.\.PEN_CREATE_POINT_HANDLES_OPTIONS,\s*history: \{\s*mode: 'replace-latest',\s*key: 'pen-tool:create-point-handles'\s*\}\s*\}/
-    )
-    expect(source).toMatch(
-      /applyBezierDragForNewPoint\(\s*state,\s*mouseWorkspacePos,\s*state\.hasAppliedCurveFrame\s*\? PEN_REPLACE_POINT_HANDLES_OPTIONS\s*: PEN_CREATE_POINT_HANDLES_OPTIONS\s*\)/
-    )
-    expect(source).toContain('state.hasAppliedCurveFrame = true')
+    expect(source).not.toContain("'replace-latest'")
     expect(source).toContain('updateVectorAnchorPointHandles(')
     expect(source).toContain('autoUpdateConnectedHandleTarget')
     expect(source).toContain('resolveAutoUpdateConnectedHandleTarget')

@@ -1,6 +1,7 @@
 import uiContext, { UIContext } from './ui-context.js'
 
 export { UIContext }
+export type { BindSelection, SelectionUpdates } from './selection-updates.js'
 export type {
   ComputedProjection,
   ComputedProjectionSource
@@ -8,6 +9,8 @@ export type {
 export { propertyRegistry } from './property-registry.js'
 export type {
   PropertyValue,
+  PropertyAggregate,
+  SelectionInput,
   PropertyRegistration,
   TriggerConfig,
   PropertyComputeContext

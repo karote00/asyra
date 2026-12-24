@@ -86,7 +86,10 @@ const independentImports = new Map([
       'type RenderLayerRegistration'
     ])
   ],
-  ['scene-tree', new Set(['ElementPropertyInputError'])]
+  [
+    'scene-tree',
+    new Set(['ElementPropertyInputError', 'type ComputedUpdateBatch'])
+  ]
 ])
 
 const unexpectedRuntimeImports = (source) => {
@@ -181,6 +184,7 @@ test('independent imports do not grant access to a managed runtime', () => {
   for (const source of [
     "import input from '@asyra/input-system'",
     "import { keyMap, InputSystem } from '@asyra/input-system'",
+    "import { ComputedUpdateBatch } from '@asyra/scene-tree'",
     "import { runTransaction as run } from '@asyra/reactive-events'",
     "export { defineFeature } from '@asyra/feature-system'",
     "import * as render from '@asyra/render'",

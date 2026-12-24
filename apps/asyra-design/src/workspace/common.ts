@@ -9,6 +9,7 @@ import {
   historyApis,
   inspectionApis,
   renderLayerApis,
+  sampleVectorEditingHit,
   selectionApis,
   strokeApis,
   systemContextApis,
@@ -90,7 +91,12 @@ interface RunCommonTransaction {
 const runTransaction: RunCommonTransaction = transactionApis.runTransaction
 
 export const common = {
-  element: { ...elementApis, ...geometryPolicy, scaleElementAroundCenter },
+  element: {
+    ...elementApis,
+    ...geometryPolicy,
+    scaleElementAroundCenter,
+    sampleVectorEditingHit
+  },
   viewport: viewportApis,
   selection: {
     ...selectionApis,

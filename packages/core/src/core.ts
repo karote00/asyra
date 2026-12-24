@@ -244,6 +244,8 @@ class Core implements CoreAPIs {
 
   setupInputSystem!: InputSystemAPIs['setupInputSystem']
 
+  getElementChangesInBounds!: RenderAPIs['getElementChangesInBounds']
+
   getElementIdsInBounds!: RenderAPIs['getElementIdsInBounds']
 
   suspendElementPresentation!: RenderAPIs['suspendElementPresentation']
@@ -304,6 +306,8 @@ class Core implements CoreAPIs {
 
   shareElementPropertyTargets!: CoreAPIs['shareElementPropertyTargets']
 
+  syncComputedToProperty!: CoreAPIs['syncComputedToProperty']
+
   updateElementProperties!: CoreAPIs['updateElementProperties']
 
   patchElementProperties!: CoreAPIs['patchElementProperties']
@@ -363,6 +367,8 @@ class Core implements CoreAPIs {
   getAllElementsBounds!: SceneTreeAPIs['getAllElementsBounds']
 
   isContainerType!: SceneTreeAPIs['isContainerType']
+
+  beginSelectionPreview!: ElementSelectionActionAPIs['beginSelectionPreview']
 
   selectByChannel!: ElementSelectionActionAPIs['selectByChannel']
 
@@ -1130,8 +1136,15 @@ class Core implements CoreAPIs {
     return this.deps.render.pickSpatialAtClientPoint(point)
   }
 
-  getElementIdAtClientPos(clientPos: { x: number; y: number }) {
-    return this.deps.render.getElementIdAtClientPos(clientPos)
+  /** Indexed picking can prune ineligible branches before the engine resolves the first hit. */
+  getElementIdAtClientPos(
+    clientPos: { x: number; y: number },
+    includeIndexedBranch?: (id: string) => boolean
+  ) {
+    return this.deps.render.getElementIdAtClientPos(
+      clientPos,
+      includeIndexedBranch
+    )
   }
 
   workspaceToElementLocal(
@@ -1186,7 +1199,7 @@ class Core implements CoreAPIs {
       summary?: {
         readonly order: object
         readonly keys: readonly string[]
-        readonly translation?: readonly [number, number]
+        readonly translation?: readonly number[]
       }
     ) => void
   ): () => void {
@@ -1205,7 +1218,7 @@ class Core implements CoreAPIs {
           subscriber(events, {
             order,
             keys: [...keys],
-            translation: translation && [translation[0], translation[1]]
+            translation: translation && [...translation]
           })
 
           return

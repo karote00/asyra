@@ -6,6 +6,15 @@ import { blocksConnection } from '../domain/connections'
 import type { ConnectionRoute } from '../domain/routing'
 import type { BoardNode, Point } from '../domain/model'
 
+type Endpoints = readonly [Point, Point]
+
+interface Placement {
+  route: ConnectionRoute
+  endpoints: Endpoints
+  x: number
+  y: number
+}
+
 // Obstacle bounds include the authored stroke and must be current before a
 // render frame. The render picking index cannot provide that guarantee.
 export class ConnectionIndex {
@@ -52,9 +61,76 @@ export class ConnectionIndex {
 
   private readonly influences = new BoundsIndex()
 
-  readonly geometry = new Map<string, readonly [Point, Point]>()
+  private readonly placements = new Map<string, Placement>()
 
-  readonly routes = new Map<string, ConnectionRoute>()
+  private offsetX = 0
+
+  private offsetY = 0
+
+  readonly geometry = { get: (id: string) => this.worldRoute(id)?.endpoints }
+
+  readonly routes = this.routeView()
+
+  private routeView() {
+    const entries = this.placements
+
+    return {
+      get: (id: string) => this.worldRoute(id)?.route,
+
+      has: (id: string) => entries.has(id),
+
+      get size() {
+        return entries.size
+      },
+
+      [Symbol.iterator]: () => this.routeEntries()
+    }
+  }
+
+  private *routeEntries() {
+    for (const [id, item] of this.placements) {
+      yield [id, this.materialize(item).route] as const
+    }
+  }
+
+  // Positions in Core and the rendered local path are already current.
+  // A reader of world geometry shares the same immutable result with hit
+  // testing and handles until the next actual change of coordinates.
+  private worldRoute(id: string) {
+    const item = this.placements.get(id)
+
+    return item && this.materialize(item)
+  }
+
+  private materialize(item: Placement) {
+    if (item.x === this.offsetX && item.y === this.offsetY) {
+      return item
+    }
+
+    const dx = this.offsetX - item.x,
+      dy = this.offsetY - item.y
+
+    const move = <T extends { x: number; y: number }>(p: T): T => ({
+      ...p,
+      x: p.x + dx,
+      y: p.y + dy
+    })
+
+    const { endpoints, route } = item
+
+    item.endpoints = [move(endpoints[0]), move(endpoints[1])]
+    item.route = {
+      blocked: route.blocked,
+      points: route.points.map(move),
+      midpoint: move(route.midpoint),
+      preferences: route.preferences.map(move),
+      influence: move(route.influence)
+    }
+    item.x = this.offsetX
+    item.y = this.offsetY
+
+    return item
+  }
 
   constructor(private world: BoardReaders['worldNodes']) {}
 
@@ -82,8 +158,13 @@ export class ConnectionIndex {
     return this.obstacles.queryEntries(bounds)
   }
 
-  record(node: BoardNode, route: ConnectionRoute) {
-    this.routes.set(node.id, route)
+  record(node: BoardNode, endpoints: Endpoints, route: ConnectionRoute) {
+    this.placements.set(node.id, {
+      route,
+      endpoints,
+      x: this.offsetX,
+      y: this.offsetY
+    })
     if (node.start || node.end) {
       this.influences.set(node.id, route.influence)
     } else {
@@ -92,15 +173,14 @@ export class ConnectionIndex {
   }
 
   remove(id: string) {
-    this.geometry.delete(id)
-    this.routes.delete(id)
+    this.placements.delete(id)
     this.influences.delete(id)
   }
 
   // Invalidate both the space vacated by a body and the space it enters.
   // An index built for a first preview can be retired on the next movement
   // if no bound connector needs incremental updates.
-  update(ids: Iterable<string>, dirty: Set<string>) {
+  update(ids: Iterable<string>, dirty: Set<string>, read = this.world.read) {
     if (!this.influences.size) {
       this.obstacles = undefined
 
@@ -116,18 +196,19 @@ export class ConnectionIndex {
     for (const id of ids) {
       const before = index.get(id)
 
-      if (before) {
-        this.influences.collectIds(before, dirty)
-      }
-
-      const node = this.world.read(id)
+      const node = read(id)
 
       if (node && blocksConnection(node)) {
         const after = expandBounds(worldBounds(node), node.borderWidth / 2)
 
         index.set(id, after)
-        this.influences.collectIds(after, dirty)
+        if (before) {
+          this.influences.collectIds(before, dirty, after)
+        } else {
+          this.influences.collectIds(after, dirty)
+        }
       } else if (before) {
+        this.influences.collectIds(before, dirty)
         index.delete(id)
       }
     }
@@ -139,14 +220,15 @@ export class ConnectionIndex {
     moved: ReadonlySet<string>,
     exceptions: ReadonlySet<string> | undefined,
     dx: number,
-    dy: number
+    dy: number,
+    read = this.world.read
   ) {
     const dirty = new Set<string>()
 
     if (exceptions) {
       this.obstacles?.translate(dx, dy)
       this.influences.translate(dx, dy)
-      this.update(exceptions, dirty)
+      this.update(exceptions, dirty, read)
       for (const id of exceptions) {
         this.collect(id, dirty)
         if (this.routes.has(id)) {
@@ -154,36 +236,37 @@ export class ConnectionIndex {
         }
       }
 
-      for (const [id, route] of this.routes) {
-        if (!dirty.has(id)) {
-          this.shift(id, route, dx, dy)
-        }
-      }
+      // All stationary or obstructed routes are already dirty. Their
+      // fresh solves are recorded at the new origin in this same dispatch.
+      this.offsetX += dx
+      this.offsetY += dy
     } else {
-      this.update(moved.keys(), dirty)
+      this.update(moved.keys(), dirty, read)
       for (const id of moved.keys()) {
         this.collect(id, dirty)
       }
 
       for (const id of moved.keys()) {
-        const route = this.routes.get(id)
+        const item = this.placements.get(id)
 
-        if (!route) {
+        if (!item) {
           continue
         }
 
-        const node = this.world.read(id)
+        const node = read(id)
 
         if (!node) {
           throw new Error('Missing route owner')
         }
 
         const bound = node.start || node.end
-        const next = {
-          ...route.influence,
-          x: route.influence.x + dx,
-          y: route.influence.y + dy
+        const area = item.route.influence
+        const before = {
+          ...area,
+          x: area.x + (this.offsetX - item.x),
+          y: area.y + (this.offsetY - item.y)
         }
+        const next = { ...before, x: before.x + dx, y: before.y + dy }
 
         // In a sparse move, stationary bodies have no change event. Inspect
         // both influence regions before reusing any obstacle-dependent path.
@@ -192,7 +275,7 @@ export class ConnectionIndex {
           (node.end && !moved.has(node.end.targetId)) ||
           (bound &&
             !node.waypoints[0]?.manual &&
-            [route.influence, next].some((area) =>
+            [before, next].some((area) =>
               this.query(area).some((body) => !moved.has(body.id))
             ))
         ) {
@@ -201,7 +284,8 @@ export class ConnectionIndex {
         }
 
         dirty.delete(id)
-        this.shift(id, route, dx, dy)
+        item.x -= dx
+        item.y -= dy
         if (bound) {
           this.influences.set(id, next)
         }
@@ -211,34 +295,12 @@ export class ConnectionIndex {
     return dirty
   }
 
-  private shift(id: string, route: ConnectionRoute, dx: number, dy: number) {
-    const move = <T extends { x: number; y: number }>(p: T): T => ({
-      ...p,
-      x: p.x + dx,
-      y: p.y + dy
-    })
-
-    const endpoints = this.geometry.get(id)
-
-    if (endpoints) {
-      this.geometry.set(id, [move(endpoints[0]), move(endpoints[1])])
-    }
-
-    this.routes.set(id, {
-      ...route,
-      points: route.points.map(move),
-      midpoint: move(route.midpoint),
-      preferences: route.preferences.map(move),
-      influence: move(route.influence)
-    })
-  }
-
   clear() {
     this.targets.clear()
     this.dependents.clear()
     this.obstacles = undefined
     this.influences.clear()
-    this.routes.clear()
-    this.geometry.clear()
+    this.placements.clear()
+    this.offsetX = this.offsetY = 0
   }
 }

@@ -136,3 +136,45 @@ Feature: Whiteboard editing and document lifecycle
     Given the board fixture for this operation is ready
     When I import and edit 10000 mixed objects
     Then camera changes and recovery preserve the accepted board
+
+  # Test: vitest apps/asyra-whiteboard/src/performance/__tests__/gesture-ownership.test.ts :: preserves the presented displacement and spacing through release and replay
+  Scenario: Keep the final presented pose
+    Given two objects are off the grid
+    When a movement ends at the displayed position
+    Then commit and history preserve the exact gap
+
+  # Test: vitest apps/asyra-whiteboard/src/performance/__tests__/gesture-ownership.test.ts :: does not restore previews or scan the same unrelated frame per member
+  Scenario: Ignore distant frames
+    Given a stationary frame is far from the selection
+    When the selection moves
+    Then the frame is read once at most and no preview is replayed
+
+  # Test: vitest apps/asyra-whiteboard/src/performance/__tests__/gesture-ownership.test.ts :: uses current nested content for both the group contour and inspector after edits and undo
+  Scenario: Measure changed nested groups
+    Given nested group content changes
+    When the parent is selected
+    Then the contour and panel use current geometric dimensions
+
+  # Test: vitest apps/asyra-whiteboard/src/performance/__tests__/gesture-ownership.test.ts :: snaps the shared origin during movement only at a visible two-axis grid intersection
+  Scenario: Snap as a unit
+    Given a visible grid
+    When the shared anchor reaches a grid point
+    Then all selected shapes follow a single displacement before release
+
+  # Test: vitest apps/asyra-whiteboard/src/performance/__tests__/gesture-ownership.test.ts :: uses the original handle pose across samples and commits its prepared edits once
+  Scenario: Resize from the original pose
+    Given a shape or group has a visible resize handle
+    When the user moves it through several positions
+    Then the original pose determines the last preview and the same edits are committed once
+
+  # Test: vitest apps/asyra-whiteboard/src/performance/__tests__/gesture-ownership.test.ts :: transforms the local content offset when the selected group rotates
+  Scenario: Rotate a group after its content moved
+    Given the children have moved away from the local origin
+    When the group rotates
+    Then its selection follows the rotated content
+
+  # Test: vitest apps/asyra-whiteboard/src/performance/__tests__/gesture-ownership.test.ts :: reuses a moved endpoint within a sample and keeps rigid bounds when only an unselected arrow reroutes
+  Scenario: Move one end of an unselected connection
+    Given the selected shapes share a displacement
+    When an attached arrow changes its route
+    Then the endpoints and selection bounds remain current without a second geometry read

@@ -81,6 +81,7 @@ export function createSession(
   let disposal: Promise<void> | undefined
 
   applyPreset(core, {
+    enginePointerEvents: 'move',
     pointerMoveDuringDrag: false,
     defaults: [
       PresetDefaults.BASIC_SHAPES,
@@ -139,6 +140,14 @@ export function createSession(
       nodes
     )
   )
+  // Only the gesture owner may retain a settlement callback and its origin.
+  const publicCommands = {
+    ...feature.api,
+
+    preview(updates: Parameters<typeof feature.api.preview>[0]) {
+      feature.api.preview(updates)
+    }
+  }
   const storageLocation = options.storageLocation ?? 'device'
   let socket: CollaborationDebugHandle | undefined
   let stopObserving: (() => void) | undefined
@@ -243,7 +252,7 @@ export function createSession(
     },
 
     commands: Object.fromEntries(
-      Object.entries(feature.api).map(([key, action]) => [
+      Object.entries(publicCommands).map(([key, action]) => [
         key,
         (...args: unknown[]) => {
           if (disposed) {
@@ -257,7 +266,7 @@ export function createSession(
           return (action as (...args: unknown[]) => unknown)(...args)
         }
       ])
-    ) as typeof feature.api,
+    ) as typeof publicCommands,
     interactionCommands: feature.api,
     projection,
     saveStatus,
@@ -394,7 +403,8 @@ export function createSession(
         return core.start(container, {
           width: 800,
           height: 600,
-          backgroundColor: 0xf8fafc
+          backgroundColor: 0xf8fafc,
+          backgroundAlpha: 0
         })
       })().then(async () => {
         idCounter.setNamespace(options.actorId ?? crypto.randomUUID())

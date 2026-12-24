@@ -1,4 +1,6 @@
-import { EntityTypes, type EVENT_OPTIONS } from '@asyra/utils'
+import { hierarchyApis } from './hierarchy'
+import { resolveCanvasMember } from '../controllers/canvas-selection-scope'
+import { EntityTypes, type EVENT_OPTIONS, type Rect } from '@asyra/utils'
 import {
   SelectionChannels,
   normalizeGroupSelection,
@@ -42,10 +44,93 @@ export class SelectionTargetUnavailableError extends Error {
   }
 }
 
+// A hierarchy command may select its result before the Layers update.
+// Share canonical reads only for the duration of this selection.
+function selectionRows() {
+  const rows = new Map<
+    string,
+    {
+      parentId?: string | null
+      type: string
+      visible?: boolean
+      lock?: boolean
+      groupSize?: number
+      selectable: boolean
+    }
+  >()
+
+  return (id: string) => {
+    const known = rows.get(id)
+
+    if (known) {
+      return known
+    }
+
+    const metadata = core.getElementMetadata(id)
+
+    if (!metadata) {
+      return
+    }
+
+    const row = {
+      parentId: metadata.parentId,
+      type: metadata.type,
+      visible: metadata.visible,
+      lock: metadata.lock,
+      groupSize:
+        metadata.type === EntityTypes.GROUP ? metadata.childCount : undefined,
+      selectable: metadata.lock !== true && metadata.visible !== false
+    }
+
+    rows.set(id, row)
+
+    return row
+  }
+}
+
+function requireRow(read: ReturnType<typeof selectionRows>, id: string) {
+  const row = read(id)
+
+  if (!row) {
+    throw new SelectionTargetUnavailableError(id)
+  }
+
+  return row
+}
+
+interface AreaQuery {
+  rows: ReturnType<typeof hierarchyApis.getElementDataMap>
+  workspace: string
+  deep: boolean
+  enclose: (id: string) => boolean
+  resolve: (id: string) => string | null
+}
+
+function areaQuery(
+  rows: AreaQuery['rows'],
+  scope: ReadonlySet<string>,
+  workspace: string,
+  deep: boolean
+): AreaQuery {
+  const parents = deep || !scope.size ? new Set([workspace]) : scope
+  const ancestors = new Map<string, string | null>()
+
+  const read = (id: string) => rows[id]
+
+  return {
+    rows,
+    workspace,
+    deep,
+
+    resolve: (id: string) =>
+      resolveCanvasMember(id, read, parents, deep, ancestors),
+
+    enclose: (id) => rows[id]?.type === EntityTypes.FRAME
+  }
+}
+
 export const selectionApis = {
-  /**
-   * Get currently selected element IDs
-   */
+  /** Get currently selected element IDs. */
   getSelectedIds: () => {
     return core.getSelectedElementIds()
   },
@@ -99,43 +184,137 @@ export const selectionApis = {
     options?: EVENT_OPTIONS,
     preferredGroup?: string
   ) => {
-    // A hierarchy command can select its result inside the same transaction.
-    // Read canonical parent identities here, before the Layers projection commits.
-    const parents = new Map<string, { parentId?: string; groupSize?: number }>()
-
-    const read = (id: string) => {
-      const known = parents.get(id)
-
-      if (known) {
-        return known
-      }
-
-      const metadata = core.getElementMetadata(id)
-
-      if (!metadata) {
-        return
-      }
-
-      const row = {
-        parentId: metadata.parentId ?? undefined,
-        groupSize:
-          metadata.type === EntityTypes.GROUP ? metadata.childCount : undefined
-      }
-
-      parents.set(id, row)
-
-      return row
-    }
+    const read = selectionRows()
 
     for (const id of elementIds) {
-      if (!read(id)) {
-        throw new SelectionTargetUnavailableError(id)
-      }
+      requireRow(read, id)
     }
 
-    const roots = normalizeGroupSelection(elementIds, read, preferredGroup)
+    core.selectElements(
+      normalizeGroupSelection(elementIds, read, preferredGroup),
+      options
+    )
+  },
 
-    core.selectElements(roots, options)
+  beginAreaSelection: (
+    initialIds: readonly string[],
+    scope: ReadonlySet<string>
+  ) => {
+    const preview = core.beginSelectionPreview(SelectionChannels.ELEMENT)
+    let query: AreaQuery | undefined
+
+    return {
+      cancel: preview.cancel,
+      commit: preview.commit,
+
+      update(bounds: Rect, deep: boolean) {
+        const rows = hierarchyApis.getElementDataMap()
+        const workspace = core.getCurrentWorkspaceId()
+
+        if (
+          !query ||
+          query.rows !== rows ||
+          query.deep !== deep ||
+          query.workspace !== workspace
+        ) {
+          for (const id of initialIds) {
+            if (!rows[id]) {
+              throw new SelectionTargetUnavailableError(id)
+            }
+          }
+
+          query = areaQuery(rows, scope, workspace, deep)
+        }
+
+        const changes = core.getElementChangesInBounds({
+          ...bounds,
+          purpose: 'interaction',
+          sequence: query,
+          enclose: query.enclose
+        })
+
+        preview.updateRanked(changes, query.resolve, initialIds)
+      }
+    }
+  },
+
+  selectArea: (
+    bounds: Rect,
+    initialIds: readonly string[],
+    options?: EVENT_OPTIONS,
+    scope?: ReadonlySet<string>,
+    deep = false
+  ) => {
+    const ids = selectionApis.getAreaMembers(bounds, initialIds, scope, deep)
+    const current = core
+      .getSelection(SelectionChannels.ELEMENT)
+      ?.getSelectedIds()
+
+    if (
+      current &&
+      current.size === ids.length &&
+      ids.every((id) => current.has(id))
+    ) {
+      return
+    }
+
+    core.selectElements(ids, options)
+  },
+
+  getAreaMembers: (
+    bounds: Rect,
+    initialIds: readonly string[],
+    scope?: ReadonlySet<string>,
+    deep = false
+  ): string[] => {
+    const rows = scope ? hierarchyApis.getElementDataMap() : undefined
+    const read = rows ? (id: string) => rows[id] : selectionRows()
+    const hits = core.getElementIdsInBounds({
+      ...bounds,
+      purpose: 'interaction',
+
+      enclose: (id: string) => read(id)?.type === EntityTypes.FRAME
+    })
+    const parents =
+      deep || !scope?.size ? new Set([core.getCurrentWorkspaceId()]) : scope
+    // Region hits are unique and ordered. Only a scoped query can map
+    // several hits to the same parent (including a direct parent hit).
+    const members: string[] = []
+    const scoped = deep ? undefined : new Set<string>()
+    const ancestors = new Map<string, string | null>()
+
+    for (const id of hits) {
+      const target = resolveCanvasMember(id, read, parents, deep, ancestors)
+
+      if (!target || scoped?.has(target)) {
+        continue
+      }
+
+      scoped?.add(target)
+      members.push(target)
+    }
+
+    let result = members
+
+    if (initialIds.length) {
+      const toggled = new Set(initialIds)
+
+      for (const id of members) {
+        if (!toggled.delete(id)) {
+          toggled.add(id)
+        }
+      }
+
+      for (const id of toggled) {
+        if (!read(id)) {
+          throw new SelectionTargetUnavailableError(id)
+        }
+      }
+
+      result = [...toggled]
+    }
+
+    return result
   },
 
   /**

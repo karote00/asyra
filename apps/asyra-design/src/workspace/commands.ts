@@ -11,8 +11,7 @@ import { viewportApis } from '../common-apis/viewport'
 import { hierarchyApis } from '../common-apis/hierarchy'
 import { selectionApis } from '../common-apis/selection'
 import { createWorkspaceText } from '../common-apis/text-canvas'
-import { resolveSelectionIds } from '../features/selection'
-import { selectElements } from '../controllers/element-selection'
+import { selectArea } from '../controllers/element-selection'
 import { hoverElementFeature } from '../features/hover-element'
 import { getActiveCollaborationHandle } from '../collaboration/session-observation'
 import {
@@ -41,7 +40,7 @@ export function workspaceCommands(reopen: () => Promise<void>) {
     },
 
     getElementProperties(elementId: string, fields?: readonly string[]) {
-      return structuredClone(core.getElementComputedData(elementId, fields))
+      return core.getElementComputedData(elementId, fields)
     },
 
     getViewport() {
@@ -71,13 +70,11 @@ export function workspaceCommands(reopen: () => Promise<void>) {
 
     selectArea(bounds: Rect, additive = false) {
       enabled('select')
-      const ids = resolveSelectionIds(
+      selectArea(
         rectangle(bounds),
-        selectionApis.getSelectedIds(),
-        additive ? 'toggle' : 'replace'
+        additive ? selectionApis.getSelectedIds() : [],
+        { undoable: false }
       )
-
-      selectElements(ids, { undoable: false })
     },
 
     setHoveredElement(elementId: string | null) {

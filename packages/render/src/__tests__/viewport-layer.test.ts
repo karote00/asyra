@@ -1,3 +1,4 @@
+import { setElementGeometryLocalBounds } from '@asyra/utils'
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { RenderLayer } from '../layers/scene/index.js'
@@ -5,7 +6,11 @@ import { ViewportLayer } from '../layers/viewport/index.js'
 import type { RenderElementData } from '../types.js'
 import { RenderEngineCapabilities } from '@asyra/render-engine'
 import { RecordingRenderEngine } from '@asyra/render-engine/testing'
-import { RenderContainer, RenderObjectRuntime } from '../types/render-object.js'
+import {
+  RenderContainer,
+  RenderGraphics,
+  RenderObjectRuntime
+} from '../types/render-object.js'
 
 describe('ViewportLayer', () => {
   it('isolates camera transforms without grouping ordinary containers or redrawing geometry', () => {
@@ -29,7 +34,8 @@ describe('ViewportLayer', () => {
         created.command.properties?.transformGroup
     ).toBe(true)
     viewport.view.transformGroup = false
-    const updated = engine.getOperations().at(-1)
+    const operations = engine.getOperations()
+    const updated = operations[operations.length - 1]
 
     expect(
       updated?.type === 'update-object' &&
@@ -96,6 +102,51 @@ describe('ViewportLayer', () => {
       y: 90
     })
   })
+  it('keeps candidate handles and their ancestors without resolving the same IDs again', () => {
+    const engine = new RecordingRenderEngine({
+      name: 'picking',
+      capabilities: ['objects', 'graphics', 'local-content-bounds']
+    })
+    const runtime = new RenderObjectRuntime(
+      engine,
+      engine.initialize({ host: {}, width: 100, height: 100 }).root
+    )
+    const viewport = new ViewportLayer()
+    const parent = new RenderGraphics()
+    const leaf = parent.addChild(new RenderGraphics())
+
+    parent.label = 'parent'
+    parent.transformGroup = true
+    leaf.label = 'child'
+    setElementGeometryLocalBounds(leaf, { x: 0, y: 0, width: 10, height: 10 })
+    runtime.attachRoot(viewport.view)
+    const lookup = vi.spyOn(viewport, 'getElementById')
+    const active = viewport['renderLayer']
+
+    active.addToMap('parent', parent)
+    active.addToMap('child', leaf)
+    active.view.addChild(parent)
+    expect(viewport.getPickCandidates({ x: 4, y: 3 })).toEqual(
+      new Set([leaf.getEngineHandle(), parent.getEngineHandle()])
+    )
+    const point = { x: 4, y: 3 }
+
+    expect(
+      viewport.getPickCandidates(point, (id) => id !== 'child')
+    ).not.toContain(leaf.getEngineHandle())
+    expect(
+      viewport.getPickCandidates(point, (id) => id !== 'parent')
+    ).not.toContain(parent.getEngineHandle())
+    expect(viewport.getPickCandidates(point)).toContain(leaf.getEngineHandle())
+    for (const op of engine.getOperations()) {
+      if (op.type === 'create-object' && op.command.type === 'create-object') {
+        expect(op.command.properties).not.toHaveProperty('regionMember')
+      }
+    }
+
+    expect(lookup).not.toHaveBeenCalled()
+  })
+
   it('reports the exact number of projected RenderLayer elements without exposing the map', () => {
     const projectedElements = new Map([
       ['group-1', {}],

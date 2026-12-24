@@ -75,6 +75,79 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks())
 
+const field = (id: string, x: number) => ({
+  payload: { id, key: 'position', after: [x, 0, 0] },
+  options: { shared: 'test' }
+})
+
+it('keeps only the last successful lookup in the current field batch', () => {
+  const a = manager.getPropertyById('a')
+
+  if (!a) {
+    throw new Error('Missing property')
+  }
+
+  const first = vi.spyOn(a, 'set')
+  const lookup = vi.spyOn(manager, 'getPropertyById')
+  const events = [field('a', 1), field('a', 2), field('b', 3), field('a', 4)]
+
+  manager.updatePropertyFields(events)
+  manager.updatePropertyFields([field('a', 5)])
+  expect(lookup.mock.calls).toEqual([['a'], ['b'], ['a'], ['a']])
+  expect(first.mock.calls.map((call) => call[1])).toEqual([
+    [1, 0, 0],
+    [2, 0, 0],
+    [4, 0, 0],
+    [5, 0, 0]
+  ])
+  expect(first.mock.calls[1][2]).toBe(events[1].options)
+})
+
+it('reacquires an owner replaced during a setter and isolates nested batches', () => {
+  const previous = manager.getPropertyById('a')
+  const Component = getPropertyComponent(type)
+
+  if (!previous || !Component) {
+    throw new Error('Missing test property')
+  }
+
+  const replacement = new Component({ id: 'a', type, position: [0, 0, 0] })
+  const set = previous.set.bind(previous)
+
+  previous.set = vi.fn((...args: Parameters<typeof set>) => {
+    const result = set(...args)
+
+    manager.updatePropertyFields([field('b', 7)])
+    manager._components.set('a', replacement)
+
+    return result
+  }) as typeof set
+  manager.updatePropertyFields([field('a', 1), field('a', 2)])
+  expect(previous.save()).toMatchObject({ position: [1, 0, 0] })
+  expect(replacement.save()).toMatchObject({ position: [2, 0, 0] })
+  expect(manager.getPropertyById('b')?.save()).toMatchObject({
+    position: [7, 0, 0]
+  })
+})
+
+it('does not reuse staged or missing owners and rejects malformed field events', () => {
+  vi.spyOn(manager, 'activeMembershipRevision', 'get').mockReturnValue(
+    undefined
+  )
+  const read = vi.spyOn(manager, 'getPropertyById')
+
+  manager.updatePropertyFields([
+    field('a', 1),
+    field('a', 2),
+    field('missing', 3),
+    field('missing', 4)
+  ])
+  expect(read.mock.calls).toEqual([['a'], ['a'], ['missing'], ['missing']])
+  expect(() => manager.updatePropertyFields([{ payload: null }])).toThrow(
+    'Expected a field'
+  )
+})
+
 it('shares frozen replay evidence within adjacent fields of one owner only', () => {
   manager.cleanChanges()
   for (const [i, id] of ['a', 'a', 'b', 'a'].entries()) {
@@ -131,8 +204,8 @@ it('resolves one field contract per type for the complete prepared batch', () =>
   expect(reads).toHaveBeenCalledTimes(1)
   const result = manager.applyPreparedPropertyMutationBatch(prepared)
 
-  // Applying still checks identity after the preparation boundary.
-  expect(lookup).toHaveBeenCalledTimes(ids.length)
+  // A stable membership revision covers every previously resolved component.
+  expect(lookup).not.toHaveBeenCalled()
   expect(result.evidence).toHaveLength(128)
   expect(reads).toHaveBeenCalledTimes(1)
   expect(validate).toHaveBeenCalledTimes(128)
@@ -434,7 +507,7 @@ it('compares admitted numeric field values without generic object traversal whil
   }
 })
 
-it('retains the admitted component within owner preparation and rechecks at application', () => {
+it('retains the admitted component across application while membership is stable', () => {
   const lookup = vi.spyOn(manager, 'getPropertyById')
   const prepared = manager.prepareOwnerPropertyMutations(
     ['a', 'b'].map((propertyId) => ({
@@ -455,10 +528,10 @@ it('retains the admitted component within owner preparation and rechecks at appl
   expect(lookup.mock.calls).toEqual([['a'], ['b']])
   lookup.mockClear()
   manager.applyPreparedPropertyMutationBatch(prepared.properties)
-  expect(lookup.mock.calls).toEqual([['a'], ['b']])
+  expect(lookup).not.toHaveBeenCalled()
 })
 
-it('rechecks the component once per target and every value before applying a multi-field batch', () => {
+it('rechecks values without a second membership lookup before applying a multi-field batch', () => {
   const name = 'field-admission'
   const config = {
     type: name,
@@ -496,7 +569,7 @@ it('rechecks the component once per target and every value before applying a mul
   const read = vi.spyOn(manager, 'getPropertyById')
 
   manager.applyPreparedPropertyMutationBatch(retry)
-  expect(read.mock.calls).toEqual([['one'], ['two']])
+  expect(read).not.toHaveBeenCalled()
   expect(first.getValue()).toMatchObject({ x: 1, y: 2, z: 3 })
   expect(last.getValue()).toMatchObject({ x: 1, y: 2, z: 3 })
 })
@@ -557,4 +630,72 @@ it('shares the ordered target evidence across fields but never across owners, ke
   expect(events[0].historyCandidate?.events.map((e) => e.payload)).toEqual(
     events.map((e) => e.payload)
   )
+})
+
+it('reuses only owner reads from the same preparation and rejects replacement during resolution', () => {
+  const lookup = vi.spyOn(manager, 'getPropertyById')
+  const update = {
+    target: {
+      root: {
+        ownerElementId: 'a-node',
+        ownerElementType: 'sample',
+        ownerPropertyName: 'pose',
+        componentId: 'a'
+      },
+      sharedRoot: false,
+      path: []
+    },
+    mutation: {
+      kind: 'values' as const,
+      propertyId: 'a',
+      values: { position: [6, 7, 8] }
+    }
+  }
+  const change = manager.prepareOwnerPropertyMutations((read) => {
+    read('a')
+
+    return [update]
+  })
+
+  manager.applyPreparedPropertyMutationBatch(change.properties)
+  expect(lookup.mock.calls).toEqual([['a']])
+  const Component = getPropertyComponent(type)
+
+  if (!Component) {
+    throw new Error('Missing test component')
+  }
+
+  const replacement = new Component({ id: 'a', type, position: [0, 0, 0] })
+
+  expect(() =>
+    manager.prepareOwnerPropertyMutations((read) => {
+      read('a')
+      manager._components.set('a', replacement)
+
+      return [update]
+    })
+  ).toThrow('changed during resolution')
+  expect(replacement.getValue()).toMatchObject({ position: [0, 0, 0] })
+})
+
+it('rejects a replaced component even when its id and values have not changed', () => {
+  const prepared = manager.preparePropertyMutationBatch({
+    operations: [
+      { kind: 'values', propertyId: 'a', values: { position: [1, 2, 3] } },
+      { kind: 'values', propertyId: 'b', values: { position: [2, 3, 4] } }
+    ]
+  })
+  const Component = getPropertyComponent(type)
+
+  if (!Component) {
+    throw new Error('Missing test component')
+  }
+
+  const replacement = new Component({ id: 'b', type, position: [0, 0, 0] })
+
+  manager._components.set('b', replacement)
+  expect(() => manager.applyPreparedPropertyMutationBatch(prepared)).toThrow(
+    'no longer matches'
+  )
+  expect(replacement.getValue()).toMatchObject({ position: [0, 0, 0] })
 })

@@ -73,7 +73,7 @@ test('member drag uses Framework session ownership and skips identical samples b
       return preview.call(r.core, updates)
     }
 
-    const update = r.core.updateElementProperties.bind(r.core)
+    const update = r.core.syncComputedToProperty.bind(r.core)
     const project = r.core.projectLocalComputedDataFromPropertyIds.bind(r.core)
     const { sceneTree } = r.core.getPresetDependencies()
     const canonicalProject =
@@ -86,7 +86,7 @@ test('member drag uses Framework session ownership and skips identical samples b
       return canonicalProject(...args)
     }
 
-    r.core.updateElementProperties = (...args) => {
+    r.core.syncComputedToProperty = (...args) => {
       requests++
 
       return update(...args)
@@ -195,7 +195,7 @@ test('member drag uses Framework session ownership and skips identical samples b
       releaseHistory()
       r.core.readElementPropertyTargets = sourceRead
       r.core.updateLocalComputedData = preview
-      r.core.updateElementProperties = update
+      r.core.syncComputedToProperty = update
       r.core.projectLocalComputedDataFromPropertyIds = project
       sceneTree.projectLocalComputedDataFromChanges = canonicalProject
     }
@@ -337,17 +337,27 @@ test('a front-view drag changes X and Y independently and keeps both in one hist
     const preview = core.updateLocalComputedData
 
     core.updateLocalComputedData = function (updates) {
-      previews.push(...updates.map((item) => Object.keys(item.values)))
+      if ('fields' in updates) {
+        for (const id of updates.elementIds) {
+          if (id !== point.id) {
+            throw new Error('Unexpected preview target')
+          }
+
+          previews.push(updates.fields.map(({ key }) => key))
+        }
+      } else {
+        previews.push(...updates.map((item) => Object.keys(item.values)))
+      }
 
       return preview.call(core, updates)
     }
 
-    const update = core.updateElementProperties
+    const update = core.syncComputedToProperty
 
-    core.updateElementProperties = function (updates, options) {
-      writes.push(...updates.map((item) => Object.keys(item.values)))
+    core.syncComputedToProperty = function (ids, keys, options) {
+      writes.push(...ids.map(() => [...keys]))
 
-      return update.call(core, updates, options)
+      return update.call(core, ids, keys, options)
     }
 
     try {
@@ -361,7 +371,7 @@ test('a front-view drag changes X and Y independently and keeps both in one hist
       await actions.finishGesture(true)
     } finally {
       core.updateLocalComputedData = preview
-      core.updateElementProperties = update
+      core.syncComputedToProperty = update
     }
 
     const moved = read()

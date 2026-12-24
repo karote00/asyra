@@ -78,9 +78,10 @@ bodies and reroute while their targets or other obstacles move, resize or rotate
 Overlapping objects that enclose a port show a blocked-connection notice.
 Escape cancels without creating an
 edit. Shift-select for grouping and alignment.
-Use the object navigator to reach off-screen objects, and the Pan tool or zoom
-controls to navigate. Pinch the trackpad to zoom around the pointer; two-finger
-scrolling pans the canvas without resizing the UI. Movement snaps to a 5-unit grid. Hover or focus icon
+Use Shift+1 to fit the board. Pinch the trackpad to zoom around the pointer.
+Two-finger scrolling pans the canvas without resizing the UI. At 200% zoom
+or above, moving near a visible 5-unit grid point snaps the selection together.
+Release preserves the previewed spacing. Hover or focus icon
 buttons for their action names. Below 768px the bottom controls use two rows,
 and the properties button opens the collapsible inspector. Number and hex fields
 keep incomplete input as a local draft: Enter or blur commits once, Escape

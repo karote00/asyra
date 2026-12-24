@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
+  editing: vi.fn(() => false),
   createCurrentGroupCommandRequest: vi.fn(),
   defineFeature: vi.fn(
     (
@@ -25,6 +26,7 @@ vi.mock('@asyra/core', async (original) => ({
 }))
 
 vi.mock('../../../common-apis', () => ({
+  systemContextApis: { getPathEditingMode: mocks.editing },
   hierarchyApis: {
     groupElements: mocks.groupElements,
     ungroupElement: mocks.ungroupElement
@@ -56,6 +58,13 @@ describe('Group and Ungroup feature transaction', () => {
     mocks.runTransaction.mockImplementation((operation: () => unknown) =>
       operation()
     )
+  })
+
+  it('skips group resolution when a vector is being edited', () => {
+    mocks.editing.mockReturnValueOnce(true)
+    expect(groupCommandFeatureDefinition.api.execute('group')).toBeNull()
+    expect(mocks.createCurrentGroupCommandRequest).not.toHaveBeenCalled()
+    expect(mocks.runTransaction).not.toHaveBeenCalled()
   })
 
   it('registers one exclusive priority-100 execution feature', () => {

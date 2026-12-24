@@ -87,3 +87,30 @@ it('reuses geometry preparation and projects changed geometry without pose write
   group.destroy({ children: true })
   model.dispose()
 })
+
+it('updates rotation bounds from the delivered field without reading the shape inputs again', () => {
+  const { model, strategy, add, members, field, dispose } = memberFixture()
+  const graphic = add('rotating')
+  const rotation = [0, 0, Math.SQRT1_2, Math.SQRT1_2] as const
+  const before = model.linearBoundsFor(graphic)
+  const prepare = vi.spyOn(model.preparation, 'prepare')
+
+  members.set('rotating', { ...defaultMember, rotation })
+  field.mockClear()
+  try {
+    strategy.updateProperty?.(
+      graphic,
+      'rotation',
+      defaultMember.rotation as never,
+      rotation as never
+    )
+    expect(field).not.toHaveBeenCalled()
+    expect(prepare).not.toHaveBeenCalled()
+    expect(model.linearBoundsFor(graphic)).not.toBe(before)
+    expect(
+      graphic.children[0].getEngineProperties()[SpatialFieldKeys.rotation]
+    ).toEqual(rotation)
+  } finally {
+    dispose()
+  }
+})

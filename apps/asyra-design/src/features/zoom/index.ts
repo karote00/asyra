@@ -17,7 +17,7 @@ const api: ZoomAPI = {
       currentScale *
       (deltaY < 0 ? 1 + ZOOM_SMOOTH_RATIO : 1 - ZOOM_SMOOTH_RATIO)
 
-    viewportApis.zoomToCenter(newScale, clientX, clientY)
+    viewportApis.zoomToCenter(newScale, clientX, clientY, currentScale)
   }
 }
 

@@ -3,6 +3,7 @@ import { UIItems } from '../workspace/ui-parts'
 
 import { FeatureNames } from '../constants'
 import { TEXT_PROPERTY_TYPE, type TextData } from '@asyra/preset'
+import { useSelectionInspector } from '../providers/element-selection'
 import { useProperty } from '../hooks'
 import {
   updateSelectedElementProperties,
@@ -36,8 +37,7 @@ const fontStyles = [
 ] as const
 
 const TextProperties = () => {
-  const selectedIds = useProperty<Set<string>>('elementSelection')
-  const selectedId = selectedIds?.size === 1 ? [...selectedIds][0] : null
+  const selectedId = useSelectionInspector()?.ownerId
   const typography = useProperty<(TextData & Record<string, unknown>) | null>(
     TEXT_PROPERTY_TYPE
   )

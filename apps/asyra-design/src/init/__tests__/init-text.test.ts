@@ -1,4 +1,6 @@
 // @vitest-environment node
+import type { ComputedAttrs } from '@asyra/utils'
+import { UIContext, type SelectionInput } from '@asyra/ui-context'
 import { describe, expect, it, vi } from 'vitest'
 import {
   TEXT_COMPONENT_TYPE,
@@ -8,7 +10,7 @@ import {
 import { initText } from '../capabilities/init-text'
 
 describe('text installation', () => {
-  it('installs public definitions and a typography-only selection projection', () => {
+  it('installs public definitions and a typography-only selection property', () => {
     const core = {
       registerPropertySchema: vi.fn(),
       registerLoadHook: vi.fn(),
@@ -86,20 +88,48 @@ describe('text installation', () => {
     expect(config.triggers).toMatchObject({
       onSelectionChange: true
     })
-    expect(config.compute({ selectedIds: new Set(), elements: [] })).toBeNull()
-    const typography = { ...DEFAULT_TEXT_DATA, text: 'Heading' }
+    const ui = new UIContext()
 
-    expect(
-      config.compute({
-        selectedIds: new Set(['text']),
-        elements: [typography]
-      })
-    ).toEqual(typography)
-    expect(
-      config.compute({
-        selectedIds: new Set(['text', 'rect']),
-        elements: [{ typography }, {}]
-      })
-    ).toBeNull()
+    ui.registerProperty(key, config)
+    const typography = { ...DEFAULT_TEXT_DATA, text: 'Heading' }
+    const read = vi.fn(
+      (field: string): unknown => typography[field as keyof typeof typography]
+    )
+    const getList = vi.fn(() => [])
+    const resolve = vi.fn((id: string) =>
+      id === 'text' ? ({ get: read } as SelectionInput) : undefined
+    )
+    const selection = ui.observeSelection((selectedIds) => ({
+      selectedIds,
+      getComputed: resolve,
+
+      get elements() {
+        return getList()
+      }
+    }))
+
+    selection.select(new Set())
+    expect(ui.get(key)).toBeNull()
+    selection.select(new Set(['text', 'rect']))
+    expect(ui.get(key)).toBeNull()
+    expect(read).not.toHaveBeenCalled()
+    resolve.mockClear()
+    selection.select(new Set(['text']))
+    expect(ui.get(key)).toEqual(typography)
+    expect(resolve).toHaveBeenCalledExactlyOnceWith('text')
+    expect(read).toHaveBeenCalledTimes(Object.keys(DEFAULT_TEXT_DATA).length)
+    expect(getList).not.toHaveBeenCalled()
+    selection.select(new Set(['rect']))
+    expect(ui.get(key)).toBeNull()
+    selection.dispose()
+
+    const records = ui.observeSelection((selectedIds) => ({
+      selectedIds,
+      elements: [typography as unknown as ComputedAttrs]
+    }))
+
+    records.select(new Set(['text']))
+    expect(ui.get(key)).toEqual(typography)
+    records.dispose()
   })
 })

@@ -1,11 +1,17 @@
 import type { PropsManager } from '@asyra/props-manager'
 import type {
+  DataTypes,
   ElementPropertyRelation,
   UpdatePropertyChange
 } from '@asyra/utils'
 import type { ComputedUpdateBatch } from './computed-batch.js'
 import type { LocalComputedDataUpdate } from './sceneTree.js'
 
+export interface ProjectionOrder {
+  revision: number
+  propertyIds: string[]
+  owners: string[]
+}
 type Field = Pick<UpdatePropertyChange, 'id' | 'key' | 'layer' | 'after'>
 
 export const isDirectProjectionField = (change: Pick<Field, 'key' | 'layer'>) =>
@@ -13,7 +19,7 @@ export const isDirectProjectionField = (change: Pick<Field, 'key' | 'layer'>) =>
   change.key !== 'inheritance' &&
   change.key !== 'sharedSource'
 
-/** Project a homogeneous sequence of independent, adjacent pairs directly.
+/** Project independent components with a common ordered field layout directly.
  * First establish ownership across the whole input. Shared roots, repeated
  * owners, inherited changes and irregular order require canonical grouping.
  * Only invoke a component's projection function once per admitted field. */
@@ -21,56 +27,94 @@ export function prepareComputedUpdates(
   changes: readonly Field[],
   props: PropsManager,
   relationsFor: (id: string) => readonly ElementPropertyRelation[],
-  admittedIds?: readonly string[]
+  admittedIds?: readonly string[],
+  order?: ProjectionOrder,
+  revision?: number
 ): ComputedUpdateBatch | readonly LocalComputedDataUpdate[] | undefined {
-  if (changes.length < 4 || changes.length % 2) {
+  if (!changes.length) {
     return
   }
 
-  const a = changes[0].key,
-    b = changes[1].key
+  const first = changes[0].id
+  let second: string | undefined
+  let width = 1
 
-  if (a === b) {
+  while (width < changes.length) {
+    second = changes[width].id
+    if (second !== first) {
+      break
+    }
+
+    width++
+  }
+
+  // One source has no inter-owner layout to bind. Use the existing direct
+  // projector, including its handling of shared roots and repeated keys.
+  if (width === changes.length || changes.length % width) {
     return
   }
 
-  const n = changes.length / 2
+  const keys = changes.slice(0, width).map((change) => change.key)
+
+  if (new Set(keys).size !== width) {
+    return
+  }
+
+  const n = changes.length / width
   const elementIds: string[] = []
+  const propertyIds: string[] = []
+  const known =
+    order?.revision === revision && order?.propertyIds.length === n
+      ? order
+      : undefined
+  const inverse = known && known.propertyIds[0] !== first
+
   let owners: Set<string> | undefined
   let reverse = false
   const sources: ReturnType<PropsManager['requireProjectionSource']>[] = []
 
   for (let i = 0; i < n; i++) {
-    const left = changes[2 * i],
-      right = changes[2 * i + 1]
+    let propertyId = first
 
-    if (
-      left.key !== a ||
-      right.key !== b ||
-      !isDirectProjectionField(left) ||
-      !isDirectProjectionField(right) ||
-      typeof left.after !== 'number' ||
-      typeof right.after !== 'number'
-    ) {
+    if (i !== 0) {
+      propertyId =
+        i === 1 && second !== undefined ? second : changes[i * width].id
+    }
+
+    for (let j = 0; j < width; j++) {
+      const change = changes[i * width + j]
+
+      if (
+        (i && j && change.id !== propertyId) ||
+        change.key !== keys[j] ||
+        !isDirectProjectionField(change)
+      ) {
+        return
+      }
+    }
+
+    if (props.hasProjectionOwners(propertyId)) {
       return
     }
 
-    const propertyId = left.id
+    const index = inverse ? n - i - 1 : i
+    let id: string
 
-    if (propertyId !== right.id || props.hasProjectionOwners(propertyId)) {
-      return
+    if (known?.propertyIds[index] === propertyId) {
+      id = known.owners[index]
+    } else {
+      const relations = relationsFor(propertyId)
+
+      if (relations.length !== 1) {
+        return
+      }
+
+      id = relations[0].ownerElementId
     }
 
-    const relations = relationsFor(propertyId)
-
-    if (relations.length !== 1) {
-      return
-    }
-
-    const id = relations[0].ownerElementId
-
-    // A prepared order proves only uniqueness. Resolve every live relation,
-    // source and field again. A changed suffix must include the entire prefix.
+    propertyIds.push(propertyId)
+    // An unchanged relation index only proves the owner. Each component,
+    // its ancestor links and every projected field remain live checks.
     if (!owners) {
       if (!i) {
         reverse = admittedIds?.[0] !== id
@@ -98,9 +142,25 @@ export function prepareComputedUpdates(
     elementIds.push(id)
   }
 
-  const first = new Float64Array(n),
-    second = new Float64Array(n)
-  let general: LocalComputedDataUpdate[] | undefined
+  if (order && revision !== undefined) {
+    order.revision = revision
+    order.owners = elementIds
+    order.propertyIds = propertyIds
+  }
+
+  const fields = keys.map((key) => ({ key, values: new Float64Array(n) }))
+  let general:
+    { elementId: string; values: Record<string, DataTypes> }[] | undefined
+
+  const row = (index: number, length: number) => {
+    const values: Record<string, DataTypes> = Object.create(null)
+
+    for (let j = 0; j < length; j++) {
+      values[keys[j]] = fields[j].values[index]
+    }
+
+    return { elementId: elementIds[index], values }
+  }
 
   for (let i = 0; i < n; i++) {
     const source = sources[i]
@@ -109,40 +169,34 @@ export function prepareComputedUpdates(
       throw new Error('Property projection changed during delivery')
     }
 
-    const x = source.projectValueChange(a, changes[2 * i].after)
-    const y = source.projectValueChange(b, changes[2 * i + 1].after)
+    if (general) {
+      general.push(row(i, 0))
+    }
 
-    if (
-      !general &&
-      typeof x === 'number' &&
-      typeof y === 'number' &&
-      Number.isFinite(x) &&
-      Number.isFinite(y)
-    ) {
-      first[i] = x
-      second[i] = y
-    } else {
-      general ??= elementIds.slice(0, i).map((elementId, j) => ({
-        elementId,
-        values: { [a]: first[j], [b]: second[j] }
-      }))
-      general.push({
-        elementId: elementIds[i],
-        values: {
-          ...(x === undefined ? {} : { [a]: x }),
-          ...(y === undefined ? {} : { [b]: y })
+    for (let j = 0; j < width; j++) {
+      const key = keys[j]
+      const value = source.projectValueChange(key, changes[i * width + j].after)
+
+      if (!general && typeof value === 'number' && Number.isFinite(value)) {
+        fields[j].values[i] = value
+      } else {
+        // A projector can return an object, omit a field or produce a string.
+        // Keep values already computed, never invoke the projector twice.
+        if (!general) {
+          general = []
+          for (let k = 0; k < i; k++) {
+            general.push(row(k, width))
+          }
+
+          general.push(row(i, j))
         }
-      })
+
+        if (value !== undefined) {
+          general[i].values[key] = value
+        }
+      }
     }
   }
 
-  return (
-    general ?? {
-      elementIds,
-      fields: [
-        { key: a, values: first },
-        { key: b, values: second }
-      ]
-    }
-  )
+  return general ?? { elementIds, fields }
 }

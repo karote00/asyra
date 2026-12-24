@@ -7,6 +7,9 @@ export function textSessions() {
   } = globalThis.parity
   const box = { x: 20, y: 20, width: 120, height: 45 }
   let changes = 0
+
+  equal(t.affectsTextLayout(['fontSize']), true)
+  equal(t.affectsTextLayout(['textAlign']), false)
   const off = t.subscribe(() => changes++)
 
   t.beginCreate(box, 'fixed')

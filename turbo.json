@@ -79,7 +79,8 @@
         "@asyra/utils#build:utils",
         "@asyra/feature-system#build:feature-system",
         "@asyra/props-manager#build:props-manager",
-        "@asyra/render-engine-pixi#build:render-engine-pixi"
+        "@asyra/render-engine-pixi#build:render-engine-pixi",
+        "@asyra/selection#build:selection"
       ]
     },
     "@asyra/asyra-fieldscope#react:build": {

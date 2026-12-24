@@ -312,7 +312,7 @@ Full computed record patches still follow the Framework Render contract.
 
 Authored edits compare against the requested canonical property targets, never
 evaluated presentation. A movement session reads the authored position once
-and retains distinct evaluated coordinates for reversal and failure recovery.
+and uses that baseline for reversal and failure recovery.
 Each distinct sample sends only its changed axes to `updateLocalComputedData`.
 Render, selection bounds, hit tests and UI Context follow these computed
 values. The property components, shared channel, Undo history and saved file
@@ -320,12 +320,12 @@ stay unchanged while the pointer is down.
 
 The Feature consumes the release position even if no move event covered it.
 Common APIs write all net coordinate changes once through
-`updateElementProperties`. Standard transaction settlement owns validation,
+`core.syncComputedToProperty`. Standard transaction settlement owns validation,
 publication, one Undo entry and persistence. No second render update is needed
 for a value already presented. Returning an axis to its origin restores its
-pre-gesture presentation and leaves that authored axis untouched. A newer
-release coordinate goes directly to the net write. Only axes returning to the
-origin need a presentation reset. Interrupted sessions keep the last accepted
+starting coordinate and leaves that authored axis untouched. A newer
+release coordinate is presented before the net write.
+Interrupted sessions keep the last accepted
 point. Rejected admission restores affected evaluated coordinates through Core.
 A neutral gesture produces no authored command. These rules apply to translation.
 
@@ -817,14 +817,14 @@ handoff repair also removes duplicate value copying in Factory.
 
 The runtime has six independent property owners, defined by one App registry:
 
-| Field | Owned value | Runtime relation |
-| --- | --- | --- |
-| position | Independent x, y and z fields | memberPosition |
-| rotation | Rotation quaternion | memberRotation |
-| scale | Three independent signed scale factors | memberScale |
-| geometry | Parametric geometry definition | memberGeometry |
-| fill | Independent fillColor and fillOpacity fields | memberFill |
-| role | Semantic classification | memberRole |
+| Field    | Owned value                                  | Runtime relation |
+| -------- | -------------------------------------------- | ---------------- |
+| position | Independent x, y and z fields                | memberPosition   |
+| rotation | Rotation quaternion                          | memberRotation   |
+| scale    | Three independent signed scale factors       | memberScale      |
+| geometry | Parametric geometry definition               | memberGeometry   |
+| fill     | Independent fillColor and fillOpacity fields | memberFill       |
+| role     | Semantic classification                      | memberRole       |
 
 Every member has six distinct property instances; duplication creates independent
 owners. A changed field forwards its owner's detail changes to computed
@@ -892,7 +892,6 @@ frames and compositor presentations within 2,000.2 ms at the unchanged 1,824 by
 1,750 backing size and full Taipei scene. A one-member control detects input
 scheduling artifacts; it is not a substitute for the large-selection gate.
 Keep optional CPU sampling/phase diagnostics separate from acceptance timing.
-
 
 Movement sessions retain their starting coordinates and latest plane point
 only for the active gesture. Identical pointer intent produces no command,

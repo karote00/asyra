@@ -3,6 +3,8 @@ import type { SystemContextSnapshotWithDetail } from '@asyra/utils'
 import type { BoardController } from '../controllers/board'
 import type { PointerIntent } from './interaction'
 import {
+  HOVER_FEATURE,
+  HOVER_INPUT,
   EDIT_FEATURE,
   EDIT_INPUT,
   pointerCombinations
@@ -13,6 +15,21 @@ export function registerBoardPointer(
   controller: BoardController,
   scope: HTMLElement
 ) {
+  core.defineFeature(HOVER_FEATURE, HOVER_INPUT, {
+    priority: 0,
+    exclusive: false,
+
+    execution(snapshot: SystemContextSnapshotWithDetail) {
+      const input = snapshot.detail?.pointerIntent as PointerIntent | undefined
+
+      if (input?.kind === 'canvas' && !input.pan) {
+        controller.hover(input.screen)
+      }
+
+      return null
+    }
+  })
+
   core.defineFeature(EDIT_FEATURE, EDIT_INPUT, {
     priority: 20,
     exclusive: true,

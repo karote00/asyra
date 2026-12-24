@@ -1,4 +1,3 @@
-import { subscribeToEventBatches } from '@asyra/reactive-events'
 import { VECTOR_TOKENS } from '@asyra/core'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import { readVectorChangeId } from '../vector-change'
@@ -19,19 +18,12 @@ const calculateContinuation = (
   const selectedPoint = selectionApis
     .getSelectedVectorPoints()
     .find((point) => point.elementId === vectorId)
-  const subpaths = elementApis.getVectorAnchorSubpaths(vectorId)
-
-  if (subpaths.length === 0) {
-    return null
-  }
-
   let targetPointId: string | null = null
 
   // 1. Try currently selected point. Pen continuation can branch from any
   // anchor; endpoint-only merge/close remains a topology adapter detail.
   if (
     selectedPoint &&
-    selectedPoint.elementId === vectorId &&
     selectedPoint.target === VECTOR_TOKENS.POINT.TARGET.ANCHOR
   ) {
     targetPointId = selectedPoint.pointId
@@ -39,6 +31,7 @@ const calculateContinuation = (
 
   // 2. Fallback to last point of last subpath
   if (!targetPointId) {
+    const subpaths = elementApis.getVectorAnchorSubpaths(vectorId)
     const lastSubpath = subpaths[subpaths.length - 1]
 
     if (lastSubpath && lastSubpath.length > 0) {
@@ -69,21 +62,14 @@ const syncContinuation = () => {
   const vectorId = core.getSystemProperty<string | null>(
     PresetSystemPropertyKeys.PATH_EDITING_VECTOR_ID
   )
-  const startNewSubpath =
-    core.getSystemProperty<boolean>(
-      PresetSystemPropertyKeys.PATH_EDITING_START_NEW_SUBPATH
-    ) ?? false
-
-  if (!vectorId) {
-    core.setSystemProperty(
-      PresetSystemPropertyKeys.PATH_EDITING_CONTINUATION,
-      null
-    )
-
-    return
-  }
-
-  const nextContinuation = calculateContinuation(vectorId, startNewSubpath)
+  const nextContinuation = vectorId
+    ? calculateContinuation(
+        vectorId,
+        core.getSystemProperty<boolean>(
+          PresetSystemPropertyKeys.PATH_EDITING_START_NEW_SUBPATH
+        ) ?? false
+      )
+    : null
   const currentContinuation =
     core.getSystemProperty<PathEditingContinuationState | null>(
       PresetSystemPropertyKeys.PATH_EDITING_CONTINUATION
@@ -120,7 +106,11 @@ export const initPathEditingContinuation = () => {
   core.onUIPropertyChange('vectorPointSelection', () => syncContinuation())
 
   // One ordinary batch route covers scalar, ordered-batch, and patch projection.
-  subscribeToEventBatches((events) => {
+  core.subscribeToAppliedChanges((events, batch) => {
+    if (batch && !batch.keys.some((key) => VECTOR_TOPOLOGY_KEYS.has(key))) {
+      return
+    }
+
     events.forEach((event) => {
       const id = readVectorChangeId(event, VECTOR_TOPOLOGY_KEYS)
 

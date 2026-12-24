@@ -28,6 +28,7 @@ export class RenderLayer {
   }
 
   addToMap(elementId: string, instance: SceneElement) {
+    instance.regionMember = true
     this._elements.set(elementId, instance)
     instance.eventMode = 'static'
     instance.cursor = 'pointer'
@@ -52,17 +53,50 @@ export class RenderLayer {
     return instance
   }
 
+  private readonly regionIds = new WeakMap<
+    readonly import('../../types/render-object.js').RenderNode[],
+    string[]
+  >()
+
   private readonly includesRegionElement = (
     node: import('../../types/render-object.js').RenderNode
   ): boolean => this._elements.get(node.label) === node
 
+  prepareInteractionQuery() {
+    this.currentWorkspace.prepareInteractionQuery(this.includesRegionElement)
+  }
+
+  getRegionNodes(bounds: import('../../types/render-object.js').RenderRegion) {
+    return this.currentWorkspace.queryRegion(bounds, this.includesRegionElement)
+  }
+
+  getElementChangesInBounds(
+    bounds: import('../../queries/region-sequence.js').TrackedRegion
+  ) {
+    return this.currentWorkspace.queryRegionChanges(
+      bounds,
+      this.includesRegionElement
+    )
+  }
+
   getElementIdsInBounds(
-    bounds: import('../../types/render-object.js').RenderBounds
+    bounds: import('../../types/render-object.js').RenderRegion
   ): string[] {
-    return this.currentWorkspace
-      .queryRegion(bounds, this.includesRegionElement)
-      .filter((node) => this._elements.get(node.label) === node)
-      .map((node) => node.label)
+    const nodes = this.getRegionNodes(bounds)
+    const previous = bounds.sequence && this.regionIds.get(nodes)
+
+    if (previous) {
+      return previous
+    }
+
+    const ids = nodes.map((node) => node.label)
+
+    if (bounds.sequence) {
+      Object.freeze(ids)
+      this.regionIds.set(nodes, ids)
+    }
+
+    return ids
   }
 
   getAllElements() {

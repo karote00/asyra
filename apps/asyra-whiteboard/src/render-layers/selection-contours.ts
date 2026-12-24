@@ -16,7 +16,8 @@ const CONTOUR_LIMIT = 256
 
 function multiSelectionBounds(
   projection: BoardGeometry,
-  ids: readonly string[]
+  ids: readonly string[],
+  boxes: Map<string, ReturnType<typeof worldBounds>>
 ) {
   if (ids.length < 2) {
     return undefined
@@ -36,8 +37,21 @@ function multiSelectionBounds(
       : { minX: point.x, minY: point.y, maxX: point.x, maxY: point.y }
   }
 
+  const includeBox = (box: ReturnType<typeof worldBounds>) => {
+    include({ x: box.x, y: box.y })
+    include({ x: box.x + box.width, y: box.y + box.height })
+  }
+
   for (const id of ids) {
-    const node = projection.worldNodes.read(id)
+    const cached = boxes.get(id)
+
+    if (cached) {
+      includeBox(cached)
+      count++
+      continue
+    }
+
+    const node = projection.selectionNode(id)
 
     if (!node) {
       continue
@@ -64,8 +78,11 @@ function multiSelectionBounds(
     ) {
       const box = worldBounds(node)
 
-      include({ x: box.x, y: box.y })
-      include({ x: box.x + box.width, y: box.y + box.height })
+      if (node.kind !== 'group') {
+        boxes.set(id, box)
+      }
+
+      includeBox(box)
     } else {
       continue
     }
@@ -78,6 +95,7 @@ function multiSelectionBounds(
 
 export function createSelectionUpdate(core: Core, projection: BoardGeometry) {
   const selection = createSelectionView(core)
+  const boxes = new Map<string, ReturnType<typeof worldBounds>>()
   let revision = -1
   let selected: readonly string[] | undefined
   let camera: Point | undefined
@@ -101,6 +119,18 @@ export function createSelectionUpdate(core: Core, projection: BoardGeometry) {
     }
 
     if (changed) {
+      if (revision !== projection.revision || ids.length < 2) {
+        boxes.clear()
+      } else if (selected) {
+        const current = selection.membership()
+
+        for (const id of selected) {
+          if (!current.has(id)) {
+            boxes.delete(id)
+          }
+        }
+      }
+
       const shift = projection.selectionShift
 
       if (
@@ -118,7 +148,7 @@ export function createSelectionUpdate(core: Core, projection: BoardGeometry) {
           maxY: bounds.maxY + shift.dy
         }
       } else {
-        bounds = multiSelectionBounds(projection, ids)
+        bounds = multiSelectionBounds(projection, ids, boxes)
       }
     }
 
@@ -136,7 +166,7 @@ export function createSelectionUpdate(core: Core, projection: BoardGeometry) {
     const stroke = { color: 0x157ae7, width: 2, join: 'round' as const }
 
     for (const id of collective ? [] : ids) {
-      const node = projection.worldNodes.get(id)
+      const node = projection.selectionNode(id)
       const path = projection.paths.get(id)
 
       if (!node) {

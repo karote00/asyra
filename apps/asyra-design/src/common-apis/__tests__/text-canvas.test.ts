@@ -4,7 +4,7 @@ import type core from '../../contexts'
 import { DEFAULT_TEXT_DATA, TextSizing } from '@asyra/preset'
 import { beforeEach, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
-  getElementData: vi.fn(),
+  getElementMetadata: vi.fn(),
   getElementComputedData: vi.fn(),
   getCurrentWorkspaceId: vi.fn(() => 'workspace'),
   measureText: vi.fn((layout: { width?: number }) => ({
@@ -30,7 +30,7 @@ import { textCanvasApis } from '../text-canvas'
 beforeEach(() => {
   vi.clearAllMocks()
   textCanvasApis.cancel()
-  mocks.getElementData.mockReturnValue({
+  mocks.getElementMetadata.mockReturnValue({
     type: 'text',
     visible: true,
     lock: false
@@ -81,7 +81,7 @@ it('rejects stale content without overwriting a newer value', () => {
   expect(textCanvasApis.getSnapshot()?.error).toContain('changed')
 })
 it('rejects locked or hidden editing targets', () => {
-  mocks.getElementData.mockReturnValue({
+  mocks.getElementMetadata.mockReturnValue({
     type: 'text',
     lock: true,
     visible: true

@@ -12,7 +12,7 @@
     "docs/public/build/hierarchy-groups.md": "a4ca491e53c161d6bf08c01c137aaa43d33b28f2ab52359e3cc725f7bb236016",
     "docs/public/build/persistence-migration.md": "37200b166098232b1097511b0aa0ce704a75c2fc853d3fb5e78ca1eccec38c65",
     "docs/public/build/render-boundary.md": "b08b26b057fe416e2fff34630491aa26df68cbad7efc07989d0d7e3f251ed342",
-    "docs/public/generated/api-index.json": "b18d6861e3bdefa0d45b1f4c3d178949f3f2fe16ebdac6a9d446d5dbb2288fd2",
+    "docs/public/generated/api-index.json": "494113d898f405a5150df3aa1a10525104f5ae5fa5a6d1732c1e2b4f055276b8",
     "docs/public/index.md": "c8937cc04724d0379836760506a3efac016dd9afce5be5b4e86638f456bac858",
     "docs/public/learn/canonical-state.md": "322152b1def5d91198c3d2bd8148414d65d0263ecacbdb70aee146049bfb88ec",
     "docs/public/learn/information-models.md": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -48,7 +48,7 @@
     "docs/public/start/install-skill.md": "4b16d3b35ec2bd9fefa69fcde4c58fe5e8609ca16c515b90ef8b01d79b3cdedd",
     "docs/public/start/preset-2d.md": "594fbe9d7425264f8014d93db53067a1e00725d5bb966b168eb4828c5de73ca3",
     "sdk/README.md": "f8aa02410cc2eba9cdd6485cbb365754723532ab015ec33605a2e928e1678570",
-    "sdk/design/FEATURES.md": "eba5e8e03abbdc5c035f634d68376a05b74de0d0f13d32aa2e48b63bbd9cedc4",
+    "sdk/design/FEATURES.md": "870aa40d1084e14846d69a1ab0039d697e20cfe4a1ecbed1387c8a5b048a5f34",
     "sdk/design/README.md": "10b5063f87d33a87ccfc1aa10206aa664582806b121b9b38fc4d204c13031e62",
     "sdk/design/RELEASE_NOTES.md": "98ec238112018560ae1d8413c11c22af3145519448a4029fc5220c0761afdac5",
     "sdk/design/UI.md": "a6d9daeacd864f85a98ea6d9732accdb2ca11ed44b55018b029cb33f4133d1dd",
@@ -100,7 +100,7 @@
     "skills/asyra-skill/references/docs/public/build/hierarchy-groups.md": "bdaf6066065100d82eccf535a48f1a119511f30b041674edf6ef86618bb16301",
     "skills/asyra-skill/references/docs/public/build/persistence-migration.md": "7d94cbb2683a5f4591f5346cb0a28a083b7a08d7d47bb848a04df81cd3fa36e8",
     "skills/asyra-skill/references/docs/public/build/render-boundary.md": "675e3dee79279ff27249c0b49f3e2bc239a76521dba0c559a7bc96102c1d2c5c",
-    "skills/asyra-skill/references/docs/public/generated/api-index.json": "5448da874511a46e6f0d037e618da7006c91a6703dfdbb7c7c3b692213acbf75",
+    "skills/asyra-skill/references/docs/public/generated/api-index.json": "f667c58b6fa8e7dae28c79432441d471e8452cfaa19dd02511ed6a8dbb0fdb09",
     "skills/asyra-skill/references/docs/public/index.md": "ed9a0e2ce6c35c34d774eda69388998a4ebbd8fe0faea499358d1a17ce64834f",
     "skills/asyra-skill/references/docs/public/learn/canonical-state.md": "8523f313cd6a07c5154414e514594c5b2236905439172632630f7d4d0b096e94",
     "skills/asyra-skill/references/docs/public/learn/information-models.md": "b9994c3a81461e69ba1766845a42a7d11856542e4a089689fbe41d791c37f288",
@@ -136,7 +136,7 @@
     "skills/asyra-skill/references/docs/public/start/install-skill.md": "55e6f7abb405035016be6dc178a3e924d2863c999a16b623a9c58598a91fec68",
     "skills/asyra-skill/references/docs/public/start/preset-2d.md": "61ca0d4ba3f2fedc62fb1a7bcdc0ed439d8df6a64390c654708f3184dd30fad2",
     "skills/asyra-skill/references/sdk/README.md": "a7258355f10f0ec22568128d81cfd7b641482b52b700dc02cade0b827a97399a",
-    "skills/asyra-skill/references/sdk/design/FEATURES.md": "d2f4ab53a0723bac88d0367a9c529a9e62675c845ef9dfbcf963043592a3c3d6",
+    "skills/asyra-skill/references/sdk/design/FEATURES.md": "1db2f0eb5c942e656163a8d242061e066d70800e78239ac83a1bd6f27964df44",
     "skills/asyra-skill/references/sdk/design/README.md": "4657be05cabf387323f3e3a599c2114a6215ba77750d606f695fb2fc639ad301",
     "skills/asyra-skill/references/sdk/design/RELEASE_NOTES.md": "1344b2ccbe9ae18f62d3745781458d54f93e71c04ceb62c9bab9dca0a666fc48",
     "skills/asyra-skill/references/sdk/design/UI.md": "ad7b6acf54c086e5a29c1c2ccede04a4b6bd99e574859e2ded091c3e95f0fcc9",
@@ -145,5 +145,5 @@
     "skills/asyra-skill/references/sdk/whiteboard/README.md": "092f9caa58181c71f0886415c7562efd71729a776865f9f5986e18f559d180fa",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "565467bb13905f35827ec46616d2612838d2c2adb6da691117f32eb2eb6992c6"
+  "contentDigest": "cb25eb0786b158c13f3b21e462ea5ee86ec7cb33889547805fcf67d86bf8c731"
 }

@@ -9,6 +9,7 @@ import {
 } from '@asyra/render'
 import { type Core } from '@asyra/core'
 import type { SpatialBounds } from '@asyra/preset/spatial'
+import { boundsCorners, projectMembers, intersectMembers } from './marquee.js'
 import { preparePositionExtents } from './position-extents.js'
 import type { MemberGeometry } from './member-geometry.js'
 
@@ -27,15 +28,7 @@ export interface Marquee {
 }
 export const FeedbackLayerName = 'model-selection-feedback'
 
-export function boundsCorners(
-  bounds: SpatialBounds
-): [number, number, number][] {
-  return Array.from({ length: 8 }, (_, i) => [
-    (i & 1 ? bounds.max : bounds.min)[0],
-    (i & 2 ? bounds.max : bounds.min)[1],
-    (i & 4 ? bounds.max : bounds.min)[2]
-  ])
-}
+export { boundsCorners } from './marquee.js'
 
 export const boxEdges = Array.from({ length: 8 }, (_, i) =>
   [1, 2, 4].filter((bit) => !(i & bit)).map((bit) => [i, i | bit])
@@ -75,6 +68,8 @@ export function createSelectionFeedback(
         max: [number, number, number]
       }
     | undefined
+  let candidates: ReturnType<typeof projectMembers> | undefined
+  let preview: SpatialBounds | null = null
   let marquee: Marquee | null = null
   let snapshot = { selected: 0, hovered: 0, edges: 0, draws: 0 }
 
@@ -160,7 +155,7 @@ export function createSelectionFeedback(
         draw(hoveredBounds, 0xf59e0b)
       }
 
-      draw(selectedBounds, 0x2563eb)
+      draw(marquee ? preview : selectedBounds, 0x2563eb)
       if (marquee) {
         const { start: a, end: b } = marquee
 
@@ -184,6 +179,7 @@ export function createSelectionFeedback(
 
   const refresh = (invalidateBounds = true) => {
     if (invalidateBounds) {
+      candidates = undefined
       clearPositions()
       coverage = undefined
     }
@@ -203,10 +199,11 @@ export function createSelectionFeedback(
     // this exact order without another hierarchy walk or a per-leaf mask.
     markPositions(
       graphics: readonly RenderGraphics[],
-      keys: readonly [string, string],
-      after: readonly [Float64Array, Float64Array],
+      keys: readonly string[],
+      after: readonly Float64Array[],
       order?: object
     ) {
+      candidates = undefined
       if (boundsDirty || !selectedBounds || !graphics.length) {
         return false
       }
@@ -217,39 +214,33 @@ export function createSelectionFeedback(
         return false
       }
 
-      const a = coordinateKeys.indexOf(keys[0] as CoordinateKey)
-      const b = coordinateKeys.indexOf(keys[1] as CoordinateKey)
+      const axes = keys.map((key) =>
+        coordinateKeys.indexOf(key as CoordinateKey)
+      )
 
-      if (a < 0 || b < 0 || a === b) {
+      if (
+        !axes.length ||
+        axes.includes(-1) ||
+        new Set(axes).size !== axes.length ||
+        after.length !== keys.length
+      ) {
         return false
       }
 
       if (
         !positions ||
-        !order ||
-        positions.order !== order ||
-        positions.graphics !== graphics ||
         positions.members !== members ||
         positions.ids !== ids ||
-        positions.a !== a ||
-        positions.b !== b
+        !positions.bind(graphics, order)
       ) {
         clearPositions()
-        positions = preparePositionExtents(
-          model,
-          graphics,
-          members,
-          ids,
-          order,
-          a,
-          b
-        )
+        positions = preparePositionExtents(model, graphics, members, ids, order)
         if (!positions) {
           return false
         }
       }
 
-      selectedBounds = positions.measure(selectedBounds, after[0], after[1])
+      selectedBounds = positions.measure(selectedBounds, axes, after)
       model.groupExtents = positions.groups
       dirty = true
       if (hoveredId) {
@@ -265,6 +256,7 @@ export function createSelectionFeedback(
       axis?: number | CoordinateChanges,
       coordinate?: number
     ) {
+      candidates = undefined
       if (positions) {
         clearPositions()
       }
@@ -371,55 +363,45 @@ export function createSelectionFeedback(
       ]
     },
 
-    marquee(value: Marquee | null) {
-      if (!marquee && !value) {
-        return
-      }
-
-      marquee = value
+    cameraChanged() {
+      candidates = undefined
       refresh(false)
     },
 
+    marquee(value: Marquee | null, additive = false) {
+      if (!marquee && !value) {
+        return []
+      }
+
+      marquee = value
+      preview = null
+      let hits: string[] = []
+
+      if (value) {
+        if (additive) {
+          resolveSelectedBounds(read())
+        }
+
+        candidates ??= projectMembers(core, model)
+        const result = intersectMembers(
+          candidates,
+          value,
+          additive ? selectedBounds : null
+        )
+
+        hits = result.ids
+        preview = result.bounds
+      } else {
+        candidates = undefined
+      }
+
+      refresh(false)
+
+      return hits
+    },
+
     intersect(value: Marquee) {
-      const minX = Math.min(value.start.x, value.end.x),
-        maxX = Math.max(value.start.x, value.end.x)
-      const minY = Math.min(value.start.y, value.end.y),
-        maxY = Math.max(value.start.y, value.end.y)
-
-      return [...model.rows.values()]
-        .filter((row) => {
-          if (
-            !model.hierarchy.isVisible(row.id) ||
-            model.hierarchy.isLocked(row.id)
-          ) {
-            return false
-          }
-
-          const bounds = model.readBounds(row.id)
-
-          if (!bounds) {
-            return false
-          }
-
-          const points = project(bounds)
-            .filter((p) => p.depth !== null && p.depth >= -1 && p.depth <= 1)
-            .flatMap((p) => (p.point ? [p.point] : []))
-
-          if (!points.length) {
-            return false
-          }
-
-          const xs = points.map((p) => p.x),
-            ys = points.map((p) => p.y)
-
-          return (
-            Math.max(...xs) >= minX &&
-            Math.min(...xs) <= maxX &&
-            Math.max(...ys) >= minY &&
-            Math.min(...ys) <= maxY
-          )
-        })
-        .map((row) => row.id)
+      return intersectMembers(projectMembers(core, model), value, null).ids
     },
 
     dispose() {

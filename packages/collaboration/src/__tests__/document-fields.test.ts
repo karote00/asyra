@@ -5,7 +5,8 @@ import {
 } from '../document/app-protocol-types.js'
 import {
   canonicalChangesFromOrganizedPublication,
-  organizeRemotePublication
+  organizeRemotePublication,
+  organizeSourceSlice
 } from '../document/operations.js'
 
 it('groups field deliveries once per owner while preserving first order, last values and layer boundaries', () => {
@@ -69,4 +70,64 @@ it('groups field deliveries once per owner while preserving first order, last va
     { updates: [{ propertyId: 'first', values: { x: 6 } }] }
   ])
   expect(writes).toBe(3)
+})
+
+it('organizes property batches without traversing their entries twice before decoding', () => {
+  let reads = 0
+  const deliveries = new Proxy(
+    ['first', 'second'].map((id, i) => ({
+      deliveryId: String(i),
+      eventName: EventTypes.UPDATE_PROPERTY,
+      orderedIds: [id],
+      payload: { id, key: 'weight', after: i + 1 }
+    })),
+    {
+      get(items, key, receiver) {
+        if (key === '0' || key === '1') {
+          reads++
+        }
+
+        return Reflect.get(items, key, receiver)
+      }
+    }
+  )
+  const batch = {
+    batchId: 'batch',
+    channel: SharedDataChannelNames.PROPS,
+    deliveries
+  }
+  const slice = {
+    sliceId: 'slice',
+    orderedIds: ['first', 'second'],
+    batches: [batch]
+  }
+  const publication = {
+    publicationId: 'pub',
+    artifactId: 'art',
+    transactionId: 1,
+    origin: 'redo',
+    mode: 'atomic',
+    slices: [slice]
+  } as const
+  const organization = organizeRemotePublication(publication)
+  const ordered = organizeSourceSlice(slice, organization)
+
+  expect(reads).toBe(0)
+  expect(ordered.batches[0]).toBe(batch)
+  expect(ordered.sliceByBatch.get(batch)).toBe(slice)
+  expect(canonicalChangesFromOrganizedPublication(ordered)).toEqual([
+    {
+      kind: 'property-components',
+      updates: [
+        { propertyId: 'first', values: { weight: 1 } },
+        { propertyId: 'second', values: { weight: 2 } }
+      ]
+    }
+  ])
+  expect(() =>
+    organizeRemotePublication({
+      ...publication,
+      slices: [{ ...slice, batches: [{ ...batch, deliveries: [] }] }]
+    })
+  ).toThrow(/invalid direct batch/)
 })

@@ -18,18 +18,22 @@
 - active only when primary tool is `select`
 - if path editing mode is active, selection by drag start is blocked
   - this prevents selecting non-editing elements while path editing is active
-- if drag start is on an unlocked element (selected or not), move ownership is handled by `move-elements` (higher-priority exclusive feature)
-- if drag start is inside the current selection bounds, move ownership is handled by `move-elements` (even if the hit-test target is unselected)
-- resolves hovered element id from render hover state, and may confirm the
-  drag-start target with renderer geometry hit testing
+- without Shift, the higher-priority `move-elements` feature handles a press on
+  a selected member or a visible, unlocked hover target
+- without Shift, Meta or Ctrl, `move-elements` also handles gaps inside the
+  current selection box
+- use the hover target resolved before press. A plain click inside the box
+  can resolve the underlying target on release.
 - locked or hidden elements are ignored for canvas click selection
 - with Shift: toggle selection
 - without Shift: replace selection
 - drag start on empty canvas: begin area selection session
-- drag update on empty canvas: update area selection bounds and immediately
-  project the non-undoable preview selection set before pointer release
-- drag end on empty canvas: select elements intersecting bounds (Shift toggles membership)
+- drag updates after the client-space threshold use the initial membership for
+  Shift toggles and display changes locally without a transaction entry
+- release commits the last live membership without another area query
 - area selection excludes locked or hidden elements
+- mounted layer rows query direct membership and hierarchy hints on demand.
+  A selected descendant outside the list viewport still marks its visible parent.
 - click-only empty hit: clear selection
 
 ### Transaction handling
@@ -40,8 +44,8 @@
 - user interruption clears runtime-only area-selection state through `onEnd`
   and commits the last applied selection as one undoable action. Interruption
   must never synthesize a click from the cancellation coordinates.
-- handler failure or timeout uses `onCancel` cleanup and Factory reverses
-  rollbackable canonical selection changes without creating undo history
+- an unstarted gesture has no preview to commit. Forced discard restores the
+  initial membership and clears the marquee without adding Undo history.
 
 ## Path Editing Interaction
 

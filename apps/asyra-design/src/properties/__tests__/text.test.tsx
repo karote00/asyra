@@ -11,7 +11,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../hooks', () => ({
   useProperty: (key: string) =>
-    key === 'elementSelection' ? mocks.selection : mocks.value
+    key === 'selectionInspector'
+      ? { ownerId: mocks.selection.values().next().value }
+      : mocks.value
 }))
 vi.mock('../../controllers/scene-tree', () => ({
   updateSelectedElementProperties: (...args: unknown[]) =>

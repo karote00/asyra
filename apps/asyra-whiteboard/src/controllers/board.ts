@@ -1,4 +1,4 @@
-import { movementTargets, moved } from '../common-apis/movement'
+import { movementOrigins, moved } from '../common-apis/movement'
 import { createTextEditing, type TextDraft } from '../common-apis/text-edit'
 import { createBoardView } from '../projections/board-view'
 import { calculateZoomToCenter, type Rect } from '@asyra/utils'
@@ -177,6 +177,8 @@ export function createBoardController(
     zoomSelection: () =>
       run(() => zoomFit(session, viewport(), get('selected'))),
 
+    hover: operations.hover,
+
     begin: (screen: Point, shift = false, pan = false, clickCount = 1) =>
       interaction.start({
         kind: 'canvas',
@@ -203,11 +205,11 @@ export function createBoardController(
       handle: ResizeHandle = 'se'
     ) => interaction.start({ kind, screen, handle }),
 
-    move: (screen: Point, shift = false) =>
-      interaction.update({ kind: 'canvas', screen, shift }),
+    move: (screen: Point, shift = false, bypassGrid = false) =>
+      interaction.update({ kind: 'canvas', screen, shift, bypassGrid }),
 
-    end: (screen: Point, shift = false) =>
-      interaction.end({ kind: 'canvas', screen, shift }),
+    end: (screen: Point, shift = false, bypassGrid = false) =>
+      interaction.end({ kind: 'canvas', screen, shift, bypassGrid }),
 
     async escape() {
       if (interaction.active() || get('draft')) {
@@ -233,7 +235,7 @@ export function createBoardController(
       }
 
       const node = screen
-        ? operations.textTarget(screen)
+        ? operations.textTarget()
         : session.projection.get(get('selected')[0] ?? '')
 
       if (node && node.kind !== 'group') {
@@ -287,14 +289,11 @@ export function createBoardController(
     nudge(dx: number, dy: number) {
       run(() =>
         session.commands.move(
-          movementTargets(
-            session.core,
-            session.projection,
-            get('selected')
-          ).map((target) => ({
-            id: target.id,
-            ...moved(target, dx, dy, 'nudge')
-          }))
+          moved(
+            movementOrigins(session.core, session.projection, get('selected')),
+            dx,
+            dy
+          )
         )
       )
     },

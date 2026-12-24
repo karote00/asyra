@@ -315,15 +315,29 @@ it('rejects a separate live UI delivery option for every profile', () => {
   }
 })
 
-it('opts out of redundant engine move targeting only for a 2D input installation', () => {
+it('configures engine event targeting independently of explicit input queries', () => {
   const { core } = createCoreState()
 
+  expect(
+    resolvePresetRequest(core, { enginePointerEvents: 'move' })
+      .enginePointerEvents
+  ).toBe('move')
+  expect(
+    resolvePresetRequest(core, {
+      profile: PresetProfiles['3D'],
+      defaults: [PresetDefaults.INPUT],
+      enginePointerEvents: 'none'
+    }).enginePointerEvents
+  ).toBe('none')
   expect(resolvePresetRequest(core, {}).pointerMoveDuringDrag).toBeUndefined()
   expect(
     resolvePresetRequest(core, { pointerMoveDuringDrag: false })
       .pointerMoveDuringDrag
   ).toBe(false)
   for (const options of [
+    { defaults: [], enginePointerEvents: 'move' },
+    { enginePointerEvents: 0 },
+    { enginePointerEvents: 'none', pointerMoveDuringDrag: false },
     { defaults: [], pointerMoveDuringDrag: false },
     {
       profile: PresetProfiles['3D'],

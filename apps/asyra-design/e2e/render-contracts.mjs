@@ -6,6 +6,9 @@ export const assertRenderDeltaContracts = (summary, sampleFrames) => {
   assert.equal(summary.renderSnapshotDeltaApplies, sampleFrames)
   assert.ok(summary.elementSaveCallsDuringDelta <= sampleFrames)
   assert.ok(summary.computedSnapshotCallsDuringDelta <= sampleFrames + 1)
+  // One topology read (3 fields) and one geometry read (10 fields) per edit.
+  assert.ok(summary.computedFieldCallsDuringDelta <= sampleFrames * 2)
+  assert.ok(summary.computedFieldsDuringDelta <= sampleFrames * 13)
 
   for (const phase of [
     summary.fullRehydrateReference,

@@ -33,23 +33,33 @@ export function createPreviewUpdate(view: Pick<BoardController, 'get'>) {
         points = []
       } else if (next.tool === 'draw' || next.tool === 'arrow') {
         points = next.points
+      } else if (next.tool === 'select') {
+        const x = Math.min(next.start.x, next.end.x)
+        const y = Math.min(next.start.y, next.end.y)
+        const right = Math.max(next.start.x, next.end.x)
+        const bottom = Math.max(next.start.y, next.end.y)
+
+        points = [
+          { x, y },
+          { x: right, y },
+          { x: right, y: bottom },
+          { x, y: bottom },
+          { x, y }
+        ]
       } else {
         const shape = prepareShape({
           kind: next.tool === 'ellipse' ? 'ellipse' : 'rectangle',
           width: Math.abs(next.end.x - next.start.x),
           height: Math.abs(next.end.y - next.start.y),
-          radius: next.tool === 'select' ? 0 : 8
+          radius: 8
         })
 
         origin = {
           x: Math.min(next.start.x, next.end.x),
           y: Math.min(next.start.y, next.end.y)
         }
-        path = next.tool === 'select' ? undefined : shape.shapePath
-        points = shape.shapeOutline.map((point) => ({
-          x: point.x + origin.x,
-          y: point.y + origin.y
-        }))
+        path = shape.shapePath
+        points = []
       }
     }
 

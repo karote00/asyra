@@ -3,7 +3,6 @@ import core from '@asyra/core'
 import { SessionCancelPolicies } from '@asyra/utils'
 import {
   clampUnit,
-  type EVENT_OPTIONS,
   type FillGradientData,
   type FillGradientStop,
   type PositionData,
@@ -14,8 +13,7 @@ import {
   elementApis,
   fillApis,
   selectionApis,
-  systemContextApis,
-  transactionApis
+  systemContextApis
 } from '../../common-apis'
 import { computeNextGradientForHandleWithDelta } from '../../common-apis/gradient-handle-geometry'
 import type { GradientHandleGeometry } from '../../common-apis/fills'
@@ -34,6 +32,7 @@ interface GradientHandleDragState extends Record<string, unknown> {
   elementId: string
   fillId: string
   handleIndex: 0 | 1
+  dragStartClientPos: PositionData
   dragStartWorkspacePos: PositionData
   initialGradient: FillGradientData
   latestGradient: FillGradientData
@@ -62,31 +61,20 @@ interface GradientStopDragState extends Record<string, unknown> {
 
 const DRAG_EPSILON = 0.0001
 
-const GRADIENT_HANDLE_DRAG_OPTIONS = {
-  sharedDelivery: 'immediate',
-  history: {
-    mode: 'replace-latest',
-    key: 'gradient-fill-handle:geometry'
+const commitGradient = (
+  state: GradientHandleDragState | GradientStopDragState
+) => {
+  if (state.isDragging) {
+    fillApis.updateFillField(
+      state.elementId,
+      state.fillId,
+      'gradient',
+      state.latestGradient
+    )
   }
-} as const satisfies EVENT_OPTIONS
+}
 
-const GRADIENT_STOP_DRAG_OPTIONS = {
-  sharedDelivery: 'immediate',
-  history: {
-    mode: 'replace-latest',
-    key: 'gradient-fill-stop:position'
-  }
-} as const satisfies EVENT_OPTIONS
-
-const hasMovedBeyondWorkspaceThreshold = (
-  start: PositionData,
-  current: PositionData,
-  threshold: number
-) =>
-  Math.abs(current.x - start.x) > threshold ||
-  Math.abs(current.y - start.y) > threshold
-
-const getEditableGradientFillState = (snapshot: SystemContextSnapshot) => {
+const readGradientInput = (snapshot: SystemContextSnapshot) => {
   if (
     snapshot.primaryTool !== PrimaryToolType.SELECT ||
     systemContextApis.getPathEditingMode()
@@ -109,7 +97,34 @@ const getEditableGradientFillState = (snapshot: SystemContextSnapshot) => {
     return null
   }
 
-  return activeGradientFill
+  const geometry = fillApis.getGradientHandleGeometry(
+    activeGradientFill.elementId,
+    activeGradientFill.fillId
+  )
+
+  return { activeGradientFill, geometry }
+}
+
+// Both participants receive the same snapshot for one dispatch.
+const gradientInputs = new WeakMap<
+  SystemContextSnapshot,
+  ReturnType<typeof readGradientInput>
+>()
+
+const gradientInput = (snapshot: SystemContextSnapshot) => {
+  const existing = gradientInputs.get(snapshot)
+
+  if (existing !== undefined) {
+    return existing
+  }
+
+  const value = readGradientInput(snapshot)
+
+  if (value) {
+    gradientInputs.set(snapshot, value)
+  }
+
+  return value
 }
 
 const getHandleHitFromGeometry = (
@@ -237,14 +252,9 @@ const applyHandleDragUpdate = (
     return
   }
 
-  fillApis.updateFillField(
-    state.elementId,
-    state.fillId,
-    'gradient',
-    nextGradient,
-    GRADIENT_HANDLE_DRAG_OPTIONS
-  )
-
+  fillApis.previewFill(state.elementId, state.fillId, {
+    gradient: nextGradient
+  })
   state.latestGradient = nextGradient
   state.isDragging = true
 }
@@ -328,14 +338,9 @@ const applyStopDragUpdate = (
     gradientStops: nextStops
   }
 
-  fillApis.updateFillField(
-    state.elementId,
-    state.fillId,
-    'gradient',
-    nextGradient,
-    GRADIENT_STOP_DRAG_OPTIONS
-  )
-
+  fillApis.previewFill(state.elementId, state.fillId, {
+    gradient: nextGradient
+  })
   state.latestGradient = nextGradient
   state.isDragging = true
 }
@@ -398,19 +403,13 @@ export const hoverGradientHandleFeature = core.defineFeature(
     exclusive: false,
 
     execution: (snapshot: SystemContextSnapshot) => {
-      const activeGradientFill = getEditableGradientFillState(snapshot)
+      const input = gradientInput(snapshot)
 
-      if (!activeGradientFill) {
-        systemContextApis.setHoveredGradientHandle(null)
-        cursorApis.resetCanvasCursor()
-
+      if (!input) {
         return null
       }
 
-      const geometry = fillApis.getGradientHandleGeometry(
-        activeGradientFill.elementId,
-        activeGradientFill.fillId
-      )
+      const { activeGradientFill, geometry } = input
 
       if (!geometry) {
         systemContextApis.setHoveredGradientHandle(null)
@@ -450,16 +449,13 @@ export const hoverGradientStopFeature = core.defineFeature(
     exclusive: false,
 
     execution: (snapshot: SystemContextSnapshot) => {
-      const activeGradientFill = getEditableGradientFillState(snapshot)
+      const input = gradientInput(snapshot)
 
-      if (!activeGradientFill) {
+      if (!input) {
         return null
       }
 
-      const geometry = fillApis.getGradientHandleGeometry(
-        activeGradientFill.elementId,
-        activeGradientFill.fillId
-      )
+      const { activeGradientFill, geometry } = input
 
       if (!geometry) {
         systemContextApis.setHoveredGradientStop(null)
@@ -495,16 +491,13 @@ export const dragGradientHandleFeature = core.defineFeature<
   cancelPolicy: SessionCancelPolicies.COMMIT_CURRENT,
   session: {
     onStart: (snapshot: SystemContextSnapshot) => {
-      const activeGradientFill = getEditableGradientFillState(snapshot)
+      const input = gradientInput(snapshot)
 
-      if (!activeGradientFill) {
+      if (!input) {
         return null
       }
 
-      const geometry = fillApis.getGradientHandleGeometry(
-        activeGradientFill.elementId,
-        activeGradientFill.fillId
-      )
+      const { activeGradientFill, geometry } = input
 
       if (!geometry || !geometry.fill.gradient) {
         return null
@@ -531,12 +524,6 @@ export const dragGradientHandleFeature = core.defineFeature<
         return null
       }
 
-      transactionApis.configureSharedDeliverySequence({
-        mode: 'atomic',
-        batchPublications: false,
-        slices: []
-      })
-
       const previousSelectedHandle =
         systemContextApis.getSelectedGradientHandle()
       const previousHoveredHandle = systemContextApis.getHoveredGradientHandle()
@@ -555,6 +542,7 @@ export const dragGradientHandleFeature = core.defineFeature<
         elementId: activeGradientFill.elementId,
         fillId: activeGradientFill.fillId,
         handleIndex: resolvedHandleIndex,
+        dragStartClientPos: snapshot.mousePosition,
         dragStartWorkspacePos,
         initialGradient: geometry.fill.gradient,
         latestGradient: geometry.fill.gradient,
@@ -576,22 +564,22 @@ export const dragGradientHandleFeature = core.defineFeature<
         return
       }
 
+      if (
+        !state.isDragging &&
+        !elementApis.hasMovedBeyondThreshold(
+          state.dragStartClientPos,
+          snapshot.mousePosition,
+          FEATURE_MOVEMENT_THRESHOLD.gradientHandle
+        )
+      ) {
+        return
+      }
+
       const currentWorkspacePos = elementApis.getMousePosInWorkspace(
         snapshot.mousePosition
       )
 
       if (!currentWorkspacePos) {
-        return
-      }
-
-      if (
-        !state.isDragging &&
-        !hasMovedBeyondWorkspaceThreshold(
-          state.dragStartWorkspacePos,
-          currentWorkspacePos,
-          FEATURE_MOVEMENT_THRESHOLD.gradientHandle
-        )
-      ) {
         return
       }
 
@@ -603,15 +591,15 @@ export const dragGradientHandleFeature = core.defineFeature<
       state: GradientHandleDragState
     ) => {
       flushHandleDragUpdate(state)
+      commitGradient(state)
       cursorApis.setCanvasCursor('grab')
-
-      if (!state.isDragging) {
-        return
-      }
     },
 
     onCancel: (_snapshot, state): undefined => {
       cancelHandleDragUpdate(state)
+      if (state.isDragging) {
+        fillApis.discardPaintPreview([state.elementId])
+      }
     }
   }
 })
@@ -625,16 +613,13 @@ export const dragGradientStopFeature = core.defineFeature<
   cancelPolicy: SessionCancelPolicies.COMMIT_CURRENT,
   session: {
     onStart: (snapshot: SystemContextSnapshot) => {
-      const activeGradientFill = getEditableGradientFillState(snapshot)
+      const input = gradientInput(snapshot)
 
-      if (!activeGradientFill) {
+      if (!input) {
         return null
       }
 
-      const geometry = fillApis.getGradientHandleGeometry(
-        activeGradientFill.elementId,
-        activeGradientFill.fillId
-      )
+      const { activeGradientFill, geometry } = input
 
       if (!geometry || !geometry.fill.gradient) {
         return null
@@ -654,12 +639,6 @@ export const dragGradientStopFeature = core.defineFeature<
 
       const previousSelectedStop = systemContextApis.getSelectedGradientStop()
       const previousHoveredStop = systemContextApis.getHoveredGradientStop()
-
-      transactionApis.configureSharedDeliverySequence({
-        mode: 'atomic',
-        batchPublications: false,
-        slices: []
-      })
 
       systemContextApis.setSelectedGradientStop({
         ...activeGradientFill,
@@ -713,15 +692,15 @@ export const dragGradientStopFeature = core.defineFeature<
 
     onEnd: (_snapshot: SystemContextSnapshot, state: GradientStopDragState) => {
       flushStopDragUpdate(state)
+      commitGradient(state)
       cursorApis.setCanvasCursor('grab')
-
-      if (!state.isDragging) {
-        return
-      }
     },
 
     onCancel: (_snapshot, state): undefined => {
       cancelStopDragUpdate(state)
+      if (state.isDragging) {
+        fillApis.discardPaintPreview([state.elementId])
+      }
     }
   }
 })

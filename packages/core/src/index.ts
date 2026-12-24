@@ -20,6 +20,7 @@ export type {
 } from './define-property-component.js'
 
 export { defineDataChannelObserver } from './data-channel-observer.js'
+export type { SelectionPreview } from './types/element-selection.js'
 export type { DataChannelObserverRegistration } from './data-channel-observer.js'
 
 export {
@@ -162,6 +163,7 @@ type CoreBasicApiKeys =
 type CoreExtensionApiKeys =
   | 'setupInputSystem'
   | 'applyCanonicalChanges'
+  | 'syncComputedToProperty'
   | 'updateElementProperties'
   | 'patchElementProperties'
   | 'updatePropertyComponents'
@@ -198,6 +200,7 @@ type CoreExtensionApiKeys =
   | 'projectLocalComputedDataFromPropertyIds'
   | 'getAllElementsBounds'
   | 'isContainerType'
+  | 'beginSelectionPreview'
   | 'selectByChannel'
   | 'selectElements'
   | 'selectVectorPoints'

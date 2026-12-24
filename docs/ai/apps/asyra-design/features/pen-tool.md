@@ -52,7 +52,7 @@
 ### Update/End
 
 - before the first mutation, configure `batchPublications: false`; structural
-  append and dependent handle frames settle on peers in source order, and
+  append and the final handle edit settle on peers in source order, and
   Undo/Redo retain that settlement without creating per-frame History
 - pointer-down appends the anchor and segment with immediate local projection.
   Committed topology precedes dependent control records on the wire.
@@ -87,8 +87,8 @@
 - select-point feature (non-pen mode) selects hovered point target when in path-editing mode.
 - select-point feature (non-pen mode) owns point-target drag editing:
   - drag start snapshots selected target position and drag-start workspace position
-  - drag update applies target position with `undoable: false`
-  - drag end restores initial target position (`undoable: false`) then commits final target position as one intended undoable action
+  - drag updates apply local Computed patches to the anchor or handles
+  - release and commit-current interruption settle the touched fields and record IDs from Computed once
   - movement below `FEATURE_MOVEMENT_THRESHOLD.moveVectorPoint` (`3` client px) is treated as click-only selection (no geometry mutation)
 - when point hit is absent but path segment hit is present in non-pen mode, select-point feature selects the segment through `selectionApis.selectVectorSegment(...)`.
 - pen session (pen mode) splits the hovered segment at the projected pointer position and selects the inserted anchor point.
@@ -115,17 +115,10 @@
   - otherwise render straight preview line
 - the undoable structural append and dependent handles appear locally.
   The peer observes them only after successful settlement.
-- the first applied handle frame creates the canonical control records as an
-  ordinary part of the action; once those record identities exist, later
-  handle frames share the `pen-tool:create-point-handles` `replace-latest`
-  History key
-- Factory retains the first before-values and latest after-values for those
-  stable record fields. Local application preserves source order and
-  the structural append, initial control creation, and final handle geometry
-  therefore remain one drag-to-add undoable action without recording the
-  complete pointer path
-- `replace-latest` metadata is local History control only; undo/redo
-  publications use the same canonical collaboration path
+- dragging changes Computed locally. Only the affected field names and record
+  identities are tracked across samples. Settlement reads their final values
+  and writes the Property patch in the same action as the structural append.
+- a click without handle movement requires no additional geometry write
 - handle style:
   - same fill color/size as anchor points
   - white 1px stroke
@@ -133,11 +126,8 @@
 - curve handles are selectable targets and feed point target data to the property panel
 - moving an anchor point translates that anchor's `inHandle` and `outHandle` by the same delta (handle geometry follows anchor translation)
 - dragging a selected `inHandle`/`outHandle` updates only that handle position and keeps the handle target selected
-- non-pen anchor and handle drag begins one unbatched transaction; every
-  effective position is canonical, uses `sharedDelivery: 'immediate'`, and
-  enters one `select-vector-point:target-position` `replace-latest` History
-  stage. Pointer-up writes only a newer final position. Peers receive the
-  committed action after history settlement.
+- existing anchor and handle drags use the same local preview and final
+  Property patch. Forced discard restores canonical geometry and editing state.
 - switching handle mode to `none` removes mirroring constraints but keeps existing handle nodes and path geometry
 - when handle mode is `mirror-angle`, dragging a handle mirrors the opposite handle angle while preserving its original length
 - when handle mode is `mirror-angle-length`, dragging a handle mirrors both angle and length of the opposite handle
@@ -155,15 +145,10 @@ finishes that session at the interruption position through `onEnd` and commits
 one undoable action. The `cancelPenEditing` execution then applies the following
 editing-mode decision.
 
-This ordinary interruption follows the Feature System `commit-current` policy
-and does not invoke session `onCancel`. `onCancel` is reserved for a true forced
-rollback such as a handler failure or timeout. In that path, Pen and
-SelectVectorPoint clear any affected App-owned transient topology/computed
-cache, then reproject current canonical Props through Core's local computed
-route before runtime and cursor cleanup returns. Ordinary anchor/handle drag
-frames are canonical rather than transient; Factory rollback owns their
-restoration. The cleanup itself is local-only and produces no Undo action,
-shared publication, CRDT data, or persistence snapshot.
+Ordinary interruption follows the Feature System `commit-current` policy.
+Forced discard uses `onCancel` to restore Computed from canonical Props
+and restore the prior editing target and cursor. Factory rolls back any
+structural additions already admitted. Cleanup adds no history or publication.
 
 Handled by `cancelPenEditing`:
 
