@@ -342,6 +342,7 @@ const rooms = new Map<string, RoomState>()
 interface RoomInitialization {
   readonly controller: AbortController
   readonly promise: Promise<RoomState>
+  readonly transfers: Set<() => void>
   waiters: number
 }
 
@@ -363,7 +364,18 @@ const sendControl = (
     return false
   }
 
-  socket.send(encodeCollaborationControlMessage(message), {
+  const encoded = encodeCollaborationControlMessage(message)
+
+  if (message.type === CollaborationMessageTypes.READY) {
+    socket.send(
+      encodeCollaborationControlMessage({
+        type: CollaborationMessageTypes.BOOTSTRAP_PAYLOAD_READY
+      }),
+      { binary: false, compress: false }
+    )
+  }
+
+  socket.send(encoded, {
     binary: false,
     compress: false
   })
@@ -594,7 +606,8 @@ const encodePublicationFramesForStorage = (
 
 const getOrCreateRoom = async (
   fileId: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onTransfer: () => void
 ): Promise<RoomState> => {
   signal.throwIfAborted()
   const existing = rooms.get(fileId)
@@ -607,12 +620,21 @@ const getOrCreateRoom = async (
 
   if (!pending) {
     const controller = new AbortController()
+    const transfers = new Set<() => void>()
     const promise = (async (): Promise<RoomState> => {
       const bootstrapCheckpoint =
         await documentPersistenceClient.readCheckpoint(
           fileId,
           controller.signal,
-          { restorePublicationSequences: true }
+          {
+            restorePublicationSequences: true,
+
+            onTransfer: () => {
+              for (const notify of transfers) {
+                notify()
+              }
+            }
+          }
         )
 
       controller.signal.throwIfAborted()
@@ -667,6 +689,7 @@ const getOrCreateRoom = async (
       return room
     })()
     const initialization: RoomInitialization = {
+      transfers,
       controller,
       promise,
       waiters: 0
@@ -686,6 +709,7 @@ const getOrCreateRoom = async (
 
   const initialization = pending
 
+  initialization.transfers.add(onTransfer)
   initialization.waiters += 1
 
   return new Promise<RoomState>((resolveRoom, rejectRoom) => {
@@ -698,6 +722,7 @@ const getOrCreateRoom = async (
 
       settled = true
       signal.removeEventListener('abort', abort)
+      initialization.transfers.delete(onTransfer)
       initialization.waiters -= 1
       if (
         initialization.waiters === 0 &&
@@ -1025,11 +1050,14 @@ const enqueueRoomAdmission = <T>(
 
 const createDocumentSessionBootstrap = async (
   room: RoomState,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onTransfer: () => void
 ): Promise<DocumentSessionBootstrap> => {
   let checkpoint =
     room.bootstrapCheckpointSeed ??
-    (await documentPersistenceClient.readCheckpoint(room.fileId, signal))
+    (await documentPersistenceClient.readCheckpoint(room.fileId, signal, {
+      onTransfer
+    }))
 
   room.bootstrapCheckpointSeed = undefined
   if (
@@ -1310,7 +1338,29 @@ webSocketServer.on('connection', (socket) => {
       )
     }
 
-    const room = await getOrCreateRoom(fileId, bootstrapController.signal)
+    // Storage has begun a successful response. This is not socket admission.
+    let notified = false
+
+    const onTransfer = () => {
+      if (notified || peer.closed || bootstrapController.signal.aborted) {
+        return
+      }
+
+      notified = true
+      if (
+        sendControl(socket, {
+          type: CollaborationMessageTypes.BOOTSTRAP_CHECKPOINT_TRANSFER
+        })
+      ) {
+        helloTimeout.refresh()
+      }
+    }
+
+    const room = await getOrCreateRoom(
+      fileId,
+      bootstrapController.signal,
+      onTransfer
+    )
     const bootstrap = await enqueueRoomAdmission(room, async () => {
       const requireOpenPeer = () => {
         bootstrapController.signal.throwIfAborted()
@@ -1339,7 +1389,8 @@ webSocketServer.on('connection', (socket) => {
 
       const sessionBootstrap = await createDocumentSessionBootstrap(
         room,
-        bootstrapController.signal
+        bootstrapController.signal,
+        onTransfer
       )
 
       requireOpenPeer()

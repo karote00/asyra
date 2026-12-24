@@ -27,7 +27,7 @@ export interface HttpDocumentPersistenceClient {
   readCheckpoint(
     documentId: string,
     signal?: AbortSignal,
-    options?: { restorePublicationSequences: boolean }
+    options?: { restorePublicationSequences?: boolean; onTransfer?: () => void }
   ): Promise<DocumentBootstrapCheckpoint>
   resetCheckpoint(documentId: string): Promise<number>
   sendBatch(
@@ -126,6 +126,7 @@ export const createHttpDocumentPersistenceClient = ({
         )
       }
 
+      options?.onTransfer?.()
       const checkpoint = await response.json()
 
       if (

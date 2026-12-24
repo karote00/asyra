@@ -143,6 +143,23 @@ const createMultiDeliveryPublication = (
 }
 
 describe('collaboration wire protocol', () => {
+  it('validates each branch before allocating work for later siblings', () => {
+    const inspected: string[] = []
+    const input = new Proxy(
+      { first: { value: Infinity }, later: { value: 0 } },
+      {
+        getOwnPropertyDescriptor(target, key) {
+          inspected.push(String(key))
+
+          return Reflect.getOwnPropertyDescriptor(target, key)
+        }
+      }
+    )
+
+    expect(isJsonTransportValue(input)).toBe(false)
+    expect(inspected).toEqual(['first'])
+  })
+
   it('decodes retained version 1 publication bytes', () => {
     const retained = Buffer.from(
       'QVNZUkFQAgFLAAAASAEAAAAAAAABAAAAAAAAAAEAAAAJAAAADgAAAAAAAAAAAAAAAAAAAAByZXRhaW5lZABwdWJsaWNhdGlvbi1hQVNZVQEAAABgAAAAAQAAAEFTWVJBAQQAAAphcnRpZmFjdElkAAANdHJhbnNhY3Rpb25JZAAABm9yaWdpbgAABG1vZGUIBAAFAAoxOmFydGlmYWN0AQQCAgUABmFjdGlvbgMFAAtwcm9ncmVzc2l2ZdQAAABBU1lSQQELAAAFYmF0Y2gFAAJJZAAAB3NsaWNlSWQAAApvcmRlcmVkSWRzAAAHY2hhbm5lbAAACGRlbGl2ZXJ5CAACSWQAAAlldmVudE5hbWUAAAdwYXlsb2FkAAAFdmFsdWUAAAllbGVtZW50LWEIAgAIBAEFAAkxOmJhdGNoOmECBQAJMTpzbGljZTphAwcBBgoEBQAJc2NlbmVUcmVlBQgEBgUADDE6ZGVsaXZlcnk6YQcFABJ1cGRhdGVDb21wdXRlZERhdGEDBwEGCggIAQkEAg==',
@@ -2024,13 +2041,15 @@ it('admits persistence confirmation only with exact nonnegative sequence and gen
   }
 })
 
-it('accepts only the exact checkpoint preparation control milestone', () => {
-  expect(
-    parseCollaborationServerMessage({ type: 'bootstrap-checkpoint-ready' })
-  ).toEqual({ type: 'bootstrap-checkpoint-ready' })
+it.each([
+  'bootstrap-checkpoint-ready',
+  'bootstrap-checkpoint-transfer',
+  'bootstrap-payload-ready'
+])('accepts only the exact %s control milestone', (type) => {
+  expect(parseCollaborationServerMessage({ type })).toEqual({ type })
   expect(
     parseCollaborationServerMessage({
-      type: 'bootstrap-checkpoint-ready',
+      type,
       checkpoint: {}
     })
   ).toBeUndefined()
