@@ -493,14 +493,7 @@ export async function startModel(
     const picking = createMemberPicking(
       core,
       () => core.getUIProperty<string[]>(ViewKeys.movementTargets) ?? [],
-      (point) => {
-        const rect = host.getBoundingClientRect()
-
-        return feedback.moveAnchor({
-          x: point.x - rect.left,
-          y: point.y - rect.top
-        })
-      },
+      feedback.moveAnchor,
       (id) => model.hierarchy.isVisible(id) && !model.hierarchy.isLocked(id)
     )
 

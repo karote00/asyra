@@ -187,6 +187,42 @@ test('wheel pans both axes without zooming or editing the model', async ({
   expect(after.builds).toBe(before.builds)
 })
 
+test('pixel wheel pinch doubles the view at the cursor and reverses without drift', async ({
+  page
+}) => {
+  const point = await inspectSurface(page)
+  const before = await hitAt(page, point)
+  const canvas = page.locator('#viewport canvas').first()
+
+  const pinch = (scale: number) =>
+    canvas.dispatchEvent('wheel', {
+      clientX: point.x,
+      clientY: point.y,
+      ctrlKey: true,
+      deltaMode: 0,
+      deltaY: -100 * Math.log(scale)
+    })
+
+  const closer = await afterWheel(page, before, () => pinch(2))
+
+  expect(closer.ratio).toBeCloseTo(0.5, 4)
+  expect(closer.x).toBeCloseTo(point.x, 1)
+  expect(closer.y).toBeCloseTo(point.y, 1)
+  const restored = await afterWheel(
+    page,
+    { ...before, camera: closer.camera },
+    () => pinch(0.5)
+  )
+
+  expect(restored.ratio).toBeCloseTo(2, 4)
+  restored.camera.position.forEach((v, i) =>
+    expect(v).toBeCloseTo(before.camera.position[i], 6)
+  )
+  expect(restored.x).toBeCloseTo(point.x, 1)
+  expect(restored.y).toBeCloseTo(point.y, 1)
+  expect(restored.revision).toBe(before.revision)
+})
+
 for (const modifier of ['ctrlKey', 'metaKey'] as const) {
   test(`zoom-aware wheel with ${modifier} preserves the cursor anchor and uses visible depth`, async ({
     page

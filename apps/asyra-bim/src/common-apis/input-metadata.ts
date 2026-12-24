@@ -3,6 +3,7 @@ import type { RawInputEvent } from '@asyra/utils'
 export interface WheelInput {
   point: { x: number; y: number }
   delta: { x: number; y: number }
+  deltaMode: number | undefined
   modifiers: RawInputEvent['modifiers']
 }
 
@@ -41,6 +42,7 @@ export function bindInputMetadata(canvas: HTMLCanvasElement) {
 
       return {
         point: { x: clientX, y: clientY },
+        deltaMode,
         delta: {
           x: deltaX * (deltaMode === 2 && deltaX ? canvas.clientWidth : unit),
           y: deltaY * (deltaMode === 2 && deltaY ? canvas.clientHeight : unit)

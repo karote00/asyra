@@ -31,8 +31,11 @@ export function wheelNavigation(
       }
 
       const amount = Math.max(-100, Math.min(100, wheel.delta.y))
+      // Chromium encodes pinch as -100 * log(scale). Camera distance scales inversely.
+      const sensitivity =
+        wheel.modifiers.ctrl && wheel.deltaMode === 0 ? 0.01 : 0.002
 
-      navigation.zoom(Math.exp(amount * 0.002), wheel.point)
+      navigation.zoom(Math.exp(amount * sensitivity), wheel.point)
 
       return { zoomed: true }
     }
