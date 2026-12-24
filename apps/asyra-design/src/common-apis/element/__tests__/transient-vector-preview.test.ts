@@ -4,6 +4,10 @@ import type { ComputedDataPatch, DataTypes } from '@asyra/utils'
 
 const mocks = vi.hoisted(() => ({
   getSystemProperty: vi.fn(),
+  patchElementProperties: vi.fn(() => ({
+    changed: true,
+    acceptedIds: ['drag']
+  })),
   patchLocalComputedData: vi.fn(),
   projectLocalComputedDataFromPropertyIds: vi.fn(),
   getElementById: vi.fn()
@@ -13,7 +17,7 @@ vi.mock('../../../contexts', () => ({
   default: {
     getSystemProperty: mocks.getSystemProperty,
 
-    getElementData: (id: string) => {
+    getElementMetadata: (id: string) => {
       const element = mocks.getElementById(id)
 
       return element ? { id, type: element.get('type') } : undefined
@@ -39,6 +43,7 @@ vi.mock('../../../contexts', () => ({
         )
       ),
 
+    patchElementProperties: mocks.patchElementProperties,
     patchLocalComputedData: mocks.patchLocalComputedData,
     projectLocalComputedDataFromPropertyIds:
       mocks.projectLocalComputedDataFromPropertyIds
@@ -71,6 +76,7 @@ vi.mock('../../system-context', () => ({
 }))
 
 import { vectorApis } from '../vector-apis'
+import { VectorPreview } from '../vector-preview'
 import type { VectorComputedData } from '../vector-consistency'
 
 interface VectorPreviewCancellationAPI {
@@ -184,6 +190,59 @@ describe('Vector transient preview cancellation', () => {
       'vector-b-vector-root',
       'vector-a-vector-root'
     ])
+  })
+
+  it('settles the final coordinates of all touched points once, even when the last patch only touches one', () => {
+    let computed = createVectorComputed()
+
+    mocks.getElementById.mockImplementation(() => ({
+      get: () => 'vector',
+
+      getAllComputedData: () => computed
+    }))
+    mocks.getSystemProperty.mockImplementation(() => true)
+    mocks.patchLocalComputedData.mockImplementation(([{ patch }]) => {
+      computed = applyComputedPatch(computed, patch)
+    })
+    const preview = new VectorPreview()
+    const options = {
+      transientPreview: preview,
+      undoable: false,
+      skipResult: true
+    }
+
+    vectorApis.updateVectorAnchorPointPosition(
+      'drag',
+      'pointA',
+      { x: 2, y: 4 },
+      options
+    )
+    vectorApis.updateVectorAnchorPointPosition(
+      'drag',
+      'pointB',
+      { x: 26, y: 15 },
+      options
+    )
+    expect(mocks.patchElementProperties).not.toHaveBeenCalled()
+    vectorApis.commitVectorPreview('drag', preview)
+    expect(mocks.patchElementProperties).toHaveBeenCalledOnce()
+    expect(mocks.patchElementProperties).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          elementId: 'drag',
+          records: expect.arrayContaining([
+            expect.objectContaining({
+              key: 'points',
+              set: expect.objectContaining({
+                pointA: expect.objectContaining({ x: 2, y: 4 }),
+                pointB: expect.objectContaining({ x: 26, y: 15 })
+              })
+            })
+          ])
+        })
+      ],
+      undefined
+    )
   })
 
   it('restores canonical computed and workspace topology after discarding a transient preview', () => {

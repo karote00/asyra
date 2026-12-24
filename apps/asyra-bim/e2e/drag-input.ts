@@ -50,7 +50,7 @@ export function createDragInput(
           await new Promise(requestAnimationFrame)
         },
 
-        async measure(move: (index: number) => void) {
+        async measure(move: (index: number) => void, intervals?: number[]) {
           const slots: number[] = []
           const tasks = new MessageChannel()
 
@@ -86,6 +86,14 @@ export function createDragInput(
 
             await new Promise(requestAnimationFrame)
             await new Promise(requestAnimationFrame)
+
+            // Extract cadence after the measured span using the same RAF
+            // timestamps, without adding a second clock or scheduling work.
+            if (intervals) {
+              for (let i = 1; i < slots.length; i++) {
+                intervals.push(slots[i] - slots[i - 1])
+              }
+            }
 
             return slots[120] - slots[0]
           } finally {

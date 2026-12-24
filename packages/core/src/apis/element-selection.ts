@@ -1,9 +1,11 @@
 import {
   acknowledgeTransactionReplayApplied,
   EventTypes,
+  publishLocalProjectionEvents,
   runTransaction,
   runWithTransactionOwner,
-  updateTransaction,
+  updateTransactionBatch,
+  issueDetachedTransactionOwnerBatch,
   type AllEvent,
   type TransactionReplayMode
 } from '@asyra/reactive-events'
@@ -11,7 +13,8 @@ import type { Factory } from '@asyra/factory'
 import {
   EVENT_OPTIONS,
   SharedDataChannelNames,
-  type SelectionChange
+  type SelectionChange,
+  type SelectionDelta
 } from '@asyra/utils'
 import type { SelectionManager } from '@asyra/selection'
 import { ElementSelectionActionAPIs } from '../types/index.js'
@@ -42,18 +45,42 @@ const publishSelectionChange = (
   selectionState: SelectionRuntime,
   change: SelectionChange,
   options?: EVENT_OPTIONS,
-  factory?: Factory
+  factory?: Factory,
+  applied = false
 ) => {
-  const mutate = () =>
-    runTransaction(() => {
-      updateTransaction({
+  // Both arrays are snapshots created by this owner, never caller arrays.
+  // Retain them once across the action, the channel and History.
+  Object.freeze(change.before)
+  Object.freeze(change.after)
+  if (options) {
+    const snapshot = { ...options }
+
+    if (options.history) {
+      snapshot.history = Object.freeze({ ...options.history })
+    }
+
+    change.options = Object.freeze(snapshot)
+  }
+
+  const batch = issueDetachedTransactionOwnerBatch(
+    Object.freeze([
+      Object.freeze({
         type: EventTypes.UPDATE_TRANSACTION,
         eventName: change.eventName,
-        payload: change,
-        options: toSharedSelectionOptions(options)
+        payload: Object.freeze(change),
+        options: Object.freeze(toSharedSelectionOptions(change.options))
       })
-      selectionState.select(change.after, options)
-      selectionState.cleanChanges()
+    ])
+  )
+  const previous = selectionState.getSelectedIds()
+
+  const mutate = () =>
+    runTransaction(() => {
+      updateTransactionBatch(batch)
+      if (!applied && selectionState.getSelectedIds() === previous) {
+        selectionState.select(change.after, options)
+        selectionState.cleanChanges()
+      }
     })
 
   if (factory) {
@@ -63,11 +90,27 @@ const publishSelectionChange = (
   return mutate()
 }
 
+const notifyLocalSelection = (
+  state: SelectionRuntime,
+  projectionOwner: symbol,
+  delta?: SelectionDelta
+) => {
+  publishLocalProjectionEvents([
+    {
+      type: EventTypes.LOCAL_SELECTION_CHANGED,
+      projectionOwner,
+      action: state.getSelectAction(),
+      delta
+    }
+  ])
+}
+
 const applySelectionReplay = (
   selection: Pick<SelectionManager, 'get'>,
   apis: ElementSelectionActionAPIs,
   event: AllEvent,
-  mode: TransactionReplayMode
+  mode: TransactionReplayMode,
+  projectionOwner: symbol
 ): boolean => {
   const change = (event as AllEvent & { payload: SelectionChange }).payload
   const selectionState = selection.get(change.selectionType)
@@ -89,10 +132,6 @@ const applySelectionReplay = (
   try {
     if (mode === 'rollback') {
       selectionState.select(change.after, change.options)
-      if (didSelectionChange()) {
-        acknowledgeTransactionReplayApplied()
-      }
-
       selectionState.cleanChanges()
     } else {
       apis.selectByChannel(change.selectionType, change.after, change.options)
@@ -109,6 +148,9 @@ const applySelectionReplay = (
 
   if (applied) {
     acknowledgeTransactionReplayApplied()
+    if (mode === 'rollback') {
+      notifyLocalSelection(selectionState, projectionOwner)
+    }
   }
 
   return applied
@@ -130,7 +172,8 @@ const invertSelectionEvent = (event: AllEvent): AllEvent => {
 const createSelectionReplayRegistrar = (
   selection: Pick<SelectionManager, 'get'>,
   factory: Factory,
-  apis: ElementSelectionActionAPIs
+  apis: ElementSelectionActionAPIs,
+  projectionOwner: symbol
 ) => {
   const registeredEventNames = new Set<string>()
 
@@ -144,7 +187,7 @@ const createSelectionReplayRegistrar = (
     }
 
     factory.registerTransactionReplayHandler(eventName, (event, mode) => {
-      return applySelectionReplay(selection, apis, event, mode)
+      return applySelectionReplay(selection, apis, event, mode, projectionOwner)
     })
     registeredEventNames.add(eventName)
   }
@@ -156,16 +199,16 @@ const buildSelectionChange = (
   after: string[],
   options?: EVENT_OPTIONS
 ): SelectionChange | undefined => {
-  const before = Array.from(selectionState.getSelectedIds())
-  const beforeSet = new Set(before)
+  const current = selectionState.getSelectedIds()
 
   if (
-    before.length === after.length &&
-    after.every((selectionId) => beforeSet.has(selectionId))
+    current.size === after.length &&
+    after.every((selectionId) => current.has(selectionId))
   ) {
     return
   }
 
+  const before = Array.from(current)
   const action = selectionState.getSelectAction()
 
   return {
@@ -173,7 +216,7 @@ const buildSelectionChange = (
     action,
     eventName: selectionState.getEventName(),
     before,
-    after,
+    after: [...after],
     options
   }
 }
@@ -197,12 +240,113 @@ const getRequiredChannelByAction = (
 
 export const createElementSelectionAPIs = (
   selection: Pick<SelectionManager, 'get' | 'getChannelByAction'>,
-  factory?: Factory
+  factory?: Factory,
+  projectionOwner = Symbol('selection')
 ): ElementSelectionActionAPIs => {
   let ensureSelectionReplayContract: (eventName: string) => void = () =>
     undefined
 
+  const active = new WeakSet<SelectionRuntime>()
+
   const apis: ElementSelectionActionAPIs = {
+    beginSelectionPreview(channel) {
+      const state = selection.get(channel)
+
+      if (!state || active.has(state)) {
+        throw new Error('Expected an idle selection channel: ' + channel)
+      }
+
+      active.add(state)
+      const before = [...state.getSelectedIds()]
+      let closed = false
+      let ranked: ReturnType<SelectionRuntime['beginRankedPreview']> | undefined
+
+      const apply = (ids: string[]) => {
+        const delta = state.preview(ids)
+
+        if (delta) {
+          notifyLocalSelection(state, projectionOwner, delta)
+        }
+      }
+
+      const close = () => {
+        if (closed) {
+          return false
+        }
+
+        closed = true
+        active.delete(state)
+
+        return selection.get(channel) === state
+      }
+
+      return {
+        updateRanked(changes, resolve, initialIds = []) {
+          if (closed || selection.get(channel) !== state) {
+            return
+          }
+
+          ranked ??= state.beginRankedPreview()
+          const delta = ranked(changes, resolve, initialIds)
+
+          if (delta) {
+            notifyLocalSelection(state, projectionOwner, delta)
+          }
+        },
+
+        update(ids) {
+          ranked = undefined
+          if (!closed && selection.get(channel) === state) {
+            apply(ids)
+          }
+        },
+
+        cancel() {
+          if (close()) {
+            apply(before)
+          }
+        },
+
+        commit(options) {
+          if (!close()) {
+            return
+          }
+
+          const current = state.getSelectedIds()
+
+          if (
+            current.size === before.length &&
+            before.every((id) => current.has(id))
+          ) {
+            return
+          }
+
+          const eventName = state.getEventName()
+
+          try {
+            ensureSelectionReplayContract(eventName)
+            publishSelectionChange(
+              state,
+              {
+                eventName,
+                selectionType: state.getSelectionType(),
+                action: state.getSelectAction(),
+                before,
+                after: [...current],
+                options
+              },
+              options,
+              factory,
+              true
+            )
+          } catch (error) {
+            apply(before)
+            throw error
+          }
+        }
+      }
+    },
+
     // Low-level API: caller provides the concrete selection channel directly.
     selectByChannel(channel: string, ids: string[], options?: EVENT_OPTIONS) {
       const selectionState = selection.get(channel)
@@ -254,7 +398,8 @@ export const createElementSelectionAPIs = (
     ensureSelectionReplayContract = createSelectionReplayRegistrar(
       selection,
       factory,
-      apis
+      apis,
+      projectionOwner
     )
     BuiltInSelectionEventNames.forEach(ensureSelectionReplayContract)
   }

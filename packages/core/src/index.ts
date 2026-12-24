@@ -96,6 +96,7 @@ export type {
   RelationOperationSuccess,
   UnregisterRegistrationSuccess
 } from '@asyra/utils'
+export type { SelectionPreview } from './types/element-selection.js'
 export { BaseSelection } from '@asyra/selection'
 export type { SelectionDefinition } from '@asyra/selection'
 export { componentRegistry } from '@asyra/scene-tree'
@@ -364,6 +365,7 @@ type CoreBasicApiKeys =
 type CoreExtensionApiKeys =
   | 'setupInputSystem'
   | 'applyCanonicalChanges'
+  | 'syncComputedToProperty'
   | 'updateElementProperties'
   | 'patchElementProperties'
   | 'updatePropertyComponents'
@@ -399,6 +401,7 @@ type CoreExtensionApiKeys =
   | 'projectLocalComputedDataFromPropertyIds'
   | 'getAllElementsBounds'
   | 'isContainerType'
+  | 'beginSelectionPreview'
   | 'selectByChannel'
   | 'selectElements'
   | 'selectVectorPoints'

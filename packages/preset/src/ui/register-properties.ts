@@ -20,7 +20,7 @@ import {
   type HoveredVectorSegmentInsertPointState
 } from '@asyra/core'
 import type {
-  PropertyComputeContext,
+  PropertyAggregate,
   PropertyRegistration,
   PropertyValue
 } from '@asyra/ui-context'
@@ -184,85 +184,75 @@ const areStrokesEqual = (a: StrokeAttrs, b: StrokeAttrs) =>
   a.miterAngle === b.miterAngle &&
   a.capType === b.capType
 
-const computeFillsValue = ({
-  selectedIds,
-  elements
-}: PropertyComputeContext): FillRowAttrs[] | typeof MIXED_STRING => {
-  if (selectedIds.size === 0) {
-    return []
-  }
+function aggregateAppearance<Item, Row>(
+  key: 'fills' | 'strokes',
+  isList: (value: unknown) => value is Item[],
+  equal: (left: Item, right: Item) => boolean,
+  toRows: (items: Item[]) => Row[]
+) {
+  return (): PropertyAggregate<Row[] | typeof MIXED_STRING> => {
+    let first: Item[] | undefined
+    let mixed = false
+    let leading: string | undefined
 
-  const elementFills = elements.map((element) => {
-    const fills = (element as unknown as Record<string, unknown> | undefined)
-      ?.fills
+    return {
+      canExtend({ previous, current, added }) {
+        leading = current.values().next().value
 
-    return isFillArray(fills) ? fills : []
-  })
+        // Equal appearances still expose the leading member's paint IDs.
+        return (
+          leading === previous.values().next().value ||
+          (current.size > added.length && leading === added[0])
+        )
+      },
 
-  if (elementFills.length === 0) {
-    return []
-  }
+      add(input, id) {
+        const value = 'get' in input ? input.get(key, true) : input[key]
+        const items = isList(value) ? value : []
 
-  const baseFills = elementFills[0]
+        first ??= items
+        if (items.length !== first.length) {
+          mixed = true
 
-  if (!elementFills.every((fills) => fills.length === baseFills.length)) {
-    return MIXED_STRING
-  }
+          return false
+        }
 
-  for (let i = 0; i < baseFills.length; i += 1) {
-    const baseFill = baseFills[i]
-    const allMatch = elementFills.every((fills) =>
-      areFillsEqual(baseFill, fills[i])
-    )
+        for (let i = 0; i < items.length; i++) {
+          if (!equal(first[i], items[i])) {
+            mixed = true
 
-    if (!allMatch) {
-      return MIXED_STRING
+            return false
+          }
+        }
+
+        if (leading !== undefined && id === leading) {
+          first = items
+        }
+      },
+
+      result() {
+        if (mixed) {
+          return MIXED_STRING
+        }
+
+        return first ? toRows(first) : []
+      }
     }
   }
-
-  return toFillRows(baseFills)
 }
 
-const computeStrokesValue = ({
-  selectedIds,
-  elements
-}: PropertyComputeContext): StrokeRowAttrs[] | typeof MIXED_STRING => {
-  if (selectedIds.size === 0) {
-    return []
-  }
-
-  const elementStrokes = elements.map((element) => {
-    const strokes = (element as unknown as Record<string, unknown> | undefined)
-      ?.strokes
-
-    return isStrokeArray(strokes) ? strokes : []
-  })
-
-  if (elementStrokes.length === 0) {
-    return []
-  }
-
-  const baseStrokes = elementStrokes[0]
-
-  if (
-    !elementStrokes.every((strokes) => strokes.length === baseStrokes.length)
-  ) {
-    return MIXED_STRING
-  }
-
-  for (let i = 0; i < baseStrokes.length; i += 1) {
-    const baseStroke = baseStrokes[i]
-    const allMatch = elementStrokes.every((strokes) =>
-      areStrokesEqual(baseStroke, strokes[i])
-    )
-
-    if (!allMatch) {
-      return MIXED_STRING
-    }
-  }
-
-  return toStrokeRows(baseStrokes)
-}
+const computeFillsValue = aggregateAppearance(
+  'fills',
+  isFillArray,
+  areFillsEqual,
+  toFillRows
+)
+const computeStrokesValue = aggregateAppearance(
+  'strokes',
+  isStrokeArray,
+  areStrokesEqual,
+  toStrokeRows
+)
 
 const createDefineUIProperty = (core: PresetCoreAPIs) => {
   const propertyDependencies: Readonly<Record<string, readonly string[]>> = {
@@ -361,7 +351,7 @@ export const registerUIContextProperties = (core: PresetCoreAPIs): void => {
       onSelectionChange: true
     },
     emptyValue: [],
-    compute: computeFillsValue
+    collect: computeFillsValue
   })
 
   defineUIProperty<StrokeRowAttrs[] | typeof MIXED_STRING>('strokes', {
@@ -373,7 +363,7 @@ export const registerUIContextProperties = (core: PresetCoreAPIs): void => {
       onSelectionChange: true
     },
     emptyValue: [],
-    compute: computeStrokesValue
+    collect: computeStrokesValue
   })
 
   defineUIProperty<string | null>(PresetSystemPropertyKeys.HOVERED_ELEMENT_ID, {

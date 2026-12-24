@@ -1,3 +1,4 @@
+import { isRecord } from './wire-values.js'
 import type { SharedPublication } from '@asyra/core'
 import type {
   ProviderAwarenessDisconnect,
@@ -338,9 +339,8 @@ export class CollaborationTransportWorkerRuntime {
 
   private generation = 0
 
-  private bootstrapCheckpointReady = false
-
-  private bootstrapFrameReceived = false
+  private bootstrapStage:
+    'waiting' | 'transfer' | 'admitted' | 'encoded' | 'received' = 'waiting'
 
   private connected = false
 
@@ -444,8 +444,7 @@ export class CollaborationTransportWorkerRuntime {
     this.intentionalClose = false
     this.terminalFailure = false
     this.connected = false
-    this.bootstrapCheckpointReady = false
-    this.bootstrapFrameReceived = false
+    this.bootstrapStage = 'waiting'
     this.codecRuntime.destroy()
     this.codecRuntime = new PublicationCodecWorkerRuntime()
     let socket: WebSocket
@@ -524,15 +523,6 @@ export class CollaborationTransportWorkerRuntime {
 
     this.postCounter('collaboration:inbound-frame-entry', 1)
     if (typeof value === 'string') {
-      if (!this.connected && !this.bootstrapFrameReceived) {
-        this.bootstrapFrameReceived = true
-        this.postMessage({
-          type: 'bootstrap-progress',
-          generation,
-          phase: 'bootstrap-received'
-        })
-      }
-
       this.postCounter(
         'collaboration:inbound-frame-byte-length',
         new TextEncoder().encode(value).byteLength
@@ -576,9 +566,23 @@ export class CollaborationTransportWorkerRuntime {
     let parsed
 
     try {
-      parsed = parseCollaborationServerMessage(
-        decodeCollaborationControlMessage(encoded)
-      )
+      const message = decodeCollaborationControlMessage(encoded)
+
+      if (
+        !this.connected &&
+        this.bootstrapStage === 'encoded' &&
+        isRecord(message) &&
+        message.type === CollaborationMessageTypes.READY
+      ) {
+        this.bootstrapStage = 'received'
+        this.postMessage({
+          type: 'bootstrap-progress',
+          generation: this.generation,
+          phase: 'payload-received'
+        })
+      }
+
+      parsed = parseCollaborationServerMessage(message)
     } catch {
       parsed = undefined
     }
@@ -599,8 +603,17 @@ export class CollaborationTransportWorkerRuntime {
       duration(receivedAt)
     )
     switch (parsed.type) {
-      case CollaborationMessageTypes.BOOTSTRAP_CHECKPOINT_READY:
-        if (this.connected || this.bootstrapCheckpointReady) {
+      case CollaborationMessageTypes.BOOTSTRAP_CHECKPOINT_TRANSFER:
+      case CollaborationMessageTypes.BOOTSTRAP_CHECKPOINT_READY: {
+        const transfer =
+          parsed.type ===
+          CollaborationMessageTypes.BOOTSTRAP_CHECKPOINT_TRANSFER
+
+        if (
+          this.connected ||
+          (this.bootstrapStage !== 'waiting' &&
+            (transfer || this.bootstrapStage !== 'transfer'))
+        ) {
           this.fail(
             'transport-failed',
             '[collaboration] duplicate or late checkpoint preparation milestone',
@@ -611,11 +624,43 @@ export class CollaborationTransportWorkerRuntime {
           return
         }
 
-        this.bootstrapCheckpointReady = true
+        if (this.bootstrapStage === 'waiting') {
+          this.postMessage({
+            type: 'bootstrap-progress',
+            generation: this.generation,
+            phase: 'bootstrap-received'
+          })
+        }
+
+        this.bootstrapStage = transfer ? 'transfer' : 'admitted'
+        if (!transfer) {
+          this.postMessage({
+            type: 'bootstrap-progress',
+            generation: this.generation,
+            phase: 'checkpoint-ready'
+          })
+        }
+
+        return
+      }
+
+      case CollaborationMessageTypes.BOOTSTRAP_PAYLOAD_READY:
+        if (this.connected || this.bootstrapStage !== 'admitted') {
+          this.fail(
+            'transport-failed',
+            '[collaboration] unexpected bootstrap payload milestone',
+            undefined,
+            true
+          )
+
+          return
+        }
+
+        this.bootstrapStage = 'encoded'
         this.postMessage({
           type: 'bootstrap-progress',
           generation: this.generation,
-          phase: 'checkpoint-ready'
+          phase: 'payload-ready'
         })
 
         return

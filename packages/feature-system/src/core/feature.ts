@@ -205,32 +205,35 @@ function composeFeatureSystem(
 
       eventBindings.set(eventName, binding)
 
-      binding.subscription = subscribeToEventBatches((events) => {
-        for (const raw of events) {
-          if (binding.cleanupRequested || raw.type !== eventName) {
-            continue
+      binding.subscription = subscribeToEventBatches(
+        (events) => {
+          for (const raw of events) {
+            if (binding.cleanupRequested) {
+              continue
+            }
+
+            const owner =
+              'interactionOwner' in raw ? raw.interactionOwner : undefined
+
+            if (owner !== corePackages.render?.interactionOwner) {
+              continue
+            }
+
+            const payload = 'payload' in raw ? raw.payload : undefined
+            const snapshot = systemContext.getSystemContextSnapshot?.() ?? raw
+            const mergedSnapshot = {
+              ...snapshot,
+              detail: ('detail' in raw ? raw.detail : undefined) ?? payload,
+              payload
+            } as unknown as SystemContextSnapshot
+
+            void interactionQueue
+              .run(() => executionRegistry.execute(eventName, mergedSnapshot))
+              .catch(console.error)
           }
-
-          const owner =
-            'interactionOwner' in raw ? raw.interactionOwner : undefined
-
-          if (owner !== corePackages.render?.interactionOwner) {
-            continue
-          }
-
-          const payload = 'payload' in raw ? raw.payload : undefined
-          const snapshot = systemContext.getSystemContextSnapshot?.() ?? raw
-          const mergedSnapshot = {
-            ...snapshot,
-            detail: ('detail' in raw ? raw.detail : undefined) ?? payload,
-            payload
-          } as unknown as SystemContextSnapshot
-
-          void interactionQueue
-            .run(() => executionRegistry.execute(eventName, mergedSnapshot))
-            .catch(console.error)
-        }
-      })
+        },
+        { type: eventName }
+      )
 
       return
     }

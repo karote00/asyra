@@ -1,5 +1,5 @@
 import type { PropertyComponentDefinition } from '@asyra/core'
-import type { PropertySchema } from '@asyra/utils'
+import { arePropertyValuesEqual, type PropertySchema } from '@asyra/utils'
 import {
   assertSpatialPosition,
   assertSpatialRotation,
@@ -78,6 +78,30 @@ export const SpatialMeshPropertyOwners = {
 type Field = keyof SpatialMeshData
 const appearanceFields = new Set<string>(SpatialAppearanceFields)
 const geometryFields = new Set(['shape', 'instances', 'distant', 'surface'])
+
+/** Geometry and appearance are each admitted as one value. A replacement
+ * can remove optional inputs. Only their children lack individual events. */
+export function spatialPropertyFields(
+  key: string,
+  before: unknown,
+  after: unknown
+): Partial<SpatialMesh> {
+  if (key !== 'geometry' && key !== 'appearance') {
+    return { [key]: after }
+  }
+
+  const previous = before as Record<string, unknown> | undefined
+  const next = after as Record<string, unknown>
+  const result: Record<string, unknown> = {}
+
+  for (const field of key === 'geometry' ? geometryFields : appearanceFields) {
+    if (!arePropertyValuesEqual(previous?.[field], next[field])) {
+      result[field] = next[field]
+    }
+  }
+
+  return result
+}
 
 function validate(field: Field, value: unknown): boolean {
   try {

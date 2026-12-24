@@ -468,7 +468,7 @@ export const createInspectionEvidence = (
 
       const readParent = (id: string) => {
         if (!parents.has(id)) {
-          const element = core.getElementData(id)
+          const element = core.getElementMetadata(id)
 
           if (!element) {
             missingIds.add(id)

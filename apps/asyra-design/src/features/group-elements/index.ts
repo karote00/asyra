@@ -6,6 +6,7 @@ import { defineFeature } from '@asyra/core'
 import type { SystemContextSnapshotWithDetail } from '@asyra/utils'
 import {
   hierarchyApis,
+  systemContextApis,
   selectionApis,
   transactionApis
 } from '../../common-apis'
@@ -68,7 +69,10 @@ export const executeGroupCommandRequest = (
 
 const api: GroupCommandFeatureAPI = {
   execute: (command, behavior) => {
-    if (!featureEnabled(command, behavior)) {
+    if (
+      !featureEnabled(command, behavior) ||
+      systemContextApis.getPathEditingMode()
+    ) {
       return null
     }
 

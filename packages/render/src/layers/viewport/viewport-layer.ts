@@ -56,8 +56,56 @@ export class ViewportLayer {
     }
   }
 
+  getPickCandidates(
+    point: { x: number; y: number },
+    includeBranch?: (id: string) => boolean
+  ): Set<import('@asyra/render-engine').RenderEngineObjectHandle> {
+    const hits = this.renderLayer.getRegionNodes({
+      ...this.view.toLocal(point),
+      width: 0,
+      height: 0,
+      purpose: 'interaction'
+    })
+    const handles = new Set<
+      import('@asyra/render-engine').RenderEngineObjectHandle
+    >()
+
+    for (const hit of hits) {
+      let node: import('../../types/render-object.js').RenderNode | null = hit
+
+      // An unclipped child can extend beyond the geometry of every ancestor.
+      while (node && node !== this.renderLayer.view) {
+        const handle = node.getEngineHandle()
+
+        if (!handle || handles.has(handle)) {
+          break
+        }
+
+        if (includeBranch && node.regionMember && !includeBranch(node.label)) {
+          // The native picker prunes this entire branch, including its children.
+          break
+        }
+
+        handles.add(handle)
+        node = node.parent
+      }
+    }
+
+    return handles
+  }
+
+  prepareInteractionQuery() {
+    this.renderLayer.prepareInteractionQuery()
+  }
+
+  getElementChangesInBounds(
+    bounds: import('../../queries/region-sequence.js').TrackedRegion
+  ) {
+    return this.renderLayer.getElementChangesInBounds(bounds)
+  }
+
   getElementIdsInBounds(
-    bounds: import('../../types/render-object.js').RenderBounds
+    bounds: import('../../types/render-object.js').RenderRegion
   ): string[] {
     return this.renderLayer.getElementIdsInBounds(bounds)
   }

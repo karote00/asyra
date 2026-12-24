@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { vi, describe, it, expect } from 'vitest'
 import { createSession } from '../../init/session'
 
 describe('canonical board hierarchy', () => {
@@ -67,12 +67,15 @@ describe('canonical board hierarchy', () => {
         width: 100,
         height: 100
       })
+      const walk = vi.spyOn(session.projection.worldNodes, 'values')
       const frame = session.commands.create('frame', {
         x: 100,
         y: 100,
         width: 400,
         height: 300
       })
+
+      expect(walk).not.toHaveBeenCalled()
 
       expect(session.core.getElementData(note)?.parentId).toBe(frame)
       session.commands.move([{ id: frame, x: 200, y: 300 }])
@@ -339,7 +342,14 @@ describe('frame adoption and arrangement', () => {
       })
       const depth = session.core.getUndoHistoryDepth()
 
+      const snapshots = vi.spyOn(session.core, 'getElementComputedData')
+      const clipboard = session.commands.copy([a, b])
+
+      expect(clipboard.map(({ values }) => values.x)).toEqual([100, 300])
+      expect(snapshots.mock.calls.length).toBeLessThanOrEqual(2)
+      snapshots.mockClear()
       session.commands.align([a, b], 'left')
+      expect(snapshots).not.toHaveBeenCalled()
       expect(session.projection.get(b)?.x).toBeCloseTo(200)
       expect(session.core.getUndoHistoryDepth()).toBe(depth + 1)
       session.commands.order([a], 'front')

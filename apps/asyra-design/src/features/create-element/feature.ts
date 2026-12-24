@@ -58,6 +58,7 @@ interface CreateElementAPI {
 export function createDesignShape(
   shape: { type: string } & (
     | { clientPosition: PositionData; parentId: string }
+    | { workspacePosition: PositionData; parentId: string }
     | { workspacePosition: PositionData; width: number; height: number }
   ),
   behavior?: DisabledCommandBehavior
@@ -66,7 +67,7 @@ export function createDesignShape(
     return null
   }
 
-  if ('clientPosition' in shape) {
+  if ('parentId' in shape) {
     return elementApis.createElement(shape, { sharedDelivery: 'immediate' })
   }
 
@@ -144,11 +145,11 @@ export const createElementSession = {
       return null
     }
 
-    const elementId = api.createElement(
-      snapshot.mousePosition,
-      primaryTool,
+    const elementId = createDesignShape({
+      type: primaryTool,
+      workspacePosition: dragStartWorkspace,
       parentId
-    )
+    })
 
     if (!elementId) {
       return null

@@ -169,7 +169,10 @@ it('creates a bound connector directly from a custom node and preserves one Undo
       start: { x: 280, y: 160 },
       end: { x: 500, y: 160 }
     })
+    const hits = vi.spyOn(session.core, 'getElementIdsInBounds')
+
     await controller.end({ x: 500, y: 160 })
+    expect(hits).not.toHaveBeenCalled()
     const id = controller.get('selected')[0] ?? ''
 
     expect(controller.get('tool')).toBe('select')

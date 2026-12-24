@@ -28,6 +28,10 @@ export const textCanvasFeature = defineFeature(
     exclusive: true,
     api: {
       editSelected: () => {
+        if (systemContextApis.getPathEditingMode()) {
+          return
+        }
+
         const ids = selectionApis.getSelectedIds()
 
         if (ids.length === 1) {
@@ -46,6 +50,7 @@ export const textCanvasFeature = defineFeature(
     execution: (snapshot: SystemContextSnapshot) => {
       if (
         snapshot.primaryTool !== PrimaryToolType.SELECT ||
+        systemContextApis.getPathEditingMode() ||
         snapshot.keyMeta ||
         snapshot.keyCtrl ||
         snapshot.keyShift ||
@@ -54,9 +59,7 @@ export const textCanvasFeature = defineFeature(
         return null
       }
 
-      const id = elementApis.getRenderElementIdAtClientPos(
-        snapshot.mousePosition
-      )
+      const id = snapshot.hoveredElementId
 
       if (!id || elementApis.getElementType(id) !== TEXT_COMPONENT_TYPE) {
         return null

@@ -7,7 +7,9 @@ import {
 
 const setSystemProperty = vi.hoisted(() => vi.fn())
 
-vi.mock('../../contexts', () => ({ default: { setSystemProperty } }))
+vi.mock('../../contexts', () => ({
+  default: { setSystemProperty, getSystemProperty: vi.fn() }
+}))
 import { keyCombinations } from '../key-combinations'
 import { InputSystemEvents } from '../../constants'
 

@@ -21,9 +21,7 @@ it.each([1, 2])(
 
       getViewportPosition: () => ({ x, y: 0 }),
 
-      getViewportScale: () => zoom,
-
-      updateLocalComputedData: write
+      getViewportScale: () => zoom
     })
     const label = {
       x: 0,
@@ -44,38 +42,36 @@ it.each([1, 2])(
     viewport.track('near', node, label)
     viewport.track('far', { ...node, id: 'far', x: 4040 }, label)
 
-    const change = (elementId: string, labelInViewport: boolean) => ({
-      elementId,
-      values: { labelInViewport }
-    })
-
+    viewport.bind('near', (visible) => write('near', visible))
+    viewport.bind('far', (visible) => write('far', visible))
+    write.mockClear()
     expect(viewport.update()).toBe(true)
-    expect(write).toHaveBeenCalledExactlyOnceWith([change('near', true)])
+    expect(write).toHaveBeenCalledExactlyOnceWith('near', true)
     x = -10
     expect(viewport.update()).toBe(false)
     expect(write).toHaveBeenCalledTimes(1)
     x = -4000
     viewport.update()
-    expect(write).toHaveBeenLastCalledWith([
-      change('near', false),
-      change('far', true)
+    expect(write.mock.calls.slice(-2)).toEqual([
+      ['near', false],
+      ['far', true]
     ])
     expect(() =>
       viewport.capture(() => {
-        expect(write).toHaveBeenLastCalledWith([change('near', true)])
+        expect(write).toHaveBeenLastCalledWith('near', true)
         throw new Error('Snapshot failed')
       })
     ).toThrow('Snapshot failed')
-    expect(write).toHaveBeenLastCalledWith([change('near', false)])
+    expect(write).toHaveBeenLastCalledWith('near', false)
     x = 0
     zoom = 0.049
     viewport.update()
-    expect(write).toHaveBeenLastCalledWith([change('far', false)])
+    expect(write).toHaveBeenLastCalledWith('far', false)
     zoom = 0.05
     viewport.update()
-    expect(write).toHaveBeenLastCalledWith([
-      change('near', true),
-      change('far', true)
+    expect(write.mock.calls.slice(-2)).toEqual([
+      ['near', true],
+      ['far', true]
     ])
     viewport.track('near')
     viewport.track('far')
@@ -94,12 +90,13 @@ it('refreshes the same native label on preview, rollback, text removal and captu
     const id = session.commands.create('note', { x: 100, y: 80, text: 'Note' })
     const { labelViewport } = session.projection
 
-    const visible = () =>
-      session.core.getElementComputedData(id)?.labelInViewport
+    const visible = () => labelViewport.isVisible(id)
 
+    const writes = vi.spyOn(session.core, 'updateLocalComputedData')
     const depth = session.core.getUndoHistoryDepth()
 
     labelViewport.update()
+    expect(writes).not.toHaveBeenCalled()
     expect(visible()).toBe(true)
     session.commands.preview([{ id, values: { x: 2000, y: 90 } }])
     labelViewport.update()

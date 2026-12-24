@@ -58,11 +58,14 @@ it.each(['blur', 'focus', 'focusin', 'compositionstart', 'hidden', 'detach'])(
     expect(vi.getTimerCount()).toBe(0)
     key('keydown', 'KeyR')
     expect(keyboard).toHaveBeenCalledTimes(1)
-    window.dispatchEvent(new MouseEvent('mousedown'))
+    const down = new MouseEvent('mousedown')
+
+    window.dispatchEvent(down)
     expect(pointer).toHaveBeenLastCalledWith(
       expect.objectContaining({
         modifiers: { shift: false, ctrl: false, alt: false, meta: false }
-      })
+      }),
+      down.target
     )
   }
 )
@@ -77,23 +80,27 @@ it('reconciles modifier state from native pointer flags after an intercepted rel
     ['MetaLeft', 'metaKey']
   ]) {
     key('keydown', code, { [flag]: true })
-    window.dispatchEvent(new MouseEvent('mousedown'))
+    const down = new MouseEvent('mousedown')
+
+    window.dispatchEvent(down)
     expect(pointer).toHaveBeenLastCalledWith(
       expect.objectContaining({
         modifiers: { shift: false, ctrl: false, alt: false, meta: false }
-      })
+      }),
+      down.target
     )
     window.dispatchEvent(new MouseEvent('mouseup'))
   }
 
-  window.dispatchEvent(
-    new MouseEvent('mousedown', { shiftKey: true, detail: 2 })
-  )
+  const down = new MouseEvent('mousedown', { shiftKey: true, detail: 2 })
+
+  window.dispatchEvent(down)
   expect(pointer).toHaveBeenLastCalledWith(
     expect.objectContaining({
       modifiers: expect.objectContaining({ shift: true }),
       pointer: expect.objectContaining({ clickCount: 2 })
-    })
+    }),
+    down.target
   )
 })
 
@@ -133,11 +140,14 @@ it('does not carry interrupted modifiers into wheel navigation or latch pinch Co
       modifiers: { shift: false, ctrl: true, alt: false, meta: false }
     })
   )
-  window.dispatchEvent(new MouseEvent('mousedown'))
+  const down = new MouseEvent('mousedown')
+
+  window.dispatchEvent(down)
   expect(pointer).toHaveBeenLastCalledWith(
     expect.objectContaining({
       modifiers: { shift: false, ctrl: false, alt: false, meta: false }
-    })
+    }),
+    down.target
   )
 })
 

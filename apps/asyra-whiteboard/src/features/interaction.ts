@@ -11,6 +11,7 @@ import type { ConnectionSide } from '../domain/connections'
 import type { ResizeHandle } from '../domain/transform'
 import type { Point } from '../domain/model'
 
+export const DRAG_THRESHOLD_PX = 3
 export const INTERACTION_FEATURE = 'board-interaction'
 export const INTERACTION_INPUT = 'board-pointer'
 
@@ -27,6 +28,8 @@ export interface PointerIntent {
   screen: Point
   segment?: number
   shift?: boolean
+  bypassGrid?: boolean
+  dragAdmitted?: boolean
   pan?: boolean
   clickCount?: number
   side?: ConnectionSide
@@ -113,7 +116,13 @@ export function registerBoardInteraction(
           const intent = input(snapshot)
 
           if (intent) {
-            operations.move(state, intent.screen, intent.shift)
+            operations.move(
+              state,
+              intent.screen,
+              intent.shift,
+              intent.bypassGrid,
+              intent.dragAdmitted
+            )
           }
         },
 
@@ -121,7 +130,12 @@ export function registerBoardInteraction(
           const intent = input(snapshot)
 
           if (intent) {
-            operations.end(state, intent.screen, intent.shift)
+            operations.end(
+              state,
+              intent.screen,
+              intent.shift,
+              intent.bypassGrid
+            )
           } else {
             operations.cancel(state)
           }

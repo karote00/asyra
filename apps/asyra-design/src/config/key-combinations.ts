@@ -2,35 +2,25 @@ import {
   InputType,
   ModifierKey,
   PointerKey,
-  MouseButton,
-  DefaultKeySnapshot,
-  DefaultMoseSnapshot,
-  DefaultPosition,
-  type RawInputEvent,
-  type MouseSnapshot
+  type RawInputEvent
 } from '@asyra/utils'
 import { keyMap } from '@asyra/core'
-import { PresetSystemPropertyKeys } from '@asyra/preset'
 import core from '../contexts'
-import { workspacePointer, workspaceRoot } from '../workspace/dom'
-import { InputSystemEvents, PrimaryToolType } from '../constants'
+import { workspaceRoot } from '../workspace/dom'
+import {
+  FEATURE_MOVEMENT_THRESHOLD,
+  InputSystemEvents,
+  PrimaryToolType
+} from '../constants'
 import { groupShortcutInputRegistrations } from './group-command-descriptors'
-
-// Helper functions to reduce code duplication
-const updateKeyState = (raw: RawInputEvent) => {
-  const nextKeyState = {
-    ...DefaultKeySnapshot,
-    shift: raw.modifiers.shift,
-    ctrl: raw.modifiers.ctrl,
-    alt: raw.modifiers.alt,
-    meta: raw.modifiers.meta
-  }
-
-  core.setSystemProperty(PresetSystemPropertyKeys.KEY_SHIFT, nextKeyState.shift)
-  core.setSystemProperty(PresetSystemPropertyKeys.KEY_CTRL, nextKeyState.ctrl)
-  core.setSystemProperty(PresetSystemPropertyKeys.KEY_ALT, nextKeyState.alt)
-  core.setSystemProperty(PresetSystemPropertyKeys.KEY_META, nextKeyState.meta)
-}
+import {
+  startDrag,
+  updateDrag,
+  endDrag,
+  updatePointer,
+  updateWheel,
+  updateKeyState
+} from './pointer-state'
 
 const updateHistoryShortcutState = (raw: RawInputEvent) => {
   updateKeyState(raw)
@@ -88,190 +78,48 @@ const updateGroupShortcutState = (raw: RawInputEvent) => {
   }
 }
 
-const getCurrentMouseState = (): MouseSnapshot => ({
-  dragStart:
-    core.getSystemProperty<MouseSnapshot['dragStart']>(
-      PresetSystemPropertyKeys.MOUSE_DRAG_START
-    ) ?? DefaultMoseSnapshot.dragStart,
-  position:
-    core.getSystemProperty<MouseSnapshot['position']>(
-      PresetSystemPropertyKeys.MOUSE_POSITION
-    ) ?? DefaultMoseSnapshot.position,
-  delta:
-    core.getSystemProperty<MouseSnapshot['delta']>(
-      PresetSystemPropertyKeys.MOUSE_DELTA
-    ) ?? DefaultMoseSnapshot.delta,
-  button:
-    core.getSystemProperty<MouseSnapshot['button']>(
-      PresetSystemPropertyKeys.MOUSE_BUTTON
-    ) ?? DefaultMoseSnapshot.button,
-  down:
-    core.getSystemProperty<MouseSnapshot['down']>(
-      PresetSystemPropertyKeys.MOUSE_DOWN
-    ) ?? DefaultMoseSnapshot.down,
-  dragging:
-    core.getSystemProperty<MouseSnapshot['dragging']>(
-      PresetSystemPropertyKeys.MOUSE_DRAGGING
-    ) ?? DefaultMoseSnapshot.dragging
-})
-
-const updateMouseState = (mouseState: MouseSnapshot) => {
-  const currentDragStart =
-    core.getSystemProperty<MouseSnapshot['dragStart']>(
-      PresetSystemPropertyKeys.MOUSE_DRAG_START
-    ) ?? DefaultMoseSnapshot.dragStart
-
-  core.setSystemProperty(
-    PresetSystemPropertyKeys.MOUSE_DRAG_START,
-    mouseState.dragStart
-      ? { ...mouseState.dragStart }
-      : {
-          ...(currentDragStart ?? DefaultPosition)
-        }
-  )
-  core.setSystemProperty(PresetSystemPropertyKeys.MOUSE_POSITION, {
-    ...mouseState.position
-  })
-  core.setSystemProperty(PresetSystemPropertyKeys.MOUSE_DELTA, {
-    ...mouseState.delta
-  })
-  core.setSystemProperty(
-    PresetSystemPropertyKeys.MOUSE_BUTTON,
-    mouseState.button
-  )
-  core.setSystemProperty(PresetSystemPropertyKeys.MOUSE_DOWN, mouseState.down)
-  core.setSystemProperty(
-    PresetSystemPropertyKeys.MOUSE_DRAGGING,
-    mouseState.dragging
-  )
-}
-
 export const keyCombinations = {
   [InputSystemEvents.INPUT_DRAG_START]: [
     {
       type: InputType.POINTER,
       keys: [PointerKey.LEFT_MOUSE_DOWN],
-
-      callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, button } = workspacePointer(raw)
-
-        updateMouseState({
-          dragStart: { x: clientX, y: clientY },
-          position: { x: clientX, y: clientY },
-          delta: { x: 0, y: 0 },
-          button,
-          down: true,
-          dragging: false
-        })
-        updateKeyState(raw)
-      }
+      callback: startDrag
     }
   ],
   [InputSystemEvents.INPUT_DRAG_UPDATE]: [
     {
       type: InputType.POINTER,
       keys: [PointerKey.LEFT_MOUSE_DOWN, PointerKey.LEFT_MOUSE_MOVE],
-
-      callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, button } = workspacePointer(raw)
-        const currentMouse = getCurrentMouseState()
-        const startPos = currentMouse.dragStart || { x: clientX, y: clientY }
-
-        updateMouseState({
-          dragStart: startPos,
-          position: { x: clientX, y: clientY },
-          delta: {
-            x: clientX - startPos.x,
-            y: clientY - startPos.y
-          },
-          button,
-          down: true,
-          dragging: true
-        })
-        updateKeyState(raw)
-      }
+      dragThreshold: FEATURE_MOVEMENT_THRESHOLD.moveElement,
+      callback: updateDrag
     }
   ],
   [InputSystemEvents.INPUT_DRAG_END]: [
     {
       type: InputType.POINTER,
       keys: [PointerKey.LEFT_MOUSE_UP],
-
-      callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, button } = workspacePointer(raw)
-        const currentMouse = getCurrentMouseState()
-        const startPos = currentMouse.dragStart || { x: clientX, y: clientY }
-
-        updateMouseState({
-          dragStart: startPos,
-          position: { x: clientX, y: clientY },
-          delta: {
-            x: clientX - startPos.x,
-            y: clientY - startPos.y
-          },
-          button,
-          down: false,
-          dragging: false
-        })
-        updateKeyState(raw)
-      }
+      callback: endDrag
     }
   ],
   [InputSystemEvents.INPUT_DOUBLE_CLICK]: [
     {
       type: InputType.POINTER,
       keys: [PointerKey.MOUSE_DOUBLE_CLICK],
-
-      callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, button } = workspacePointer(raw)
-
-        updateMouseState({
-          position: { x: clientX, y: clientY },
-          delta: { x: 0, y: 0 },
-          button,
-          down: false,
-          dragging: false
-        })
-        updateKeyState(raw)
-      }
+      callback: updatePointer
     }
   ],
   [InputSystemEvents.INPUT_MOUSE_MOVE]: [
     {
       type: InputType.POINTER,
       keys: [PointerKey.LEFT_MOUSE_MOVE],
-
-      callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, button } = workspacePointer(raw)
-
-        updateMouseState({
-          position: { x: clientX, y: clientY },
-          delta: { x: 0, y: 0 },
-          button,
-          down: false,
-          dragging: false
-        })
-        updateKeyState(raw)
-      }
+      callback: updatePointer
     }
   ],
   [InputSystemEvents.INPUT_WHEEL_SCROLL]: [
     {
       type: InputType.WHEEL,
       keys: [PointerKey.WHEEL],
-
-      callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, deltaX, deltaY } = workspacePointer(raw)
-
-        updateMouseState({
-          position: { x: clientX, y: clientY },
-          delta: { x: deltaX, y: deltaY },
-          button: MouseButton.MIDDLE,
-          down: false,
-          dragging: false
-        })
-        updateKeyState(raw)
-      }
+      callback: updateWheel
     }
   ],
   [InputSystemEvents.INPUT_SHORTCUT_SWITCH_PRIMARY_TOOL]: [

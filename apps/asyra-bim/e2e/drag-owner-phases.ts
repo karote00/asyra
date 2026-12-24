@@ -49,6 +49,7 @@ export function observeDragOwners(runtime: typeof window.modelStudio) {
 
   try {
     observe(core, 'updateElementProperties', 'commands')
+    observe(core, 'syncComputedToProperty', 'commands')
     observe(sceneTree, 'resolveElementPropertyTargets', 'targets')
     observe(sceneTree, 'resolveElementPropertyBindings', 'bindings')
     observe(props, 'prepareOwnerPropertyMutations', 'prepare')

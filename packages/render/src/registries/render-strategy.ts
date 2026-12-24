@@ -5,58 +5,43 @@ type DirectBatch = NonNullable<RenderStrategy['directPropertyBatch']>
 export class RenderStrategyRegistry {
   private readonly groups = new Map<
     string,
-    { bits: ReadonlyMap<string, number>; update: DirectBatch['update'] }
+    { keys: ReadonlySet<string>; update: DirectBatch['update'] }
   >()
 
   private strategies = new MapRegistry<string, RenderStrategy>()
 
   register(type: string, strategy: RenderStrategy): void {
     const batch = strategy.directPropertyBatch
-    const bits = batch ? new Map<string, number>() : undefined
-
-    if (batch && bits) {
-      // Cap membership at the width of the duplicate check. All other keys
-      // keep the ordinary ordered route, including structural updates.
-      for (const key of batch.keys) {
-        if (bits.size === 32) {
-          break
-        }
-
-        if (
-          key !== 'children' &&
-          !bits.has(key) &&
-          strategy.directPropertyKeys?.includes(key)
-        ) {
-          bits.set(key, 1 << bits.size)
-        }
-      }
-    }
+    const keys = new Set(
+      batch?.keys.filter(
+        (key) =>
+          key !== 'children' && strategy.directPropertyKeys?.includes(key)
+      )
+    )
 
     this.strategies.register(type, strategy, {
       duplicateErrorMessage: `Render strategy for "${type}" is already registered`
     })
-    if (batch && bits && bits.size > 1) {
-      this.groups.set(type, { bits, update: batch.update })
+    if (batch && keys.size) {
+      this.groups.set(type, { keys, update: batch.update })
     }
   }
 
   resolveDirectBatch(type: string, changes: readonly { key: string }[]) {
     const group = this.groups.get(type)
 
-    if (!group || changes.length < 2 || changes.length > group.bits.size) {
+    if (!group || !changes.length || changes.length > group.keys.size) {
       return
     }
 
-    let seen = 0
+    const seen = new Set<string>()
 
     for (const { key } of changes) {
-      const bit = group.bits.get(key)
-
-      if (!bit || seen & bit) {
+      if (!group.keys.has(key) || seen.has(key)) {
         return
       }
 
-      seen |= bit
+      seen.add(key)
     }
 
     return group.update

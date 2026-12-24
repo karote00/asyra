@@ -127,6 +127,8 @@ class Render {
 
   private renderDirty = true
 
+  private addedSceneMembers = false
+
   private nextFrameRenderDirty = false
 
   private flushingFrame = false
@@ -190,11 +192,25 @@ class Render {
     return this.engine ?? this.providedEngine
   }
 
+  getElementChangesInBounds(
+    bounds: import('./queries/region-sequence.js').TrackedRegion
+  ) {
+    this.requireEngine()
+    if (bounds.purpose !== 'interaction') {
+      this.flushFrame()
+    }
+
+    return this.viewport.getElementChangesInBounds(bounds)
+  }
+
   getElementIdsInBounds(
-    bounds: import('./types/render-object.js').RenderBounds
+    bounds: import('./types/render-object.js').RenderRegion
   ): string[] {
     this.requireEngine()
-    this.flushFrame()
+    // Region measurement settles its own draws. Present the changed overlay once, after selection.
+    if (bounds.purpose !== 'interaction') {
+      this.flushFrame()
+    }
 
     return this.viewport.getElementIdsInBounds(bounds)
   }
@@ -452,6 +468,11 @@ class Render {
           completedFrame = true
 
           return
+        }
+
+        if (this.addedSceneMembers && this.engine?.indexedPicking) {
+          this.viewport.prepareInteractionQuery()
+          this.addedSceneMembers = false
         }
 
         measureBrowserDragPhase('render:manual-app-render', () => {
@@ -738,6 +759,7 @@ class Render {
         ? this.viewport.addElement(data)
         : this.viewport.addElement(data, siblingIndex)
 
+    this.addedSceneMembers = true
     this.requestRender()
 
     return element
@@ -776,7 +798,23 @@ class Render {
     }
 
     if (batch) {
-      const previous = this.fieldGraphics.get(batch.order)
+      let previous = this.fieldGraphics.get(batch.order)
+
+      if (!previous && batch.inverseOrder) {
+        const inverse = this.fieldGraphics.get(batch.inverseOrder)
+
+        if (
+          inverse &&
+          inverse.viewport === this.viewport &&
+          inverse.revision === this.viewport.bindingRevision
+        ) {
+          previous = {
+            ...inverse,
+            graphics: Object.freeze(inverse.graphics.slice().reverse())
+          }
+          this.fieldGraphics.set(batch.order, previous)
+        }
+      }
 
       if (
         previous &&
@@ -1018,12 +1056,22 @@ class Render {
     return this.spatialQueries().pick(point)
   }
 
-  getElementIdAtClientPos(clientPos: { x: number; y: number }): string | null {
+  getElementIdAtClientPos(
+    clientPos: { x: number; y: number },
+    includeIndexedBranch?: (id: string) => boolean
+  ): string | null {
     if (!this.engine || !this.runtime) {
       return null
     }
 
-    const result = this.engine.query({ type: 'hit-test', point: clientPos })
+    const candidates = this.engine.indexedPicking
+      ? this.viewport.getPickCandidates(clientPos, includeIndexedBranch)
+      : undefined
+    const result = this.engine.query({
+      type: 'hit-test',
+      point: clientPos,
+      ...(candidates && { candidates })
+    })
 
     if (result.type !== 'hit') {
       return null

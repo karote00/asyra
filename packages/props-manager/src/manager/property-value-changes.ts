@@ -66,7 +66,8 @@ const fieldHistoryKey = (instance: object, change: UpdatePropertyChange) => {
 export function preparePropertyValueChanges(
   manager: PropsManager,
   request: PropertyMutationBatchRequest,
-  admitted?: readonly PropertyComponentInstanceTypes[]
+  admitted?: readonly PropertyComponentInstanceTypes[],
+  admittedRevision?: number
 ) {
   const contracts = new Map<string, ValueTypeContract>()
 
@@ -311,12 +312,15 @@ export function preparePropertyValueChanges(
         }
       }
 
-      // Each unique operation contributes a contiguous run of fields. Check
-      // its binding again at apply time, and each field's own precondition.
+      // Membership covers identity only. Values and registration can change
+      // without replacing a component and still require their own checks.
+      const stable =
+        admittedRevision !== undefined &&
+        manager.activeMembershipRevision === admittedRevision
       let first = 0
 
       for (const { instance, data, end } of groups) {
-        if (manager.getPropertyById(fields[first].id) !== instance) {
+        if (!stable && manager.getPropertyById(fields[first].id) !== instance) {
           throw new Error(
             '[PropsManager] Property mutation prepared no longer matches active state'
           )

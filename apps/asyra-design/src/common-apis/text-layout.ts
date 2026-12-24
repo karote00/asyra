@@ -28,27 +28,23 @@ export const measureTextBox = (
   return { ...bounds, width: measured.width, height: measured.height }
 }
 
-const layoutKeys = new Set(
-  Object.keys(DEFAULT_TEXT_DATA).filter((key) => key !== 'textAlign')
-)
+const layoutFields = [...Object.keys(DEFAULT_TEXT_DATA), 'width', 'height']
+const layoutKeys = new Set(layoutFields.filter((key) => key !== 'textAlign'))
+
+export const affectsTextLayout = (keys: readonly string[]) =>
+  keys.some((key) => layoutKeys.has(key))
 
 export const projectTextLayoutUpdate = (
   elementId: string,
-  values: Readonly<Record<string, DataTypes>>
+  values: Readonly<Record<string, DataTypes>>,
+  type = core.getElementMetadata(elementId)?.type,
+  layout = affectsTextLayout(Object.keys(values))
 ): Readonly<Record<string, DataTypes>> => {
-  if (
-    !Object.keys(values).some(
-      (key) => layoutKeys.has(key) || key === 'width' || key === 'height'
-    )
-  ) {
+  if (!layout || type !== TEXT_COMPONENT_TYPE) {
     return values
   }
 
-  if (core.getElementData(elementId)?.type !== TEXT_COMPONENT_TYPE) {
-    return values
-  }
-
-  const data = core.getElementComputedData(elementId)
+  const data = core.getElementComputedData(elementId, layoutFields)
 
   if (!data) {
     return values

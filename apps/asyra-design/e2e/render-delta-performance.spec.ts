@@ -25,6 +25,8 @@ interface RenderDeltaProfileSummary {
   renderSnapshotDeltaApplies: number
   elementSaveCallsDuringDelta: number
   computedSnapshotCallsDuringDelta: number
+  computedFieldCallsDuringDelta: number
+  computedFieldsDuringDelta: number
   sceneTree: PhaseMeasurements
   fullRehydrateReference: PhaseMeasurements
   renderSnapshot: PhaseMeasurements
@@ -250,6 +252,8 @@ test.describe('Render delta correctness and work contracts', () => {
         const engineFrameSamples: number[] = []
         let elementSaveCallsDuringDelta = 0
         let computedSnapshotCallsDuringDelta = 0
+        let computedFieldCallsDuringDelta = 0
+        let computedFieldsDuringDelta = 0
 
         const originalPatchLocalComputedData =
           sceneTree.patchLocalComputedData.bind(sceneTree)
@@ -289,7 +293,14 @@ test.describe('Render delta correctness and work contracts', () => {
         }
 
         element.getAllComputedData = (...args: unknown[]) => {
-          computedSnapshotCallsDuringDelta += 1
+          const fields = args[0]
+
+          if (Array.isArray(fields)) {
+            computedFieldCallsDuringDelta += 1
+            computedFieldsDuringDelta += fields.length
+          } else {
+            computedSnapshotCallsDuringDelta += 1
+          }
 
           return originalGetAllComputedData(...args)
         }
@@ -313,6 +324,8 @@ test.describe('Render delta correctness and work contracts', () => {
               engineFrameSamples.length = 0
               elementSaveCallsDuringDelta = 0
               computedSnapshotCallsDuringDelta = 0
+              computedFieldCallsDuringDelta = 0
+              computedFieldsDuringDelta = 0
             }
 
             const angle = (Math.PI * 2 * index) / sampleFrames
@@ -416,6 +429,8 @@ test.describe('Render delta correctness and work contracts', () => {
             counters.get('computed-mirror-patch-apply-count') ?? 0,
           elementSaveCallsDuringDelta,
           computedSnapshotCallsDuringDelta,
+          computedFieldCallsDuringDelta,
+          computedFieldsDuringDelta,
           sceneTreeSamples,
           fullRehydrateReference,
           renderSnapshotSamples:
@@ -479,6 +494,8 @@ test.describe('Render delta correctness and work contracts', () => {
       elementSaveCallsDuringDelta: rawProfile.elementSaveCallsDuringDelta,
       computedSnapshotCallsDuringDelta:
         rawProfile.computedSnapshotCallsDuringDelta,
+      computedFieldCallsDuringDelta: rawProfile.computedFieldCallsDuringDelta,
+      computedFieldsDuringDelta: rawProfile.computedFieldsDuringDelta,
       sceneTree: summarize(rawProfile.sceneTreeSamples),
       fullRehydrateReference: summarize(rawProfile.fullRehydrateReference),
       renderSnapshot: summarize(rawProfile.renderSnapshotSamples),

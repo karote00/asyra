@@ -50,10 +50,7 @@ const pointerSession: LayerPointerSession = {
 }
 const source: ResolvedLayerMoveSource = {
   elementIds: ['a'],
-  sourceParentId: 'workspace',
-  preSessionSelection: [],
-  requestedSourceSelection: ['a'],
-  replacesSelection: true
+  sourceParentId: 'workspace'
 }
 const dropIntent: ValidLayerDropIntent = {
   kind: 'valid',

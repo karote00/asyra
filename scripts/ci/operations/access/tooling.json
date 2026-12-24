@@ -139,7 +139,9 @@
       "import": {
         "pathToFileURL(file)": "scratch"
       },
+      "presence": { "join(output, '.local')": "scratch" },
       "read": {
+        "join(output, name)": "scratch",
         "file": "scratch",
         "identical": "scratch",
         "next": "scratch",
@@ -470,7 +472,10 @@
     "data": ["packages/*/package.json"]
   },
   "scripts/__tests__/release-generator.test.mjs": {
-    "data": ["scripts/release-template.js"],
+    "data": [
+      "scripts/release-template.js",
+      "scripts/copy-template-sources.mjs"
+    ],
     "tools": ["glob"],
     "scratch": ["tmp"],
     "runtime": {
@@ -516,6 +521,13 @@
   },
   "scripts/__tests__/release-guidance-squash.test.mjs": {
     "scratch": ["tmp"]
+  },
+  "scripts/copy-template-sources.mjs": {
+    "runtime": {
+      "metadata": {
+        "source": "scratch"
+      }
+    }
   },
   "scripts/docs/__tests__/release-update-guidance.test.mjs": {
     "scratch": ["tmp"]

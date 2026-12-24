@@ -178,9 +178,20 @@ and Mesh child ownership stays direct, including native text children.
 Supported value-identical gradient descriptors share one concrete resource per
 live engine. The key includes type, texture space, ordered color stops, all
 handles/centers, radii and rotation. Object-valued colors are not interned.
-Each opaque resource handle owns a lease. The final release destroys the resource
-and removes the key; engine destruction releases every lease. Raster patterns
-remain shape-specific and are not interned by fill identity.
+Closing a handle rejects further commands that reference it. A graphic keeps
+its native paint until its drawing instructions and masked text have been
+replaced or destroyed. The last release retires the resource. Engine teardown
+releases graphics before closing any remaining handles.
+
+Linear gradients with equal ordered color stops reuse the same live ramp
+texture within an engine. Each placement keeps its own transform. Changing
+stops can replace the texture without affecting other users. Radial, angular
+and diamond gradients also depend on geometry when sampling pixels. Raster
+patterns remain shape-specific.
+
+In WebGL, textured graphics use Pixi's native texture batch. When an object
+requests isolated drawing, the adapter breaks the batch before and after
+that graphic. Clearing restores the requested mode for subsequent draws.
 
 ## Analytic mesh fill contract
 

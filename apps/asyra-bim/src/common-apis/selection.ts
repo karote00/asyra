@@ -54,6 +54,8 @@ interface Pointer {
 export interface MemberHit {
   id: string
   plane: Point
+  clickId?: string | null
+  selected?: readonly string[]
 }
 
 /** Resolve the grabbed surface and its depth together for this session only. */
@@ -82,9 +84,21 @@ export function createMemberPicking(
     return hit ? { id, plane: hit.point } : null
   }
 
-  const resolveMoveTarget = (point: Pointer, hit = surface(point)) => {
-    const ids = selection()
+  let hover:
+    | {
+        x: number
+        y: number
+        hit: MemberHit | null
+        target: MemberHit | null
+        alternateId: string | null
+      }
+    | undefined
 
+  const resolveMoveTarget = (
+    point: Pointer,
+    hit = surface(point),
+    ids = selection()
+  ) => {
     if (!ids.length || (hit && ids.includes(hit.id))) {
       return null
     }
@@ -95,26 +109,55 @@ export function createMemberPicking(
     return plane && id ? { id, plane } : null
   }
 
+  const match = (point: Pointer, alternateId: string | null) =>
+    hover &&
+    hover.x === point.x &&
+    hover.y === point.y &&
+    hover.alternateId === alternateId
+      ? hover
+      : undefined
+
   return {
+    hover(point: Pointer, alternateId: string | null) {
+      const retained = match(point, alternateId)
+
+      if (retained) {
+        return retained.hit?.id ?? null
+      }
+
+      const hit =
+        (alternateId ? alternate(point, alternateId) : null) ?? surface(point)
+
+      const ids = selection()
+      let target = hit
+
+      if (hit && ids.includes(hit.id)) {
+        target = { ...hit, selected: ids }
+      } else {
+        const gap = resolveMoveTarget(point, null, ids)
+
+        if (gap) {
+          target = { ...gap, selected: ids, clickId: hit?.id ?? null }
+        }
+      }
+
+      hover = { ...point, hit, target, alternateId }
+
+      return hit?.id ?? null
+    },
+
+    invalidate() {
+      hover = undefined
+    },
+
     resolveMoveTarget,
 
     pick(point: Pointer, alternateId?: string | null) {
-      const target = alternateId ? alternate(point, alternateId) : null
-
-      return target?.id ?? surface(point)?.id ?? null
+      return match(point, alternateId ?? null)?.hit?.id ?? null
     },
 
     moveTarget(point: Pointer, alternateId: string | null) {
-      const hit = surface(point)
-      const target = resolveMoveTarget(point, hit)
-
-      if (target) {
-        return target
-      }
-
-      return alternateId && alternateId !== hit?.id
-        ? (alternate(point, alternateId) ?? hit)
-        : hit
+      return match(point, alternateId)?.target ?? null
     }
   }
 }

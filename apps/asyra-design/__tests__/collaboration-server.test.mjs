@@ -928,7 +928,9 @@ test('single-actor handshake returns the formal sequence-zero document bootstrap
 
     socket = requested.socket
     assert.deepEqual(requested.bootstrapTypes, [
+      'bootstrap-checkpoint-transfer',
       'bootstrap-checkpoint-ready',
+      'bootstrap-payload-ready',
       'ready'
     ])
     assert.deepEqual(requested.result, {

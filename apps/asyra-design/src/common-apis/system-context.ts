@@ -144,6 +144,13 @@ export const systemContextApis = {
    * Update the hovered element ID in system state
    */
   updateHoveredElementId: (elementId: string | null) => {
+    if (
+      core.getSystemProperty(PresetSystemPropertyKeys.HOVERED_ELEMENT_ID) ===
+      elementId
+    ) {
+      return
+    }
+
     core.setSystemProperty(
       PresetSystemPropertyKeys.HOVERED_ELEMENT_ID,
       elementId
@@ -310,6 +317,7 @@ export const systemContextApis = {
 
     core.setSystemProperty('activeGradientFill', fill)
     if (hasChanged) {
+      systemContextApis.setHoveredGradientHandle(null)
       systemContextApis.setSelectedGradientHandle(null)
       systemContextApis.setHoveredGradientStop(null)
       systemContextApis.setSelectedGradientStop(null)
@@ -398,7 +406,6 @@ export const systemContextApis = {
     elementId: string,
     options: EnterPathEditingOptions = {}
   ) => {
-    systemContextApis.setPathEditingMode(true)
     systemContextApis.setPathEditingVectorId(elementId)
     systemContextApis.setPathEditingStartNewSubpath(
       options.startNewSubpath ?? true
@@ -407,7 +414,6 @@ export const systemContextApis = {
   },
 
   exitPathEditingMode: () => {
-    systemContextApis.setPathEditingMode(false)
     systemContextApis.setPathEditingVectorId(null)
     systemContextApis.setPathEditingStartNewSubpath(false)
     systemContextApis.clearVectorPointState()

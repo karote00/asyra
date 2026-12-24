@@ -1,7 +1,5 @@
-import {
-  atomicFieldSource,
-  prepareAtomicFieldReplay
-} from './atomic-field-replay.js'
+import { cloneValue } from './value-clone.js'
+import { prepareAtomicFieldReplay } from './atomic-field-replay.js'
 import {
   prepareReversibleFields,
   toSharedChannelPayload,
@@ -9,6 +7,7 @@ import {
 } from './shared-fields.js'
 import {
   StagedFieldEntry,
+  retainHistoryEntries,
   createStagedFieldBatch,
   expandFieldInverse,
   stagedPublications,
@@ -46,7 +45,7 @@ interface PendingHistoryGroup {
 }
 
 interface FactoryHistoryEntry {
-  readonly entries: readonly TransactionJournalEntry[]
+  entries: readonly TransactionJournalEntry[]
   readonly progressiveDeliverySequence?: FactoryMutationDeliverySequence
   readonly sourceBatches?: readonly SharedDeliveryBatch[]
   readonly sourceSliceIds?: ReadonlyMap<string, string>
@@ -1370,7 +1369,22 @@ class DataTransact {
       }
     }
 
-    if (journalEntry instanceof StagedFieldEntry) {
+    // Nested replay restores actual writes from the canonical owner's
+    // acknowledgement. Its rollback journal consumes action entries only.
+    // Keep admission and status evidence, but never construct a second
+    // inverse for the same built-in field.
+    if (
+      journalEntry instanceof StagedFieldEntry ||
+      (replayField &&
+        this.nestedReplaySourceHistory &&
+        !this.inverters.has(newType) &&
+        !(
+          'changes' in newPayload ||
+          'undoType' in newPayload ||
+          'undoAction' in newPayload
+        ) &&
+        this.events.getTransactionReplayRestorationEvents()?.length)
+    ) {
       return journalEntry
     }
 
@@ -3372,11 +3386,14 @@ class DataTransact {
         replayOutputIndex < replayEvents.length;
         replayOutputIndex += 1
       ) {
-        const replayEvent = replayEvents[replayOutputIndex]
+        const source = replayEvents[replayOutputIndex]
 
-        if (!replayEvent) {
+        if (!source) {
           continue
         }
+
+        // A replay handler may adopt a value into mutable application state.
+        const replayEvent = mode === 'rollback' ? source : cloneValue(source)
 
         const shared = sharedOutputs?.[replayOutputIndex]
         let restorationEvents: AllEvent[] | undefined
@@ -4387,6 +4404,9 @@ class DataTransact {
                   sharedPublications.push(publication)
                 }
               })
+              if (historyTransition && counts?.undoableChangeCount) {
+                history.entries = retainHistoryEntries(history.entries)
+              }
             } catch (error) {
               this.rollbackFailure = toReplayFailure(error)
               const historyFailures: unknown[] = []
@@ -5147,8 +5167,6 @@ class DataTransact {
     }
 
     const maxItemsPerSlice = resolveCooperativeRenderMaxItemsPerSlice(options)
-    const sourceChanges = this.historyChanges(sourceHistory)
-    const lastChanges = sourceChanges.map(({ event }) => event)
 
     if (direction === 'inverse') {
       this.inUndo = true
@@ -5160,9 +5178,24 @@ class DataTransact {
 
     try {
       this.ensureReplayTransactionId()
-      this.nestedReplaySourceEvents = lastChanges
-      this.nestedReplaySourceHistory = sourceHistory
-      this.nestedReplayRestorationBatches = []
+      // A cooperative caller can replay a single transaction-end publication.
+      // The exclusive owner admits only an unsliced source. Keep settlement
+      // and yielding at the same publication boundary as ordinary replay.
+      const source = this.beginHistoryReplay(
+        sourceHistory,
+        direction === 'inverse' ? 'undo' : 'redo'
+      )
+
+      if (!source) {
+        if (this.flushNextReadyHistoryReplaySlice() !== 'none') {
+          await yieldAfterSlice()
+        }
+
+        return
+      }
+
+      const { lastChanges, sourceChanges } = source
+
       this.prepareHistoryReplaySharedState(sourceHistory, direction)
       const failures = await this.replayProgressively(
         lastChanges,
@@ -5203,6 +5236,24 @@ class DataTransact {
     return this.replayHistoryProgressively('forward', yieldAfterSlice, options)
   }
 
+  private beginHistoryReplay(
+    history: FactoryHistoryEntry,
+    mode: 'undo' | 'redo'
+  ) {
+    this.nestedReplaySourceHistory = history
+    this.nestedReplayRestorationBatches = []
+    if (this.replayAtomicFields(history, mode)) {
+      return
+    }
+
+    const sourceChanges = this.historyChanges(history)
+    const lastChanges = sourceChanges.map(({ event }) => event)
+
+    this.nestedReplaySourceEvents = lastChanges
+
+    return { sourceChanges, lastChanges }
+  }
+
   private replayAtomicFields(
     history: FactoryHistoryEntry,
     mode: 'undo' | 'redo'
@@ -5220,20 +5271,23 @@ class DataTransact {
       return false
     }
 
-    const source = atomicFieldSource(history.entries)
-
-    if (!source) {
-      return false
-    }
-
-    const { events, batch } = prepareAtomicFieldReplay(
+    const prepared = prepareAtomicFieldReplay(
       history.entries,
-      source,
       mode,
       this.currentTransactionId,
       this.currentArtifactId,
-      this.nextDeliveryBatchId()
+      () => this.nextDeliveryBatchId()
     )
+
+    if (!prepared) {
+      return false
+    }
+
+    const { events, batch } = prepared
+
+    // All entries were proven undoable in occurrence order. Use these
+    // events for status counts and transaction lifetime too.
+    this.nestedReplaySourceEvents = events
     const state: HistoryReplaySharedBatchState = {
       batch,
       delivered: false,
@@ -5304,8 +5358,6 @@ class DataTransact {
       return
     }
 
-    const sourceChanges = this.historyChanges(sourceHistory)
-    const lastChanges = sourceChanges.map(({ event }) => event)
     let openedBoundary = false
 
     this.inUndo = true
@@ -5319,10 +5371,11 @@ class DataTransact {
 
       this.ensureReplayTransactionId()
 
-      this.nestedReplaySourceEvents = lastChanges
-      this.nestedReplaySourceHistory = sourceHistory
-      this.nestedReplayRestorationBatches = []
-      if (!this.replayAtomicFields(sourceHistory, 'undo')) {
+      const source = this.beginHistoryReplay(sourceHistory, 'undo')
+
+      if (source) {
+        const { lastChanges, sourceChanges } = source
+
         this.prepareHistoryReplaySharedState(sourceHistory, 'inverse')
         const failures = this.replay(
           lastChanges,
@@ -5392,8 +5445,6 @@ class DataTransact {
       return
     }
 
-    const sourceChanges = this.historyChanges(sourceHistory)
-    const lastChanges = sourceChanges.map(({ event }) => event)
     let openedBoundary = false
 
     this.inRedo = true
@@ -5407,10 +5458,11 @@ class DataTransact {
 
       this.ensureReplayTransactionId()
 
-      this.nestedReplaySourceEvents = lastChanges
-      this.nestedReplaySourceHistory = sourceHistory
-      this.nestedReplayRestorationBatches = []
-      if (!this.replayAtomicFields(sourceHistory, 'redo')) {
+      const source = this.beginHistoryReplay(sourceHistory, 'redo')
+
+      if (source) {
+        const { lastChanges } = source
+
         this.prepareHistoryReplaySharedState(sourceHistory, 'forward')
         const failures = this.replay(
           lastChanges,

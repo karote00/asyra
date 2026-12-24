@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import {
   act,
   cleanup,
@@ -8,6 +9,7 @@ import {
 } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const layerInputs = vi.hoisted(() => vi.fn())
 const mocks = vi.hoisted(() => {
   const baseFlattenedIds = ['a', 'group', 'child', 'locked', 'b']
   const elementDataMap = {
@@ -86,6 +88,7 @@ vi.mock('@tanstack/react-virtual', async (importOriginal) => {
   const useVirtualizer = (
     options: Parameters<typeof actual.useVirtualizer>[0]
   ) => {
+    layerInputs(options.getItemKey, options.estimateSize)
     const realVirtualizer = actual.useVirtualizer(options)
 
     if (mocks.useRealVirtualizer) {
@@ -112,7 +115,47 @@ vi.mock('@tanstack/react-virtual', async (importOriginal) => {
   }
 })
 
+const createSubject = <T,>(initialValue: T) => {
+  let value = initialValue
+  const subscribers = new Set<() => void>()
+
+  return {
+    getValue: () => value,
+
+    next: (nextValue: T) => {
+      value = nextValue
+      subscribers.forEach((subscriber) => subscriber())
+    },
+
+    subscribe: (subscriber: () => void) => {
+      subscribers.add(subscriber)
+
+      return {
+        unsubscribe: () => subscribers.delete(subscriber)
+      }
+    }
+  }
+}
+
+const editing = createSubject<string | null>(null)
+const hover = createSubject<string | null>(null)
+const selection = createSubject(new Set<string>())
+const seen = vi.fn()
+
+vi.mock('../../contexts', () => ({
+  default: {
+    getUIPropertySubject: (key: string) =>
+      key === 'elementSelection' ? selection : hover
+  }
+}))
+
 vi.mock('../../providers', () => ({
+  usePathEditingVectorId: () =>
+    useSyncExternalStore(
+      (notify) => editing.subscribe(notify).unsubscribe,
+      editing.getValue
+    ),
+
   useFlattenedIdsData: () => mocks.flattenedIds,
 
   useElementDataMap: () => mocks.elementDataMap,
@@ -121,13 +164,16 @@ vi.mock('../../providers', () => ({
 
   useHoveredElementId: () => null,
 
-  useElementData: (elementId: string) =>
-    (
+  useElementData: (elementId: string) => {
+    seen(elementId)
+
+    return (
       mocks.elementDataMap as Record<
         string,
         (typeof mocks.elementDataMap)[keyof typeof mocks.elementDataMap]
       >
-    )[elementId],
+    )[elementId]
+  },
 
   useVectorIconPathMap: () => null
 }))
@@ -183,6 +229,9 @@ const resetLayerFixture = () => {
   mocks.elementDataMap.group.type = 'group'
   mocks.flattenedIds = [...mocks.baseFlattenedIds]
   mocks.selection.clear()
+  selection.next(mocks.selection)
+  hover.next(null)
+  editing.next(null)
   mocks.useRealVirtualizer = false
   for (const elementId of Object.keys(mocks.elementDataMap)) {
     if (!mocks.baseElementIds.has(elementId)) {
@@ -220,6 +269,85 @@ describe('Layers pointer hierarchy presentation', () => {
   afterEach(() => {
     cleanup()
     resetLayerFixture()
+  })
+
+  it('suspends and restores layer commands without rerendering unchanged rows', () => {
+    const view = render(<Contents />)
+    const panel = view.getByTestId('contents-panel')
+
+    expect(seen).toHaveBeenCalled()
+    seen.mockClear()
+    act(() => editing.next('vector'))
+    expect(panel.hasAttribute('inert')).toBe(true)
+    act(() => editing.next(null))
+    expect(panel.hasAttribute('inert')).toBe(false)
+    expect(seen).not.toHaveBeenCalled()
+  })
+
+  it('updates only rows whose hover or selection membership changed', async () => {
+    render(<Contents />)
+    seen.mockClear()
+    await act(async () => {
+      hover.next('a')
+    })
+    expect(new Set(seen.mock.calls.map(([id]) => id))).toEqual(new Set(['a']))
+    seen.mockClear()
+    await act(async () => {
+      hover.next('b')
+    })
+    expect(new Set(seen.mock.calls.map(([id]) => id))).toEqual(
+      new Set(['a', 'b'])
+    )
+    seen.mockClear()
+    await act(async () => {
+      selection.next(new Set(['b']))
+    })
+    expect(new Set(seen.mock.calls.map(([id]) => id))).toEqual(new Set(['b']))
+  })
+
+  it('answers mounted rows without scanning unrelated selected ids', async () => {
+    render(<Contents />)
+    const ids = new Set(['child', 'a', 'b', 'locked'])
+    const iterate = vi.spyOn(ids, Symbol.iterator)
+
+    await act(async () => {
+      selection.next(ids)
+    })
+    expect(
+      screen.getByTestId('element-item-group').dataset.selectionRelation
+    ).toBe('ancestor')
+    expect(iterate).not.toHaveBeenCalled()
+  })
+
+  it('updates relation styling without reading unchanged row metadata or replacing its controls', async () => {
+    render(<Contents />)
+    const child = screen.getByTestId('element-item-child')
+    const parent = screen.getByTestId('element-item-group')
+    const action = screen.getByTestId('content-element-lock-child')
+
+    const select = (...ids: string[]) =>
+      act(async () => {
+        selection.next(new Set(ids))
+      })
+
+    seen.mockClear()
+    await select('group')
+    expect(child.dataset.selectionRelation).toBe('descendant')
+    expect(child.style.boxShadow).toContain('inset')
+    expect(child.style.background).not.toBe('')
+    expect(parent.dataset.selected).toBe('true')
+    expect(screen.getByTestId('content-element-lock-child')).toBe(action)
+    expect(seen).not.toHaveBeenCalledWith('child')
+    await select('child')
+    expect(child.dataset.selected).toBe('true')
+    expect(child.dataset.selectionRelation).toBeUndefined()
+    expect(parent.dataset.selectionRelation).toBe('ancestor')
+    seen.mockClear()
+    await select()
+    expect(parent.dataset.selectionRelation).toBeUndefined()
+    expect(parent.style.boxShadow).toBe('')
+    expect(parent.style.background).toBe('')
+    expect(seen).not.toHaveBeenCalledWith('group')
   })
 
   it('starts the panel with the layer tree without a heading or command row', () => {
@@ -274,6 +402,30 @@ describe('Layers pointer hierarchy presentation', () => {
     ).toBe(false)
   })
 
+  it('retains measurements across selection updates and replaces keys on collapse', () => {
+    const panel = render(<Contents />)
+
+    const inputs = () => {
+      const args = layerInputs.mock.lastCall
+
+      if (!args) {
+        throw new Error('Missing virtual list inputs')
+      }
+
+      return args
+    }
+
+    const [key, size] = inputs()
+
+    act(() => selection.next(new Set(['a'])))
+    panel.rerender(<Contents />)
+    expect(inputs()[0]).toBe(key)
+    expect(inputs()[1]).toBe(size)
+    fireEvent.click(screen.getByTestId('layers-group-toggle-group'))
+    expect(inputs()[0]).not.toBe(key)
+    expect(inputs()[0](2)).toBe('locked')
+  })
+
   it('virtualizes expanded canonical ids before deriving mounted row metadata', () => {
     render(<Contents />)
 
@@ -316,12 +468,26 @@ describe('Layers pointer hierarchy presentation', () => {
     expect(setPointerCapture).toHaveBeenCalledWith(1)
     expect(targetRow.dataset.layerDropState).toBe('inside')
 
+    const iterate = vi.spyOn(mocks.flattenedIds, Symbol.iterator)
+    const filter = vi.spyOn(mocks.flattenedIds, 'filter')
+
+    fireEvent.pointerMove(contentsPanel, {
+      pointerId: 1,
+      clientX: 1,
+      clientY: 16
+    })
+    expect(mocks.update).toHaveBeenCalledTimes(2)
+
     fireEvent.pointerUp(contentsPanel, {
       pointerId: 1,
       clientX: 0,
       clientY: 15
     })
 
+    expect(iterate).not.toHaveBeenCalled()
+    expect(filter).not.toHaveBeenCalled()
+    iterate.mockRestore()
+    filter.mockRestore()
     await waitFor(() => expect(mocks.end).toHaveBeenCalledTimes(1))
     await waitFor(() =>
       expect(targetRow.dataset.layerDropState).toBeUndefined()

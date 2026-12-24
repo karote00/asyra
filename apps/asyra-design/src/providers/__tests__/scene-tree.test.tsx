@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import { useProperty } from '../../hooks/useProperty'
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +9,8 @@ const mocks = vi.hoisted(() => {
     const subscribers = new Set<() => void>()
 
     return {
+      subscribers,
+
       getValue: () => value,
 
       next: (nextValue: T) => {
@@ -94,6 +97,25 @@ const ElementProbe = ({
 describe('Scene Tree canonical UI projection hooks', () => {
   afterEach(() => {
     cleanup()
+  })
+
+  it('reads the owning UI context on mount and detaches on unmount', () => {
+    const Probe = () => (
+      <output>{useProperty<string[]>('flattenedElementIds').join()}</output>
+    )
+
+    const view = render(<Probe />)
+
+    expect(mocks.flattenedIds.subscribers.size).toBe(1)
+    expect(view.container.textContent).toBe('group-old')
+    act(() => mocks.flattenedIds.next(['changed']))
+    expect(view.container.textContent).toBe('changed')
+    view.unmount()
+    expect(mocks.flattenedIds.subscribers.size).toBe(0)
+    mocks.flattenedIds.next(['group-old'])
+    const mounted = render(<Probe />)
+
+    expect(mounted.container.textContent).toBe('group-old')
   })
 
   it('re-renders from Core UI property subjects without a stale mirror', () => {

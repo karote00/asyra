@@ -8,12 +8,16 @@ import { useFillInteractions } from './use-fill-interactions'
 interface FillItemProps {
   index: number
   fillId: string
-  elementIds: string[]
+  ownerElementId: string | null
   onRemove: () => void
 }
 
-const FillItem = ({ index, fillId, elementIds, onRemove }: FillItemProps) => {
-  const ownerElementId = elementIds.length === 1 ? elementIds[0] : null
+const FillItem = ({
+  index,
+  fillId,
+  ownerElementId,
+  onRemove
+}: FillItemProps) => {
   const fill = useFill(fillId)
   const {
     displayColor,
@@ -35,7 +39,6 @@ const FillItem = ({ index, fillId, elementIds, onRemove }: FillItemProps) => {
     fill: fill as unknown as FillAttrs | null,
     fillId,
     ownerElementId,
-    elementIds,
     index
   })
 

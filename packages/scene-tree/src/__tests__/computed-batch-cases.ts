@@ -137,6 +137,23 @@ export function createComputedBatchCases(
 
     expect(targets.map((t) => t.computed.get('x'))).toEqual([21, 22])
     expect(regrouped).toBe(0)
+    const read = vi.spyOn(sceneTree, 'getElementPropertyRelations')
+
+    try {
+      sceneTree.projectLocalComputedDataFromChanges(
+        changes
+          .slice()
+          .reverse()
+          .map((c) => ({ ...c, after: c.after + 1 }))
+      )
+      expect(read).not.toHaveBeenCalled()
+      expect(targets.map((t) => t.computed.get('x'))).toEqual([22, 23])
+      createElement('more')
+      sceneTree.projectLocalComputedDataFromChanges(changes)
+      expect(read).toHaveBeenCalled()
+    } finally {
+      read.mockRestore()
+    }
   }
 
   function reuseNumericTargets() {
@@ -347,7 +364,173 @@ export function createComputedBatchCases(
     }
   }
 
+  function replaceWriter() {
+    const a = createElement('writer-a'),
+      b = createElement('writer-b')
+
+    const send = (v: number) =>
+      sceneTree.updateLocalComputedData({
+        elementIds: ['writer-a', 'writer-b'],
+        fields: [{ key: 'width', values: Float64Array.of(v, v + 1) }]
+      })
+
+    send(10)
+    const write = a.updateComputedData
+
+    a.updateComputedData = vi.fn()
+    try {
+      send(12)
+      expect(a.computed.get('width')).toBe(10)
+    } finally {
+      a.updateComputedData = write
+    }
+
+    send(12)
+    expect(a.computed.get('width')).toBe(12)
+    expect(b.computed.get('width')).toBe(13)
+    send(15)
+    const original = a.computed
+
+    Object.assign(a, { computed: b.computed })
+    Object.assign(b, { computed: original })
+    try {
+      send(15)
+      expect([a.computed.get('width'), b.computed.get('width')]).toEqual([
+        15, 16
+      ])
+    } finally {
+      Object.assign(b, { computed: a.computed })
+      Object.assign(a, { computed: original })
+    }
+
+    send(15)
+    expect([a.computed.get('width'), b.computed.get('width')]).toEqual([15, 16])
+  }
+
+  function refreshFieldEvidence() {
+    const a = createElement('hot-a'),
+      b = createElement('hot-b')
+    const ids = [a.get('id'), b.get('id')]
+
+    const send = (v: number) =>
+      sceneTree.updateLocalComputedData({
+        elementIds: ids,
+        fields: [{ key: 'width', values: Float64Array.of(v, v + 1) }]
+      })
+
+    const received: unknown[] = []
+    const stop = subscribeToAppliedEventBatches(
+      (events) => {
+        const batch = sceneTree.getAppliedFieldBatch(events)
+
+        if (batch) {
+          received.push([...batch.before[0]])
+        }
+      },
+      { synchronous: true }
+    )
+
+    try {
+      send(10)
+      send(11)
+      a.computed.set('width', 222)
+      send(12)
+      const custom = vi.spyOn(b.computed, 'get')
+
+      try {
+        send(13)
+        expect(custom).toHaveBeenCalledWith('width')
+      } finally {
+        custom.mockRestore()
+      }
+
+      expect(received.slice(1)).toEqual([
+        [10, 11],
+        [222, 12],
+        [12, 13]
+      ])
+    } finally {
+      stop.unsubscribe()
+    }
+  }
+
+  function varyFields() {
+    const members = ['one', 'two'].map(createElement)
+    const elementIds = members.map((m) => m.get('id'))
+    const keys = ['custom', 'width', 'height', 'angle', 'opacity']
+
+    sceneTree.updateLocalComputedData(
+      elementIds.map((elementId) => ({
+        elementId,
+        values: Object.fromEntries(keys.map((k) => [k, 0]))
+      }))
+    )
+    const orders: object[] = []
+    const samples: object[] = []
+    const prior: (readonly (object | undefined)[])[] = []
+    const received: string[][] = []
+    const release = subscribeToAppliedEventBatches(
+      (events) => {
+        const batch = sceneTree.getAppliedFieldBatch(events)
+
+        if (batch) {
+          received.push([...batch.keys])
+          orders.push(batch.order)
+          samples.push(batch.sample)
+          prior.push(batch.prior)
+        }
+      },
+      { synchronous: true }
+    )
+
+    const update = (keys: string[], n: number) =>
+      sceneTree.updateLocalComputedData({
+        elementIds,
+        fields: keys.map((key) => ({ key, values: Float64Array.of(n, n) }))
+      })
+
+    try {
+      update(keys, 1)
+      const get = vi.spyOn(sceneTree.getAllElements(), 'get')
+
+      try {
+        update(keys.slice(1, 2), 2)
+        update(keys.slice(1), 2)
+        update(keys.slice(0, 3), 3)
+        update(keys, 4)
+        update(keys, 4)
+        expect(received).toEqual([
+          keys,
+          ['width'],
+          keys.slice(2),
+          keys.slice(0, 3),
+          keys
+        ])
+        elementIds.reverse()
+        update(keys, 5)
+        elementIds.reverse()
+        update(keys, 6)
+        expect(samples[0]).toBeDefined()
+        expect(samples[0]).not.toBe(samples[1])
+        expect(prior[0]).toEqual(keys.map(() => undefined))
+        expect(prior[3]).toEqual([samples[0], samples[1], samples[2]])
+        expect(prior[5]).toEqual(keys.map(() => samples[4]))
+        expect(orders[5]).not.toBe(orders[0])
+        expect(orders[6]).toBe(orders[0])
+        expect(members.map((m) => m.computed.get('width'))).toEqual([6, 6])
+        expect(get).not.toHaveBeenCalled()
+      } finally {
+        get.mockRestore()
+      }
+    } finally {
+      release.unsubscribe()
+    }
+  }
+
   return {
+    varyFields,
+    replaceWriter,
+    refreshFieldEvidence,
     readFieldsBeforeApplying,
     honorSparseCustomSetters,
     readLiveOrigins,

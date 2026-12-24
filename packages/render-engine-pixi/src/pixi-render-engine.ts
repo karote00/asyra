@@ -1,6 +1,8 @@
-import { createEngineGraphics } from './retained-graphics.js'
+import { ScenePicking } from './scene-picking.js'
+import { createEngineGraphics, RetainedGraphics } from './retained-graphics.js'
 import { StrokeContexts } from './stroke-context.js'
-import { createTextLayoutStyle, measureTextLayout } from './text-layout.js'
+import { TextChildren } from './text-children.js'
+import { measureTextLayout } from './text-layout.js'
 import { MaterialMesh } from './mesh-material-batch.js'
 import { MeshMaterialResources } from './mesh-material-resources.js'
 import { PixiBatchPartitions } from './pixi-batch-partitions.js'
@@ -24,30 +26,23 @@ import {
   type RenderEngineInteractionType,
   type RenderEngineObjectHandle,
   type RenderEngineObjectProperties,
-  type RenderEnginePaint,
   type RenderEngineMeshMaterial,
   type RenderEngineQuery,
   type RenderEngineQueryResult,
-  type RenderEngineResourceDescriptor,
   type RenderEngineResourceHandle
 } from '@asyra/render-engine'
 import {
   Application,
-  AlphaMask,
+  RendererType,
   Container,
   Graphics,
   Mesh,
   MeshGeometry,
   Rectangle,
-  Text,
   Texture,
   type FederatedPointerEvent
 } from 'pixi.js'
-import {
-  createPixiOwnedResource,
-  getPixiGradientResourceKey,
-  type PixiOwnedResource
-} from './pixi-resources.js'
+import { PaintResources } from './paint-resources.js'
 
 type PixiObject = Container | Graphics | Mesh
 
@@ -118,14 +113,7 @@ export class PixiRenderEngine implements RenderEngine {
 
   private readonly meshMaterialKeys = new WeakMap<Mesh, string>()
 
-  private readonly textChildren = new WeakMap<
-    Graphics,
-    { text: Text; paint?: Graphics; mask?: AlphaMask }[]
-  >()
-
-  private readonly liveText = new Set<Text>()
-
-  private textResolutionDirty = false
+  private readonly textChildren = new TextChildren()
 
   readonly name = 'pixi'
 
@@ -146,21 +134,19 @@ export class PixiRenderEngine implements RenderEngine {
 
   private borrowedCanvas = false
 
+  private picking?: ScenePicking
+
+  get indexedPicking() {
+    return this.enginePointerEvents === 'none'
+  }
+
   private rootHandle: StoredObjectHandle | null = null
 
   private readonly objects = new Map<RenderEngineObjectHandle, PixiObject>()
 
   private objectHandles = new WeakMap<PixiObject, RenderEngineObjectHandle>()
 
-  private readonly resources = new Map<
-    RenderEngineResourceHandle,
-    PixiOwnedResource
-  >()
-
-  private readonly gradientResources = new Map<
-    string,
-    { resource: PixiOwnedResource; users: number }
-  >()
+  private readonly resources = new PaintResources()
 
   private readonly interactionListeners =
     new Set<RenderEngineInteractionListener>()
@@ -178,7 +164,8 @@ export class PixiRenderEngine implements RenderEngine {
   constructor(
     private readonly bindPointerMove?: (
       enable: (value: boolean) => void
-    ) => () => void
+    ) => () => void,
+    private readonly enginePointerEvents: 'all' | 'move' | 'none' = 'all'
   ) {}
 
   async initialize(
@@ -211,7 +198,12 @@ export class PixiRenderEngine implements RenderEngine {
         autoDensity: target ? false : (options.autoDensity ?? true),
         autoStart: false,
         // Only targeted pointer events have engine consumers. InputSystem owns the wheel.
-        eventFeatures: { wheel: false, globalMove: false },
+        eventFeatures: {
+          wheel: false,
+          globalMove: false,
+          ...(this.enginePointerEvents !== 'all' && { click: false }),
+          ...(this.enginePointerEvents === 'none' && { move: false })
+        },
         ...(options.backgroundColor !== undefined
           ? { backgroundColor: options.backgroundColor }
           : {}),
@@ -226,14 +218,16 @@ export class PixiRenderEngine implements RenderEngine {
       this.app = app
       this.rootHandle = this.createObjectHandle('root')
       this.objectHandles.set(app.stage, this.rootHandle)
-      this.attachInteractionEvents(app.stage)
-      this.releasePointerMove = this.bindPointerMove?.((enabled) => {
-        const features = app.renderer.events.features
+      if (this.enginePointerEvents !== 'none') {
+        this.attachInteractionEvents(app.stage)
+        this.releasePointerMove = this.bindPointerMove?.((enabled) => {
+          const features = app.renderer.events.features
 
-        if (features.move !== enabled) {
-          features.move = enabled
-        }
-      })
+          if (features.move !== enabled) {
+            features.move = enabled
+          }
+        })
+      }
 
       if (!target && isAppendHost(options.host)) {
         options.host.appendChild(app.canvas)
@@ -291,6 +285,7 @@ export class PixiRenderEngine implements RenderEngine {
 
     // Validate every pair, including repeated submissions of the same handles.
     const previous = this.positionTargets
+    const sameOrder = previous?.handles === handles
     let resolved:
       { handles: RenderEngineObjectHandle[]; objects: PixiObject[] } | undefined
 
@@ -315,6 +310,10 @@ export class PixiRenderEngine implements RenderEngine {
         }
       }
 
+      if (sameOrder) {
+        continue
+      }
+
       const handle = handles[i]
 
       if (
@@ -335,7 +334,10 @@ export class PixiRenderEngine implements RenderEngine {
     }
 
     if (resolved) {
-      this.positionTargets = resolved
+      this.positionTargets = {
+        handles: Object.isFrozen(handles) ? handles : resolved.handles,
+        objects: Object.freeze(resolved.objects)
+      }
     }
 
     if (!this.positionTargets) {
@@ -343,6 +345,7 @@ export class PixiRenderEngine implements RenderEngine {
     }
 
     this.batchPartitions.setPositions(this.positionTargets.objects, rows)
+    this.textChildren.resolution.placement()
 
     return true
   }
@@ -360,6 +363,10 @@ export class PixiRenderEngine implements RenderEngine {
 
         this.objects.set(handle, object)
         this.objectHandles.set(object, handle)
+        if (this.indexedPicking && command.properties?.regionMember) {
+          this.picking ??= new ScenePicking()
+          this.picking.members.set(object, handle)
+        }
 
         return {
           commandType: command.type,
@@ -371,6 +378,10 @@ export class PixiRenderEngine implements RenderEngine {
       case 'update-object': {
         const object = this.getOwnedObject(command.object)
         const fields = command.properties
+
+        if (fields.x !== undefined || fields.y !== undefined) {
+          this.textChildren.resolution.placement()
+        }
 
         // A translation changes neither text density nor geometry. Apply both
         // axes with one native notification, keeping mixed commands intact.
@@ -394,7 +405,7 @@ export class PixiRenderEngine implements RenderEngine {
       }
 
       case 'append-child':
-        this.textResolutionDirty = true
+        this.textChildren.resolution.invalidate()
         this.batchPartitions.append(
           this.getOwnedObject(command.parent),
           this.getOwnedObject(command.child)
@@ -402,7 +413,7 @@ export class PixiRenderEngine implements RenderEngine {
 
         return { commandType: command.type, status: 'applied' }
       case 'remove-child':
-        this.textResolutionDirty = true
+        this.textChildren.resolution.invalidate()
         this.batchPartitions.remove(
           this.getOwnedObject(command.parent),
           this.getOwnedObject(command.child)
@@ -425,12 +436,44 @@ export class PixiRenderEngine implements RenderEngine {
         }
 
         if (this.strokes.reuse(object, command.operations)) {
-          this.clearTextChildren(object)
+          this.textChildren.trim(object)
+          this.resources.release(this.resources.detach(object))
         } else {
           this.strokes.writable(object)
-          command.operations.forEach((operation) =>
-            this.applyDrawOperation(object, operation)
-          )
+          let next = this.textChildren.count(object)
+          let replaced = false
+          let previous: ReturnType<PaintResources['detach']>
+
+          try {
+            for (const operation of command.operations) {
+              if (operation.type === 'clear') {
+                next = 0
+                replaced = true
+                object.clear()
+                const held = this.resources.detach(object)
+
+                if (!previous) {
+                  previous = held
+                } else {
+                  this.resources.release(held)
+                }
+              } else if (operation.type === 'text') {
+                this.textChildren.draw(
+                  object,
+                  next,
+                  operation,
+                  this.resources.resolve(object, operation.paint)
+                )
+                next++
+              } else {
+                this.applyDrawOperation(object, operation)
+              }
+            }
+          } finally {
+            this.textChildren.trim(object, next, replaced)
+            this.resources.release(previous)
+          }
+
           this.strokes.remember(object, command.operations)
         }
 
@@ -440,7 +483,7 @@ export class PixiRenderEngine implements RenderEngine {
       case 'create-resource': {
         const handle = this.createResourceHandle(command.requestId)
 
-        this.resources.set(handle, this.createOwnedResource(command.descriptor))
+        this.resources.create(handle, command.descriptor)
 
         return {
           commandType: command.type,
@@ -450,11 +493,12 @@ export class PixiRenderEngine implements RenderEngine {
       }
 
       case 'destroy-resource':
-        this.destroyOwnedResource(command.resource)
+        this.resources.close(command.resource)
 
         return { commandType: command.type, status: 'applied' }
       case 'resize':
         app.renderer.resize(command.width, command.height)
+        this.textChildren.resolution.placement()
 
         return { commandType: command.type, status: 'applied' }
       case 'set-viewport':
@@ -462,16 +506,22 @@ export class PixiRenderEngine implements RenderEngine {
           app.stage.scale.x !== command.scale.x ||
           app.stage.scale.y !== command.scale.y
         ) {
-          this.textResolutionDirty = true
+          const { x, y } = app.stage.scale
+
+          app.stage.scale.set(command.scale.x, command.scale.y)
+          this.textChildren.resolution.transform(app.stage, x, y)
         }
 
         app.stage.position.set(command.position.x, command.position.y)
-        app.stage.scale.set(command.scale.x, command.scale.y)
+        this.textChildren.resolution.placement()
 
         return { commandType: command.type, status: 'applied' }
       case 'flush':
         this.strokes.reset()
-        this.updateTextResolution()
+        this.textChildren.resolution.flush(
+          app.renderer.resolution,
+          app.renderer.screen
+        )
         app.render()
 
         return { commandType: command.type, status: 'applied' }
@@ -559,19 +609,22 @@ export class PixiRenderEngine implements RenderEngine {
               4,
               query.maxDimension / Math.max(bounds.width, bounds.height)
             )
-        const canvas = this.withSnapshotTextResolution(target, resolution, () =>
-          app.renderer.extract.canvas({
-            target,
-            frame: new Rectangle(
-              bounds.x,
-              bounds.y,
-              bounds.width,
-              bounds.height
-            ),
-            resolution,
-            clearColor: '#ffffff',
-            antialias: true
-          })
+        const canvas = this.textChildren.resolution.capture(
+          target,
+          resolution,
+          () =>
+            app.renderer.extract.canvas({
+              target,
+              frame: new Rectangle(
+                bounds.x,
+                bounds.y,
+                bounds.width,
+                bounds.height
+              ),
+              resolution,
+              clearColor: '#ffffff',
+              antialias: true
+            })
         )
         const dataUrl = canvas.toDataURL?.('image/png')
 
@@ -632,6 +685,22 @@ export class PixiRenderEngine implements RenderEngine {
       }
 
       case 'hit-test': {
+        if (query.candidates) {
+          this.picking ??= new ScenePicking()
+          const hit = this.picking.pick(
+            app.stage,
+            query.point.x,
+            query.point.y,
+            query.candidates
+          )
+
+          return {
+            type: 'hit',
+            target: this.findObjectHandle(hit),
+            point: query.point
+          }
+        }
+
         const boundary = app.renderer.events.rootBoundary
 
         // Pointer events normally set this root. Core queries may precede them,
@@ -713,14 +782,11 @@ export class PixiRenderEngine implements RenderEngine {
       this.detachInteractionEvents(this.app.stage)
     }
 
-    for (const handle of [...this.resources.keys()]) {
-      this.destroyOwnedResource(handle)
-    }
-
     for (const object of [...this.objects.values()].reverse()) {
       this.destroyPixiObject(object)
     }
 
+    this.resources.destroy()
     this.objects.clear()
     this.interactionListeners.clear()
     if (this.app) {
@@ -731,6 +797,7 @@ export class PixiRenderEngine implements RenderEngine {
     this.app = null
     this.rootHandle = null
     this.objectHandles = new WeakMap()
+    this.picking = undefined
     this.destroyed = true
 
     return result
@@ -865,7 +932,9 @@ export class PixiRenderEngine implements RenderEngine {
       if (object instanceof Graphics) {
         const batchMode = properties.batched ? 'auto' : 'no-batch'
 
-        if (object.context.batchMode !== batchMode) {
+        if (object instanceof RetainedGraphics && object.usesTextureBatch) {
+          object.setPaintBatching(batchMode)
+        } else if (object.context.batchMode !== batchMode) {
           this.strokes.writable(object)
           object.context.batchMode = batchMode
           object.context.dirty = true
@@ -910,7 +979,14 @@ export class PixiRenderEngine implements RenderEngine {
       previousSkewY !== object.skew.y ||
       previousRotation !== object.rotation
     ) {
-      this.textResolutionDirty = true
+      this.textChildren.resolution.transform(
+        object,
+        previousScaleX,
+        previousScaleY,
+        previousSkewX !== object.skew.x ||
+          previousSkewY !== object.skew.y ||
+          previousRotation !== object.rotation
+      )
     }
 
     if (object instanceof Mesh) {
@@ -954,73 +1030,9 @@ export class PixiRenderEngine implements RenderEngine {
 
   private applyDrawOperation(
     graphics: Graphics,
-    operation: RenderEngineDrawOperation
+    operation: Exclude<RenderEngineDrawOperation, { type: 'text' | 'clear' }>
   ): void {
     switch (operation.type) {
-      case 'clear':
-        this.clearTextChildren(graphics)
-        graphics.clear()
-        break
-      case 'text': {
-        const text = new Text({
-          text: operation.text,
-          style: Object.assign(
-            createTextLayoutStyle({
-              ...operation,
-              width: operation.wordWrap === false ? undefined : operation.width
-            }),
-            {
-              align: operation.align,
-              fill: operation.paint.resource
-                ? '#ffffff'
-                : (this.resolvePaint(operation.paint) as never)
-            }
-          )
-        })
-        const remainingWidth = Math.max(0, operation.width - text.width)
-
-        text.x = operation.x
-        if (operation.align === 'right') {
-          text.x += remainingWidth
-        }
-
-        if (operation.align === 'center') {
-          text.x += remainingWidth / 2
-        }
-
-        text.y = operation.y
-        let paint: Graphics | undefined
-        let mask: AlphaMask | undefined
-
-        if (operation.paint.resource) {
-          // Paint resources use the graphics path so gradient stop alpha and
-          // normalized handles retain the same semantics as ordinary fills.
-          paint = new Graphics()
-          paint.rect(
-            operation.x,
-            operation.y,
-            operation.width,
-            Math.max(operation.height, text.height)
-          )
-          paint.fill(this.resolvePaint(operation.paint) as never)
-          graphics.addChild(paint)
-          graphics.addChild(text)
-          mask = new AlphaMask({ mask: text })
-          mask.channel = 'alpha'
-          paint.addEffect(mask)
-        } else {
-          graphics.addChild(text)
-        }
-
-        this.liveText.add(text)
-        this.textResolutionDirty = true
-        const children = this.textChildren.get(graphics) ?? []
-
-        children.push({ text, paint, mask })
-        this.textChildren.set(graphics, children)
-        break
-      }
-
       case 'rect':
         graphics.rect(
           operation.x,
@@ -1066,199 +1078,34 @@ export class PixiRenderEngine implements RenderEngine {
         graphics.closePath()
         break
       case 'fill':
-        graphics.fill(this.resolvePaint(operation.paint) as never)
+        graphics.fill(
+          this.resources.resolve(graphics, operation.paint) as never
+        )
         break
       case 'stroke':
         graphics.stroke({
-          ...(this.resolvePaint(operation.paint) as object),
+          ...(this.resources.resolve(graphics, operation.paint) as object),
           width: operation.width,
           ...(operation.join === undefined ? {} : { join: operation.join })
         } as never)
         break
     }
-  }
-
-  private resolvePaint(paint: RenderEnginePaint): unknown {
-    if (paint.resource) {
-      const resource = this.resources.get(paint.resource)
-
-      if (!resource) {
-        throw new Error('Pixi render engine does not own resource handle')
-      }
-
-      return resource.value
-    }
-
-    return {
-      ...(paint.color !== undefined ? { color: paint.color } : {}),
-      ...(paint.alpha !== undefined ? { alpha: paint.alpha } : {})
-    }
-  }
-
-  private createOwnedResource(
-    descriptor: RenderEngineResourceDescriptor
-  ): PixiOwnedResource {
-    const key = getPixiGradientResourceKey(descriptor)
-
-    if (key === undefined) {
-      return createPixiOwnedResource(descriptor)
-    }
-
-    let entry = this.gradientResources.get(key)
-
-    if (!entry) {
-      entry = { resource: createPixiOwnedResource(descriptor), users: 0 }
-      this.gradientResources.set(key, entry)
-    }
-
-    entry.users += 1
-    const leased = entry
-
-    return {
-      value: leased.resource.value,
-
-      destroy: () => {
-        leased.users -= 1
-        if (leased.users === 0) {
-          this.gradientResources.delete(key)
-          leased.resource.destroy?.()
-        }
-      }
-    }
-  }
-
-  private destroyOwnedResource(handle: RenderEngineResourceHandle): void {
-    const resource = this.resources.get(handle)
-
-    if (!resource) {
-      throw new Error('Pixi render engine does not own resource handle')
-    }
-
-    resource.destroy?.()
-    this.resources.delete(handle)
-  }
-
-  private updateTextResolution(): void {
-    if (!this.textResolutionDirty) {
-      return
-    }
-
-    this.textResolutionDirty = false
-    const pixelRatio = this.assertReady().renderer.resolution
-
-    for (const text of this.liveText) {
-      const { a, b, c, d } = text.getGlobalTransform()
-      const first = a * a + b * b,
-        second = c * c + d * d
-      const cross = a * c + b * d
-      const scale = Math.sqrt(
-        (first + second + Math.hypot(first - second, 2 * cross)) / 2
-      )
-
-      this.setTextResolution(text, pixelRatio * scale)
-    }
-  }
-
-  private setTextResolution(text: Text, density: number): void {
-    const width = Math.max(1, text.width),
-      height = Math.max(1, text.height)
-    const resolution = Math.min(
-      4,
-      density,
-      4096 / Math.max(width, height),
-      Math.sqrt((4 * 1024 * 1024) / (width * height))
-    )
 
     if (
-      Number.isFinite(resolution) &&
-      resolution > 0 &&
-      text.resolution !== resolution
+      (operation.type === 'fill' || operation.type === 'stroke') &&
+      operation.paint.resource &&
+      this.app?.renderer.type === RendererType.WEBGL &&
+      graphics instanceof RetainedGraphics
     ) {
-      text.resolution = resolution
+      graphics.useTextureBatch()
     }
-  }
-
-  private withSnapshotTextResolution<T>(
-    target: Container,
-    density: number,
-    capture: () => T
-  ): T {
-    // Extraction renders in the target's local space. Compose only descendants'
-    // linear transforms, so screen zoom and target placement cannot affect density.
-    const restore: { text: Text; resolution: number }[] = []
-    const pending = [{ object: target, a: 1, b: 0, c: 0, d: 1 }]
-
-    try {
-      while (pending.length) {
-        const next = pending.pop()
-
-        if (!next) {
-          break
-        }
-
-        const { object, a, b, c, d } = next
-
-        if (object instanceof Text && this.liveText.has(object)) {
-          restore.push({ text: object, resolution: object.resolution })
-          const first = a * a + b * b,
-            second = c * c + d * d
-          const scale = Math.sqrt(
-            (first + second + Math.hypot(first - second, 2 * (a * c + b * d))) /
-              2
-          )
-
-          this.setTextResolution(object, density * scale)
-        }
-
-        for (const child of object.children) {
-          child.updateLocalTransform()
-          const local = child.localTransform
-
-          pending.push({
-            object: child,
-            a: a * local.a + c * local.b,
-            b: b * local.a + d * local.b,
-            c: a * local.c + c * local.d,
-            d: b * local.c + d * local.d
-          })
-        }
-      }
-
-      return capture()
-    } finally {
-      for (const { text, resolution } of restore) {
-        if (text.resolution !== resolution) {
-          text.resolution = resolution
-        }
-      }
-    }
-  }
-
-  private clearTextChildren(graphics: Graphics): void {
-    for (const { text, paint, mask } of this.textChildren.get(graphics) ?? []) {
-      if (paint) {
-        if (mask) {
-          paint.removeEffect(mask)
-          mask.destroy()
-        }
-
-        graphics.removeChild(paint)
-        paint.destroy()
-      }
-
-      graphics.removeChild(text)
-      this.liveText.delete(text)
-      text.destroy()
-    }
-
-    this.textChildren.delete(graphics)
   }
 
   private destroyPixiObject(object: PixiObject): void {
     this.positionTargets = undefined
     if (object instanceof Graphics) {
       this.strokes.dispose(object)
-      this.clearTextChildren(object)
+      this.textChildren.trim(object)
     }
 
     const parent = this.batchPartitions.parentOf(object)
@@ -1287,6 +1134,10 @@ export class PixiRenderEngine implements RenderEngine {
         textureSource: false
       })
     } finally {
+      if (object instanceof Graphics) {
+        this.resources.release(this.resources.detach(object))
+      }
+
       ownedGeometry?.destroy()
     }
   }

@@ -92,7 +92,7 @@
         "./contracts"
       ],
       "sourceDigests": {
-        "contract": "12667bd9a438cfd80a426fce0ad9b7f96a0fab79ec1449241a60de60c0229f57",
+        "contract": "d6d5630c0ca274b9363cd1e3c6e941be26ff0e1688f55e7a278f5fdad5383116",
         "guide": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
         "manifest": "c73f0b67160b5bfbdce27d66fd2fc93c0d35c222accd5df0f98e3e64d23effd9"
       },
@@ -136,7 +136,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "c019778248491a99eab22bc04ad532402cb8de09aead2a4fb6d7b78de32f0dc0",
+        "contract": "b352244d2233fb05e3c9deeb28616456dfa7383ee23a353fdab29358d3fffd02",
         "guide": "02994e43617958975caf5d8cfa2f190cdcff3e98f999c5216f4cc327e81c6202",
         "manifest": "9f6a847f6633f9054f6d4b3714c41b051958d70863e8333fcdc9bee49e3ab86d"
       },
@@ -235,7 +235,7 @@
         "./spatial-engine"
       ],
       "sourceDigests": {
-        "contract": "04f5648623e895e9d58eb0e8d84a2ca547a42fd14c447aa8c1b7396f6f34ed17",
+        "contract": "dbe321be30d67d37749a2b4d54764336b5b2e4b0242af12aaeda72a78698da92",
         "guide": "ee9c0b16a8f8f222307896edcaf49b56ff1af46e1d8dcef97ee635728046c321",
         "manifest": "906e4e5e2ab0c5e315a89ba2e19609c1ba4705ddae94973cfaef80cf125e25a6"
       },
@@ -257,7 +257,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "506602d0d70040b2a450429f4d0bc8c18bf10c91046a6c706ce1c9e4d17b17f0",
+        "contract": "ad98821aa30597f25473b7e26a74459f06586e233fb332a81b9811c50aa40bd4",
         "guide": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",
         "manifest": "4d487dd52b62161bd2f85b6bc1dcbf077cd209d87fc0b3da1ea482faa4d0072b"
       },
@@ -306,7 +306,7 @@
         "./canvas-pipeline-debugger"
       ],
       "sourceDigests": {
-        "contract": "814bf8447517702411b0f45faf6bc046b5032e6f897154ac8fe1ece7349c86c3",
+        "contract": "d378f19e2f1f4ab88447e719a8e44eed9cf495e28a32f81d9ddecc26c03b5161",
         "guide": "e6c45a89c783f3d679026099c6080d901b7e37903e09ebe7365844e26cb40016",
         "manifest": "2aaaffcd1ab81aba923f9f1f3996e7b20534fa164ad3db7044c89c525b8e4fbb"
       },
@@ -347,7 +347,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "9bf0fe915b2c49cc594e490774bda980389bce71141f49a8c59d6a5889754d0e",
+        "contract": "3c65553e7079417dd3aa80f9dbea100031957d92766632be738759a471bf5100",
         "guide": "bda603adab842985f9e6e646ac357c9b582ab61bb480eb773b3980e77ed74c4d",
         "manifest": "24678471bb43dcb8f83467a70c7831d12261a6eeb8c0d17c82c183e534ce965e"
       },
@@ -435,7 +435,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "681a3674a1e40d84f05151184c6eaae8ada7d922b63d4c5901aa800cbc892bbb",
+        "contract": "0693d6916d5bd5637afe6f9b716ce4bb988d04711c03ec802362f1bd37dce8fa",
         "guide": "725af7355ab70e385c25cc31ed98d4ee4d78567e08c5e80057a16f65911dcfa3",
         "manifest": "3929333e3a0573195a2264489a2c197a74143b4ec53c2ec619ab88b136e656e5"
       },

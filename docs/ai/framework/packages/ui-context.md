@@ -76,7 +76,24 @@ orchestration; ordinary clear/unregister behavior is unchanged.
 - Multi-selection aggregation returns expected `MIX` behavior when configured.
 - UI panels do not depend on raw package internals when ui-context property exists.
 
-## Incremental computed projection
+## Direct selection
+
+The 2D installer calls `UIContext.observeSelection(bind)`. The Selection
+owner supplies its current ID set. The binding receives the set and a
+dependency registration function. It returns a property compute context.
+Treat the set as read-only. Disposal releases the binding without clearing
+Selection. Membership, hierarchy or property rebinding renews the input.
+
+For a context with `getComputed(id)`, UI Context visits IDs in order and
+passes each resolved component to all pending aggregates in one traversal.
+An aggregate registration may supply `collect(context)` returning
+`{ add(input, id), result() }`. Return `false` from `add` to finish that
+field early. Other fields continue. Each result is published in registration
+order. A custom `compute` keeps precedence and can still request the ordered
+`elements` array. Accessing that array explicitly materializes the list.
+An ID-only callback should read `selectedIds` before requesting elements.
+
+## Expanded and custom input
 
 `UIContext.createComputedProjection({ resolve, children?, parent?, project? })` creates a
 disposable derived input owner. `resolve(id)` supplies the canonical computed

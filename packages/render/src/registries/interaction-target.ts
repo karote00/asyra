@@ -47,6 +47,12 @@ export class InteractionTargetRegistry {
 
   private dirty = false
 
+  private version = 0
+
+  get revision() {
+    return this.version
+  }
+
   register(
     target: RenderInteractionTarget,
     options: RegisterInteractionTargetOptions = {}
@@ -63,6 +69,7 @@ export class InteractionTargetRegistry {
       })
     }
 
+    this.version++
     this.dirty = true
   }
 
@@ -98,6 +105,7 @@ export class InteractionTargetRegistry {
     }
 
     this.targets.set(targetId, next, { override: true })
+    this.version++
     this.dirty = true
   }
 
@@ -105,6 +113,7 @@ export class InteractionTargetRegistry {
     const removed = this.targets.delete(targetId)
 
     if (removed) {
+      this.version++
       this.dirty = true
     }
 
@@ -112,6 +121,7 @@ export class InteractionTargetRegistry {
   }
 
   clear(): void {
+    this.version++
     this.targets.clear()
     this.sortedTargets = []
     this.dirty = false

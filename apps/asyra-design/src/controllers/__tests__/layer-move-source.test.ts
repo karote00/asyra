@@ -40,10 +40,7 @@ describe('Layers hierarchy move source intent', () => {
       ok: true,
       source: {
         elementIds: ['b'],
-        sourceParentId: 'workspace',
-        preSessionSelection: ['a'],
-        requestedSourceSelection: ['b'],
-        replacesSelection: true
+        sourceParentId: 'workspace'
       }
     })
   })
@@ -60,10 +57,7 @@ describe('Layers hierarchy move source intent', () => {
       ok: true,
       source: {
         elementIds: ['b', 'a'],
-        sourceParentId: 'workspace',
-        preSessionSelection: ['b', 'a'],
-        requestedSourceSelection: ['b', 'a'],
-        replacesSelection: false
+        sourceParentId: 'workspace'
       }
     })
   })

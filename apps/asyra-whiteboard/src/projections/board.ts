@@ -1,6 +1,14 @@
+import {
+  SELECTED_GROUP_LAYOUTS,
+  type GroupLayouts
+} from '../init/inspector-properties'
 import { boardReaders, type BoardReaders } from './board-fields'
 import { ConnectionIndex } from './board-translation'
-import { observeBoard, type AppliedFields } from './board-events'
+import {
+  observeBoard,
+  type AppliedFields,
+  type RootSelection
+} from './board-events'
 import { LabelViewport } from './label-viewport'
 import {
   prepareArrowPresentation,
@@ -11,7 +19,12 @@ import { createRoutingWork } from '../domain/routing-graph'
 import { transformRouteWaypoint } from '../domain/route-waypoints'
 import { prepareShape, type ShapePath } from '../domain/shape-path'
 import { prepareLabel, type LabelLayout } from '../domain/text-layout'
-import { arrowEndpoints, resolveAnchor, inversePoint } from '../domain/geometry'
+import {
+  arrowEndpoints,
+  resolveAnchor,
+  inversePoint,
+  transformPoint
+} from '../domain/geometry'
 import type { Bounds } from '@asyra/utils'
 import type { Core } from '@asyra/core'
 import {
@@ -22,7 +35,16 @@ import {
 } from '../domain/model'
 
 export class BoardGeometry {
+  rootSelection?: RootSelection
+
   readonly frameIds = new Set<string>()
+
+  // A group or frame is the only source of a non-workspace basis.
+  private readonly groups = new Set<string>()
+
+  get hasContainers() {
+    return this.frameIds.size > 0 || this.groups.size > 0
+  }
 
   readonly nodes: BoardReaders['nodes']
 
@@ -34,9 +56,9 @@ export class BoardGeometry {
     return this.worldNodes.compositions
   }
 
-  outline(id: string) {
+  outline(id: string, node?: BoardNode) {
     return this.paths.has(id)
-      ? this.nodes.derived<readonly Point[]>(id, 'shapeOutline')
+      ? this.nodes.derived<readonly Point[]>(id, 'shapeOutline', node)
       : undefined
   }
 
@@ -55,6 +77,12 @@ export class BoardGeometry {
   private listeners = new Map<string, Set<() => void>>()
 
   private readonly connections: ConnectionIndex
+
+  private translationReaders?: {
+    moved: ReadonlySet<string>
+    workspace: string
+    live: Map<string, BoardNode>
+  }
 
   get geometry() {
     return this.connections.geometry
@@ -100,10 +128,10 @@ export class BoardGeometry {
     this.labelViewport = new LabelViewport(core)
   }
 
-  getTextLayout(id: string) {
-    return this.nodes.read(id)?.kind === 'arrow'
+  getTextLayout(id: string, node = this.nodes.read(id)) {
+    return node?.kind === 'arrow'
       ? this.arrowPresentations.get(id)?.label
-      : this.nodes.derived<LabelLayout>(id, 'labelLayout')
+      : this.nodes.derived<LabelLayout>(id, 'labelLayout', node)
   }
 
   private fitted?: { revision: number; bounds?: Bounds }
@@ -133,6 +161,7 @@ export class BoardGeometry {
       return
     }
 
+    this.rootSelection = undefined
     this.revision++
     this.selectionShift = undefined
     const layout = this.prepareText(node)
@@ -183,7 +212,7 @@ export class BoardGeometry {
 
     const presentation = prepareArrowPresentation(
       points ?? route.points.map((p) => inversePoint(node, p)),
-      this.nodes.derived<LabelLayout>(id, 'labelLayout'),
+      this.nodes.derived<LabelLayout>(id, 'labelLayout', node),
       node.labelPosition,
       node.borderWidth,
       this.textDrafts.has(id)
@@ -198,6 +227,33 @@ export class BoardGeometry {
   getIds = () => Array.from(this.nodes.keys())
 
   get = (id: string) => this.nodes.get(id)
+
+  groupLayout(id: string) {
+    return this.core.getUIProperty<GroupLayouts>(SELECTED_GROUP_LAYOUTS)?.[id]
+  }
+
+  selectionNode(id: string, node = this.worldNodes.read(id)) {
+    if (node?.kind !== 'group') {
+      return node
+    }
+
+    const bounds = this.groupLayout(id)
+
+    if (!bounds) {
+      return node
+    }
+
+    const parent = this.worldNodes.read(node.parentId)
+    const point = parent ? transformPoint(parent, bounds) : bounds
+
+    return {
+      ...node,
+      x: point.x,
+      y: point.y,
+      width: bounds.width,
+      height: bounds.height
+    }
+  }
 
   subscribeIds = (fn: () => void) => {
     const key = 'flattenedElementIds'
@@ -272,6 +328,7 @@ export class BoardGeometry {
   private stationary?: Set<string>
 
   translate(moved: ReadonlySet<string>, dx: number, dy: number) {
+    this.rootSelection = undefined
     this.revision++
     this.selectionShift = undefined
     let arrows = new Set<string>()
@@ -305,8 +362,44 @@ export class BoardGeometry {
         this.labelViewport.translate(dx, dy)
       }
 
-      arrows = this.connections.translate(moved, stationary, dx, dy)
-      this.refreshArrows(arrows, new Set())
+      // Share a reader for the uninterrupted movement. The component
+      // supplies current values on every access. A composed world pose
+      // belongs to this dispatch only.
+      const workspace = this.core.getCurrentWorkspaceId()
+      const previous = this.translationReaders
+      const live =
+        previous?.moved === moved && previous.workspace === workspace
+          ? previous.live
+          : new Map<string, BoardNode>()
+
+      this.translationReaders = { moved, workspace, live }
+      let poses: Map<string, BoardNode | undefined> | undefined
+
+      const read = (id: string) => {
+        const root = live.get(id)
+
+        if (root) {
+          return root
+        }
+
+        if (poses?.has(id)) {
+          return poses.get(id)
+        }
+
+        const node = this.worldNodes.read(id)
+
+        if (node && this.worldNodes.isLive(node)) {
+          live.set(id, node)
+        } else {
+          poses ??= new Map()
+          poses.set(id, node)
+        }
+
+        return node
+      }
+
+      arrows = this.connections.translate(moved, stationary, dx, dy, read)
+      this.refreshArrows(arrows, new Set(), read)
       if (this.labelViewport.hasLabels) {
         for (const id of stationary ?? moved) {
           if (!arrows.has(id) && this.labelViewport.isTracked(id)) {
@@ -321,12 +414,16 @@ export class BoardGeometry {
     }
 
     // Only an uninterrupted rigid translation of every selected shape can
-    // reuse the previous aggregate. A rerouted arrow invalidates that proof.
+    // reuse the previous aggregate. Only selected routes contribute to it.
     const selection = this.core
       .getUIPropertySubject<Set<string>>('elementSelection')
       ?.getValue()
 
-    if (selection === moved && selection.size > 1 && !arrows.size) {
+    if (
+      selection === moved &&
+      selection.size > 1 &&
+      ![...arrows].some((id) => selection.has(id))
+    ) {
       this.selectionShift = { revision: this.revision, dx, dy, selection }
     }
 
@@ -368,7 +465,9 @@ export class BoardGeometry {
     const obstacles = new Set<string>()
 
     if (ids.length) {
+      this.translationReaders = undefined
       this.stationary = undefined
+      this.rootSelection = undefined
       this.revision++
       this.selectionShift = undefined
     }
@@ -380,6 +479,7 @@ export class BoardGeometry {
 
       if (!node) {
         this.frameIds.delete(id)
+        this.groups.delete(id)
         this.connections.remove(id)
         this.arrowPresentations.delete(id)
         this.textDrafts.delete(id)
@@ -396,6 +496,12 @@ export class BoardGeometry {
         !keys || names.some((key) => keys.has(key))
 
       if (changed('kind')) {
+        if (node.kind === 'group') {
+          this.groups.add(id)
+        } else {
+          this.groups.delete(id)
+        }
+
         if (node.kind === 'frame') {
           this.frameIds.add(id)
         } else {
@@ -514,14 +620,18 @@ export class BoardGeometry {
     }
   }
 
-  private refreshArrows(arrows: Set<string>, labels: Set<string>) {
+  private refreshArrows(
+    arrows: Set<string>,
+    labels: Set<string>,
+    read = this.worldNodes.read
+  ) {
     const arrowUpdates: {
       elementId: string
       values: { resolvedPoints: Point[] }
     }[] = []
 
     for (const id of arrows) {
-      const node = this.worldNodes.read(id)
+      const node = read(id)
 
       if (!node || node.kind !== 'arrow') {
         continue
@@ -530,11 +640,9 @@ export class BoardGeometry {
       // Anchor placement and terminal clearance share the same two
       // world poses. A later route must read the then-current parents.
       const { start, end, borderWidth, x, y, rotation } = node
-      const source = start ? this.worldNodes.read(start.targetId) : undefined
+      const source = start ? read(start.targetId) : undefined
       const target =
-        end && end.targetId !== start?.targetId
-          ? this.worldNodes.read(end.targetId)
-          : source
+        end && end.targetId !== start?.targetId ? read(end.targetId) : source
       const anchors = {
         get(key: string) {
           if (key === start?.targetId) {
@@ -547,7 +655,6 @@ export class BoardGeometry {
       const pose = { x, y, rotation }
       const resolved = arrowEndpoints(node, anchors, this.definition)
 
-      this.geometry.set(id, resolved)
       const route = routeConnection(
         { start, end, borderWidth },
         anchors,
@@ -557,7 +664,7 @@ export class BoardGeometry {
         this.routingWork
       )
 
-      this.connections.record(node, route)
+      this.connections.record(node, resolved, route)
 
       const points = route.points.map((point) => inversePoint(pose, point))
 
@@ -585,6 +692,7 @@ export class BoardGeometry {
   }
 
   dispose() {
+    this.translationReaders = undefined
     this.selectionShift = undefined
     this.fitted = undefined
     this.subscription?.()
@@ -593,6 +701,7 @@ export class BoardGeometry {
 
     this.connections.clear()
     this.frameIds.clear()
+    this.groups.clear()
 
     this.arrowPresentations.clear()
 

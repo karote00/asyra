@@ -1,7 +1,7 @@
 import { toolKeys } from './toolbar/tool-button'
 import { bindWorkspaceContainer } from './workspace/dom'
 import { WorkspaceLayoutContext } from './workspace/ui-parts'
-import { InspectorTemplates } from './properties/inspector-template'
+import { InspectorTemplates } from './properties/inspector-context'
 import type { ContextType } from 'react'
 import { createInspectorRows } from './workspace/inspector-rows'
 import { registerWorkspaceNodes } from './workspace/register-nodes'

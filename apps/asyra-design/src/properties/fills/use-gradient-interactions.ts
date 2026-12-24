@@ -16,13 +16,6 @@ import { applyFillPatch, hasFillPatch } from './fill-patch'
 import { sortGradientStopsForPreview } from './gradient-stops'
 
 const DRAG_EPSILON = 0.0001
-const GRADIENT_EDITOR_DRAG_OPTIONS: EVENT_OPTIONS = {
-  sharedDelivery: 'immediate',
-  history: {
-    mode: 'replace-latest',
-    key: 'gradient-editor:value'
-  }
-}
 
 interface UseGradientInteractionsArgs {
   fill: FillAttrs
@@ -51,6 +44,9 @@ export const useGradientInteractions = ({
   const fillRef = useRef(fill)
   const interactionLatestFillRef = useRef<FillAttrs | null>(null)
   const lastStopsRef = useRef(gradient.gradientStops)
+  const finishPointerDrag = useRef<(() => void) | null>(null)
+
+  useEffect(() => () => finishPointerDrag.current?.(), [fillId, ownerElementId])
   const dragFrameRef = useRef<number | null>(null)
   const pendingClientXRef = useRef<number | null>(null)
   const dragRectRef = useRef<{ left: number; width: number } | null>(null)
@@ -164,12 +160,6 @@ export const useGradientInteractions = ({
     const nextFill = applyFillPatch(currentFill, patch)
 
     interactionLatestFillRef.current = nextFill
-
-    if (isDraggingRef.current) {
-      onChangeFill(patch, options ?? GRADIENT_EDITOR_DRAG_OPTIONS)
-
-      return
-    }
 
     onChangeFill(patch, options)
   }
@@ -500,6 +490,10 @@ export const useGradientInteractions = ({
     stopIndex: number,
     event: React.PointerEvent<HTMLButtonElement>
   ) => {
+    if (finishPointerDrag.current) {
+      return
+    }
+
     const view = event.currentTarget.ownerDocument.defaultView ?? window
 
     event.preventDefault()
@@ -524,13 +518,17 @@ export const useGradientInteractions = ({
       view.removeEventListener('pointermove', handlePointerMove)
       view.removeEventListener('pointerup', handlePointerUp)
       view.removeEventListener('pointercancel', handlePointerUp)
+      view.removeEventListener('blur', handlePointerUp)
+      finishPointerDrag.current = null
+      flushStopPositionUpdate()
       draggingStopIndexRef.current = null
       dragRectRef.current = null
-      flushStopPositionUpdate()
 
       endInteractionSession()
     }
 
+    finishPointerDrag.current = handlePointerUp
+    view.addEventListener('blur', handlePointerUp)
     view.addEventListener('pointermove', handlePointerMove)
     view.addEventListener('pointerup', handlePointerUp)
     view.addEventListener('pointercancel', handlePointerUp)

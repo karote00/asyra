@@ -54,10 +54,10 @@ yarn workspace @asyra/asyra-whiteboard test:e2e
 The workspace `test:e2e` command uses the running review server. Start that
 server first. The repository command `yarn validate:local --e2e --run` and
 CI runs start and close their own server. Playwright refuses an occupied port.
-The workspace validation entry uses `http://127.0.0.1:5198`. For a separate
-Playwright session, use `CI=1` and set `APP_URL` to an unused address. These
-commands leave the local `.env` file intact. Production builds do not require
-a development server address.
+The validation command uses `APP_URL` and defaults to `http://127.0.0.1:5198`.
+For a separate Playwright session, use `CI=1` and set `APP_URL` to an unused
+address. These commands leave the local `.env` file intact. Production builds do
+not require a development server address.
 
 Tests use the installed Chrome channel. Keep source stable during browser tests.
 
@@ -77,9 +77,10 @@ bodies and reroute while their targets or other obstacles move, resize or rotate
 Overlapping objects that enclose a port show a blocked-connection notice.
 Escape cancels without creating an
 edit. Shift-select for grouping and alignment.
-Use the object navigator to reach off-screen objects, and the Pan tool or zoom
-controls to navigate. Pinch the trackpad to zoom around the pointer; two-finger
-scrolling pans the canvas without resizing the UI. Movement snaps to a 5-unit grid. Hover or focus icon
+Use Shift+1 to fit the board. Pinch the trackpad to zoom around the pointer.
+Two-finger scrolling pans the canvas without resizing the UI. At 200% zoom
+or above, moving near a visible 5-unit grid point snaps the selection together.
+Release preserves the previewed spacing. Hover or focus icon
 buttons for their action names. Below 768px the bottom controls use two rows,
 and the properties button opens the collapsible inspector. Number and hex fields
 keep incomplete input as a local draft: Enter or blur commits once, Escape

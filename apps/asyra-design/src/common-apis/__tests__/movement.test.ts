@@ -5,40 +5,49 @@ import { movementApis } from '../movement'
 
 const core = vi.hoisted(() => ({
   readElementPropertyValues: vi.fn(),
+  syncComputedToProperty: vi.fn(),
   getElementComputedReader: vi.fn()
 }))
 
 vi.mock('../../contexts', () => ({ default: core }))
 
-it('reads only the ordered position fields and samples presentation on each gesture', () => {
+it('borrows ordered Core values for the gesture and propagates a rejected position', () => {
   const ids = ['b', 'a']
+  const values = [Float64Array.of(2, 1), Float64Array.of(3, 4)]
 
-  core.readElementPropertyValues.mockReturnValue([
-    [2, 1],
-    [3, 4]
-  ])
-  const get = vi.fn((key: string) => (key === 'x' ? 2 : 3))
-
-  core.getElementComputedReader.mockReturnValue({ get })
-
-  const targets = movementApis.targets(ids)
-
+  core.readElementPropertyValues.mockReturnValue(values)
+  expect(movementApis.origins(ids)).toBe(values)
   expect(core.readElementPropertyValues).toHaveBeenCalledExactlyOnceWith(
     ids,
     PropertyTypes.POSITION,
     ['x', 'y']
   )
-  expect(get.mock.calls.flat()).toEqual(['x', 'y', 'x', 'y'])
-  expect(targets[0].presented).toBe(targets[0].authored)
-  expect(targets[1]).toEqual({
-    elementId: 'a',
-    authored: { x: 1, y: 4 },
-    presented: { x: 2, y: 3 }
+  core.readElementPropertyValues.mockImplementationOnce(() => {
+    throw Error('Missing move target position')
   })
-  get.mockReturnValue(7)
-  expect(movementApis.targets(ids)[0].presented).toEqual({ x: 7, y: 7 })
-  core.getElementComputedReader.mockReturnValue(undefined)
-  expect(() => movementApis.targets(ids)).toThrow(
+  expect(() => movementApis.origins(ids)).toThrow(
     'Missing move target position'
   )
+})
+
+it('samples ordinary edit positions once without querying any Computed reader', () => {
+  vi.clearAllMocks()
+  core.readElementPropertyValues.mockReturnValue([
+    Float64Array.of(1),
+    Float64Array.of(4)
+  ])
+  core.getElementComputedReader.mockReturnValue({ get: vi.fn(() => 1) })
+  movementApis.origins(['a'])
+  expect(core.getElementComputedReader).not.toHaveBeenCalled()
+})
+
+it('syncs only the gesture fields once in order without an App reader', () => {
+  vi.clearAllMocks()
+  movementApis.commit(['b', 'a'], ['y'])
+  expect(core.syncComputedToProperty).toHaveBeenCalledExactlyOnceWith(
+    ['b', 'a'],
+    ['y']
+  )
+  expect(core.getElementComputedReader).not.toHaveBeenCalled()
+  expect(core.readElementPropertyValues).not.toHaveBeenCalled()
 })

@@ -257,7 +257,7 @@ for (const recoverInitialFailure of [false, true]) {
 
           const [whole, crown, , , base] = captured
           const crownId = inspections[1].elementId
-          const child = core.getElementData(crownId)?.children?.[0]
+          const [child] = core.getElementChildren(crownId, 0, 1).elementIds
 
           if (!child) {
             throw new Error('Recorded crown child is missing')
@@ -408,10 +408,9 @@ test('profiles the recorded checkpoint at the real transport worker boundary', a
   const evidence = await page.evaluate(
     async ({ fileId, endpoint }) => {
       const started = performance.now()
-      const worker = new Worker(
-        '/src/collaboration/collaboration-transport-worker.ts',
-        { type: 'module' }
-      )
+      const worker = new Worker('/e2e/fixtures/__tests__/transport-worker.ts', {
+        type: 'module'
+      })
       const timings: unknown[] = []
 
       try {
@@ -610,8 +609,11 @@ test('reuses saved Taipei101 mechanical coverage without per-target canonical re
         .slice(0, 128)
         .map((check) => check.elementId)
       const before = { ...counts }
-      const first = []
-      const second = []
+      type Measurement = Awaited<
+        ReturnType<typeof reviewer.reconcile>
+      >['measurements'][number]
+      const first: Measurement[] = []
+      const second: Measurement[] = []
 
       for (const output of [first, second]) {
         for (let offset = 0; offset < ids.length; offset += 64) {

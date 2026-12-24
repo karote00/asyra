@@ -382,12 +382,17 @@ Managed property bridges:
 - `setUIProperty<T>(key: string, value: T): void`
 - `getUIPropertySubject<T>(key: string): BehaviorSubject<T> | undefined`
 - `onUIPropertyChange<T>(key: string, callback: (value: T) => void): () => void`
+- `syncComputedToProperty(elementIds: readonly string[], keys: readonly string[], options?: EVENT_OPTIONS): PropertyMutationReceipt`
+  - reads the named live inputs for each selected element during target resolution
+    and submits them through the same validation and write path as
+    `updateElementProperties`. Supply unique active IDs and unique registered
+    input keys. Empty selections or key lists produce an empty receipt.
 - `updateElementProperties(updates: readonly ElementPropertyValuesUpdate[], options?: EVENT_OPTIONS): PropertyMutationReceipt`
   - replaces complete canonical property field values for one or many elements
     after one resolved Scene target set and one prepared Props mutation batch
 - `patchElementProperties(patches: readonly ElementPropertyPatchUpdate[], options?: EVENT_OPTIONS): PropertyMutationReceipt`
   - applies typed ordered record set/remove deltas through the same prepared
-    owner boundary; both plural APIs return immutable `{ acceptedIds, changed }`.
+    owner boundary. These plural APIs return immutable `{ acceptedIds, changed }`.
     IDs are accepted targets, not necessarily modified targets; changed is derived
     from canonical apply evidence, including bindings and retired property graphs.
     The same receipt applies to updatePropertyComponents, owner property intents
@@ -883,6 +888,9 @@ See `packages/collaboration.md` and
 
 - default `uiContext` singleton
 - `UIContext` class
+- `UIContext.observeSelection(bind)` connects direct IDs to property updates.
+  `PropertyRegistration.collect` can combine aggregates in one traversal of
+  the live inputs. See [UI Context](packages/ui-context.md#direct-selection).
 - `propertyRegistry` (ui-context derived UI property registry, unrelated to props-manager element property registry)
 - `PropertyComputeContext<TElementData>.elements` exposes
   `ComputedAttrs & TElementData` to app callbacks

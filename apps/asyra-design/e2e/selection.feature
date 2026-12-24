@@ -23,11 +23,37 @@ Feature: Element Selection
     When I drag an empty canvas area covering the elements
     Then the elements inside the dragged area should be selected
 
+  # Test: playwright apps/asyra-design/e2e/selection.spec.ts :: Element Selection > projects area-selection preview before pointer release
+  Scenario: Preview area membership locally
+    Given I start an area selection on empty canvas
+    When the rectangle includes an element
+    Then I see the selection before any shared selection delivery
+    And release creates one reversible selection change
+
+  # Test: playwright apps/asyra-design/e2e/selection.spec.ts :: Element Selection > commits the current area-selection preview once on wheel interruption
+  Scenario: Interrupt a live area selection with the wheel
+    Given I have a new area selection while the pointer is down
+    When the wheel interrupts the gesture before release
+    Then the last selection is committed once and the later release has no effect
+    And Undo and Redo restore the previous and final memberships
+
   # Test: playwright apps/asyra-design/e2e/selection.spec.ts :: Element Selection > should drag selected element to a new position
   Scenario: Drag selected element to move
     Given an element is selected on canvas
     When I drag from the selected element to a new position
     Then the selected element should update its canvas position
+
+  # Test: vitest apps/asyra-design/src/features/move-elements/__tests__/feature.test.ts :: move canvas hierarchy target handoff > presents a distinct release once and commits the retained net changes
+  Scenario: Movement returns one axis at release
+    Given a selection has moved along two axes
+    When the release sample restores one axis
+    Then the last preview includes the return and the transaction writes the remaining displacement
+
+  # Test: vitest apps/asyra-design/src/features/move-elements/__tests__/feature.test.ts :: move canvas hierarchy target handoff > presents and commits release-only movement beyond the threshold
+  Scenario: Release arrives without an intermediate move
+    Given the pointer is down on a selected shape
+    When the next event is a release beyond the movement threshold
+    Then the release position is previewed and committed once
 
   # Test: playwright apps/asyra-design/e2e/selection.spec.ts :: Element Selection > should drag hovered unlocked element even when not preselected
   Scenario: Drag unselected unlocked element to move

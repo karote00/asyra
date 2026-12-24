@@ -23,6 +23,54 @@ describe('UIContext', () => {
     expect(uiContext.get<number>('zoom')).toBe(1)
   })
 
+  it('shares one ID read across pending fields and publishes in registration order', () => {
+    const ui = new UIContext()
+    const resolve = vi.fn(
+      (id: string) =>
+        ({
+          id,
+          x: Number(id),
+          width: 10
+        }) as ComputedAttrs
+    )
+    const getList = vi.fn((): ComputedAttrs[] => [])
+    const selection = ui.observeSelection((selectedIds) => ({
+      selectedIds,
+      getComputed: resolve,
+
+      get elements() {
+        return getList()
+      }
+    }))
+    const order: string[] = []
+
+    for (const key of ['x', 'width']) {
+      ui.registerProperty(key, {
+        defaultValue: 0,
+        aggregate: true,
+        triggers: { onSelectionChange: true }
+      })
+      ui.onChange(key, () => order.push(key))
+    }
+
+    order.length = 0
+    const ids = new Set(['1', '2', '3'])
+
+    selection.select(ids)
+    expect(order).toEqual(['x', 'width'])
+    expect(ui.get('x')).toBe(MIXED_STRING)
+    expect(ui.get('width')).toBe(10)
+    expect(resolve.mock.calls.flat()).toEqual([...ids])
+    expect(getList).not.toHaveBeenCalled()
+    selection.select(new Set())
+    expect(ui.get('width')).toBe(0)
+    expect(resolve).toHaveBeenCalledTimes(3)
+    selection.dispose()
+    selection.select(ids)
+    expect(ids.size).toBe(3)
+    expect(resolve).toHaveBeenCalledTimes(3)
+  })
+
   it('should sync values from a source observable', () => {
     const source$ = new BehaviorSubject<number>(1)
 

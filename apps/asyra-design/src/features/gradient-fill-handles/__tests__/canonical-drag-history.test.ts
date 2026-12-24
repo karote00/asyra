@@ -2,8 +2,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 interface CapturedSessionDefinition {
+  readonly execution?: (snapshot: unknown) => unknown
   readonly session?: {
     readonly onUpdate?: (
+      snapshot: unknown,
+      state: Record<string, unknown>
+    ) => unknown
+    readonly onCancel?: (
       snapshot: unknown,
       state: Record<string, unknown>
     ) => unknown
@@ -22,6 +27,11 @@ const mocks = vi.hoisted(() => ({
   getCanvasPositionFromClient: vi.fn(
     (position: { x: number; y: number }) => position
   ),
+  active: vi.fn(() => ({ elementId: 'element-a', fillId: 'fill-a' })),
+  geometry: vi.fn(),
+  mode: vi.fn(() => false),
+  previewFill: vi.fn(),
+  discardPaintPreview: vi.fn(),
   updateFillField: vi.fn()
 }))
 
@@ -41,20 +51,32 @@ vi.mock('@asyra/core', async (importOriginal) => ({
 
 vi.mock('../../../common-apis', () => ({
   cursorApis: {
-    setCanvasCursor: vi.fn()
+    setCanvasCursor: vi.fn(),
+    resetCanvasCursor: vi.fn()
   },
   elementApis: {
+    hasMovedBeyondThreshold: () => true,
+
     getMousePosInWorkspace: mocks.getMousePosInWorkspace
   },
   fillApis: {
+    getGradientHandleGeometry: mocks.geometry,
     getCanvasPositionFromClient: mocks.getCanvasPositionFromClient,
+    previewFill: mocks.previewFill,
+    discardPaintPreview: mocks.discardPaintPreview,
     updateFillField: mocks.updateFillField
   },
-  selectionApis: {},
-  systemContextApis: {}
+  selectionApis: { getSelectedIds: () => ['element-a'] },
+  systemContextApis: {
+    getActiveGradientFill: mocks.active,
+    getPathEditingMode: mocks.mode,
+    setHoveredGradientStop: vi.fn(),
+    setSelectedGradientHandle: vi.fn(),
+    setHoveredGradientHandle: vi.fn()
+  }
 }))
 
-import { FeatureNames } from '../../../constants'
+import { FeatureNames, PrimaryToolType } from '../../../constants'
 import '../feature'
 
 const gradient = {
@@ -87,53 +109,103 @@ describe('Gradient canonical drag History', () => {
     vi.stubGlobal('cancelAnimationFrame', vi.fn())
   })
 
-  it('publishes handle frames immediately, replaces local History, and adds no mouse-up replay', () => {
-    const session = mocks.definitions.get(
-      FeatureNames.DRAG_GRADIENT_HANDLE
-    )?.session
-    const state = {
-      elementId: 'element-a',
-      fillId: 'fill-a',
-      handleIndex: 0,
-      dragStartWorkspacePos: { x: 0, y: 0 },
-      initialGradient: gradient,
-      latestGradient: gradient,
-      width: 100,
-      height: 100,
-      pendingWorkspacePos: null,
-      rafId: null,
-      isDragging: false,
-      previousSelectedHandle: null,
-      previousHoveredHandle: null
+  it('resolves paint geometry once per eligible input across both hover participants', () => {
+    const handles = mocks.definitions.get(FeatureNames.HOVER_GRADIENT_HANDLE)
+    const stops = mocks.definitions.get(FeatureNames.HOVER_GRADIENT_STOP)
+
+    const hover = () => {
+      const sample = {
+        primaryTool: PrimaryToolType.SELECT,
+        mousePosition: { x: 0, y: 0 }
+      }
+
+      handles?.execution?.(sample)
+      stops?.execution?.(sample)
     }
 
-    session?.onUpdate?.(
-      {
-        mouseDragging: true,
-        mousePosition: { x: 25, y: 30 }
-      },
-      state
-    )
-    scheduledFrame?.(0)
-
-    expect(mocks.updateFillField).toHaveBeenLastCalledWith(
-      'element-a',
-      'fill-a',
-      'gradient',
-      expect.any(Object),
-      {
-        sharedDelivery: 'immediate',
-        history: {
-          mode: 'replace-latest',
-          key: 'gradient-fill-handle:geometry'
-        }
-      }
-    )
-
-    mocks.updateFillField.mockClear()
-    session?.onEnd?.({}, state)
-    expect(mocks.updateFillField).not.toHaveBeenCalled()
+    mocks.mode.mockReturnValue(true)
+    hover()
+    expect(mocks.geometry).not.toHaveBeenCalled()
+    mocks.mode.mockReturnValue(false)
+    mocks.geometry.mockReturnValue({
+      fill: { gradient },
+      canvasHandles: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 }
+      ]
+    })
+    hover()
+    expect(mocks.geometry).toHaveBeenCalledOnce()
+    mocks.geometry.mockReturnValue(null)
+    hover()
+    expect(mocks.geometry).toHaveBeenCalledTimes(2)
   })
+
+  it.each(['release', 'interruption', 'discard'])(
+    'settles pending local handle samples on %s',
+    (finish) => {
+      const session = mocks.definitions.get(
+        FeatureNames.DRAG_GRADIENT_HANDLE
+      )?.session
+      const state = {
+        elementId: 'element-a',
+        fillId: 'fill-a',
+        handleIndex: 0,
+        dragStartClientPos: { x: 0, y: 0 },
+        dragStartWorkspacePos: { x: 0, y: 0 },
+        initialGradient: gradient,
+        latestGradient: gradient,
+        width: 100,
+        height: 100,
+        pendingWorkspacePos: null,
+        rafId: null,
+        isDragging: false,
+        previousSelectedHandle: null,
+        previousHoveredHandle: null
+      }
+
+      session?.onUpdate?.(
+        {
+          mouseDragging: true,
+          mousePosition: { x: 25, y: 30 }
+        },
+        state
+      )
+      scheduledFrame?.(0)
+
+      expect(mocks.previewFill).toHaveBeenCalledOnce()
+      expect(mocks.updateFillField).not.toHaveBeenCalled()
+      const lastPreview = state.latestGradient
+
+      session?.onUpdate?.(
+        { mouseDragging: true, mousePosition: { x: 50, y: 60 } },
+        state
+      )
+      if (finish === 'discard') {
+        session?.onCancel?.({}, state)
+        expect(mocks.discardPaintPreview).toHaveBeenCalledExactlyOnceWith([
+          'element-a'
+        ])
+        expect(mocks.updateFillField).not.toHaveBeenCalled()
+        expect(state.pendingWorkspacePos).toBeNull()
+        expect(state.rafId).toBeNull()
+
+        return
+      }
+
+      session?.onEnd?.(
+        { detail: { cancelled: finish === 'interruption' } },
+        state
+      )
+      expect(state.latestGradient).not.toEqual(lastPreview)
+      expect(mocks.updateFillField).toHaveBeenCalledExactlyOnceWith(
+        'element-a',
+        'fill-a',
+        'gradient',
+        state.latestGradient
+      )
+    }
+  )
 
   it.each(['radial', 'angular', 'diamond'])(
     'preserves the %s display center when dragging the outer handle',
@@ -146,6 +218,7 @@ describe('Gradient canonical drag History', () => {
         elementId: 'element-a',
         fillId: 'fill-a',
         handleIndex: 1,
+        dragStartClientPos: { x: 0, y: 0 },
         dragStartWorkspacePos: { x: 0, y: 0 },
         initialGradient,
         latestGradient: initialGradient,
@@ -163,7 +236,7 @@ describe('Gradient canonical drag History', () => {
         state
       )
       scheduledFrame?.(0)
-      const updated = mocks.updateFillField.mock.calls[0]?.[3]
+      const updated = mocks.previewFill.mock.calls[0]?.[2].gradient
 
       expect(updated.gradientHandles).toEqual([
         { x: -0.25, y: -0.3 },
@@ -174,7 +247,7 @@ describe('Gradient canonical drag History', () => {
     }
   )
 
-  it('publishes stop frames with the same canonical immediate History contract and no mouse-up replay', () => {
+  it('keeps stop samples local and writes the last gradient once on interruption', () => {
     const session = mocks.definitions.get(
       FeatureNames.DRAG_GRADIENT_STOP
     )?.session
@@ -208,22 +281,14 @@ describe('Gradient canonical drag History', () => {
     )
     scheduledFrame?.(0)
 
-    expect(mocks.updateFillField).toHaveBeenLastCalledWith(
+    expect(mocks.previewFill).toHaveBeenCalledOnce()
+    expect(mocks.updateFillField).not.toHaveBeenCalled()
+    session?.onEnd?.({ detail: { cancelled: true } }, state)
+    expect(mocks.updateFillField).toHaveBeenCalledExactlyOnceWith(
       'element-a',
       'fill-a',
       'gradient',
-      expect.any(Object),
-      {
-        sharedDelivery: 'immediate',
-        history: {
-          mode: 'replace-latest',
-          key: 'gradient-fill-stop:position'
-        }
-      }
+      state.latestGradient
     )
-
-    mocks.updateFillField.mockClear()
-    session?.onEnd?.({}, state)
-    expect(mocks.updateFillField).not.toHaveBeenCalled()
   })
 })

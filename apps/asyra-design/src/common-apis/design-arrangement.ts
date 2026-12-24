@@ -34,7 +34,7 @@ export interface ArrangementApis {
 }
 const options = { undoable: true, sharedDelivery: 'immediate' } as const
 const defaultApis: ArrangementApis = {
-  read: (id) => core.getElementData(id),
+  read: (id) => core.getElementMetadata(id),
 
   geometry: (id) =>
     core.getElementComputedData(id, ['x', 'y', 'width', 'height']),

@@ -346,6 +346,14 @@ The exact implementation boundary is Inspector step
 
 5. Selection transaction contract
 
+- `beginSelectionPreview(channel)` opens one local gesture per registered
+  channel. `update(ids)` applies live membership to the selection owner and
+  signals the matching runtime through the local applied-event stream.
+  Rollback also reports restored membership to that runtime.
+  `commit(options)` records one reversible change if membership differs from
+  the start. `cancel()` restores the initial selection locally. A replaced
+  channel cannot receive updates from its retired gesture.
+
 - Core selection APIs record the reversible change and apply canonical
   SelectionManager state before the transaction boundary closes, so Factory
   validators observe the final selection rather than a delayed shared projection
@@ -404,7 +412,14 @@ The exact implementation boundary is Inspector step
   facades preserve the last successfully projected strategy source origin
   together with the current Render transform, so an App does not mix pending
   source geometry with a previous Render frame.
-- Canonical element-property edits go through the plural
+- When the live fields are ready to store in their current coordinate space,
+  call `core.syncComputedToProperty(ids, keys, options)` in the edit transaction.
+  Each selected element must expose each key as a writable property input.
+  Core reads only those keys and returns an immutable mutation receipt. Invalid
+  targets, missing values and nonfinite numbers fail before any write. Keep
+  the transaction boundary in the caller. For a change of parent space, convert
+  the pose first and submit the converted values with `updateElementProperties`.
+- To submit explicit values, use the plural
   `updateElementProperties(...)` replacement API or
   `patchElementProperties(...)` record-delta API. These APIs preserve selected-owner intent through the same property-intent
   coordinator: inherited values become sparse overrides rather than shared-source

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   elementApis,
   movementApis,
@@ -9,6 +9,7 @@ import {
 } from '../../common-apis'
 import { PrimaryToolType } from '../../constants'
 import * as canvasHierarchyTargetApis from '../../controllers/canvas-hierarchy-target'
+import * as elementSelection from '../../controllers/element-selection'
 import { createElementSession } from '../create-element'
 import { moveElementsSession } from '../move-elements'
 
@@ -82,12 +83,15 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
   })
 
   it('keeps creation local and sends sizing samples to computed data', () => {
+    vi.spyOn(elementApis, 'getMousePosInWorkspace').mockImplementation(
+      ({ x, y }) => ({ x: x + 10, y: y + 20 })
+    )
     const state = createElementSession.onStart?.(createStartSnapshot as never)
 
     expect(elementApis.createElement).toHaveBeenCalledWith(
       {
         type: PrimaryToolType.RECTANGLE,
-        clientPosition: { x: 0, y: 0 },
+        workspacePosition: { x: 10, y: 20 },
         parentId: 'workspace'
       },
       { sharedDelivery: 'immediate' }
@@ -108,7 +112,7 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
     expect(movementApis.preview).toHaveBeenCalledWith([
       {
         elementId: 'element-created',
-        values: { x: 0, y: 0, width: 30, height: 40 }
+        values: { x: 10, y: 20, width: 30, height: 40 }
       }
     ])
     expect(elementApis.changeElementGeometry).not.toHaveBeenCalled()
@@ -161,78 +165,74 @@ describe('Asyra Design canonical collaboration delivery timeline', () => {
     )
   })
 
-  it('previews geometry locally and authors each final position once', () => {
-    const state = {
-      dragStartWorkspacePos: { x: 0, y: 0 },
-      targets: [
-        {
-          elementId: 'element-a',
-          authored: { x: 10, y: 20 },
-          presented: { x: 10, y: 20 }
-        },
-        {
-          elementId: 'element-b',
-          authored: { x: 30, y: 40 },
-          presented: { x: 30, y: 40 }
-        }
-      ],
-      latest: null,
-      startedFromSelectionBounds: true
-    }
-    const snapshot = {
-      primaryTool: PrimaryToolType.SELECT,
-      mousePosition: { x: 5, y: 7 },
-      mouseDragStart: { x: 0, y: 0 },
-      mouseDragging: true
-    }
-    const target = [
-      { elementId: 'element-a', values: { x: 15, y: 27 } },
-      { elementId: 'element-b', values: { x: 35, y: 47 } }
-    ]
+  it.each([
+    { x: 5, y: 7, previews: 1 },
+    { x: 6, y: 8, previews: 2 }
+  ])(
+    'previews locally and commits the final positions once at ($x, $y)',
+    ({ x, y, previews }) => {
+      const ids = ['element-a', 'element-b']
 
-    moveElementsSession.onUpdate?.(snapshot as never, state as never)
-
-    expect(movementApis.preview).toHaveBeenCalledWith(target)
-    expect(movementApis.commit).not.toHaveBeenCalled()
-    moveElementsSession.onEnd?.(snapshot as never, state as never)
-    expect(movementApis.commit).toHaveBeenCalledExactlyOnceWith(target)
-    expect(movementApis.preview).toHaveBeenCalledOnce()
-    expect(elementApis.normalizeGroupGeometryForElements).not.toHaveBeenCalled()
-  })
-
-  it('delivers a newer final multi-element pointer position on mouse up', () => {
-    const state = {
-      dragStartWorkspacePos: { x: 0, y: 0 },
-      targets: [
-        {
-          elementId: 'element-a',
-          authored: { x: 10, y: 20 },
-          presented: { x: 10, y: 20 }
-        },
-        {
-          elementId: 'element-b',
-          authored: { x: 30, y: 40 },
-          presented: { x: 30, y: 40 }
-        }
-      ],
-      latest: { x: 5, y: 7 },
-      startedFromSelectionBounds: true
-    }
-
-    moveElementsSession.onEnd?.(
-      {
+      vi.spyOn(elementSelection, 'selectedElements').mockReturnValue(
+        new Set(ids)
+      )
+      vi.spyOn(elementApis, 'isElementLocked').mockReturnValue(false)
+      vi.spyOn(systemContextApis, 'getPathEditingMode').mockReturnValue(false)
+      vi.spyOn(movementApis, 'origins').mockReturnValue([
+        new Float64Array([10, 30]),
+        new Float64Array([20, 40])
+      ])
+      const press = {
         primaryTool: PrimaryToolType.SELECT,
-        mousePosition: { x: 6, y: 8 },
+        hoveredElementId: ids[0],
+        mousePosition: { x: 0, y: 0 },
         mouseDragStart: { x: 0, y: 0 },
         mouseDragging: false
-      } as never,
-      state as never
-    )
+      }
+      const state = moveElementsSession.onStart(press as never)
 
-    expect(movementApis.commit).toHaveBeenCalledWith([
-      { elementId: 'element-a', values: { x: 16, y: 28 } },
-      { elementId: 'element-b', values: { x: 36, y: 48 } }
-    ])
-    expect(elementApis.normalizeGroupGeometryForElements).not.toHaveBeenCalled()
-  })
+      assert.isNotNull(state)
+
+      const expectPreview = (dx: number, dy: number) => {
+        expect(movementApis.preview).toHaveBeenLastCalledWith({
+          elementIds: ids,
+          fields: [
+            expect.objectContaining({
+              key: 'x',
+              values: new Float64Array([10 + dx, 30 + dx])
+            }),
+            expect.objectContaining({
+              key: 'y',
+              values: new Float64Array([20 + dy, 40 + dy])
+            })
+          ]
+        })
+      }
+
+      moveElementsSession.onUpdate(
+        {
+          ...press,
+          mousePosition: { x: 5, y: 7 },
+          mouseDragging: true
+        } as never,
+        state
+      )
+      expectPreview(5, 7)
+      expect(movementApis.commit).not.toHaveBeenCalled()
+      moveElementsSession.onEnd(
+        { ...press, mousePosition: { x, y } } as never,
+        state
+      )
+      expectPreview(x, y)
+      expect(movementApis.preview).toHaveBeenCalledTimes(previews)
+      expect(movementApis.commit).toHaveBeenCalledExactlyOnceWith(ids, [
+        'x',
+        'y'
+      ])
+      expect(movementApis.preview).toHaveBeenCalledBefore(movementApis.commit)
+      expect(
+        elementApis.normalizeGroupGeometryForElements
+      ).not.toHaveBeenCalled()
+    }
+  )
 })

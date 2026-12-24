@@ -38,7 +38,7 @@ export class PixiBatchPartitions {
 
     if (!blocks) {
       if (
-        parent instanceof Graphics ||
+        (parent instanceof Graphics && !parent.isRenderGroup) ||
         parent instanceof Mesh ||
         parent.children.length < PARTITION_CHILD_LIMIT
       ) {

@@ -48,7 +48,7 @@ export const layerHierarchyMoveSession = {
       return null
     }
 
-    const requestedSelection = detail.source.requestedSourceSelection
+    const requestedSelection = detail.source.elementIds
 
     if (!idsEqual(selectionApis.getSelectedIds(), requestedSelection)) {
       selectElements([...requestedSelection])

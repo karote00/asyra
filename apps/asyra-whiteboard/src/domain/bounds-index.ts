@@ -33,7 +33,7 @@ function cellKey(x: number, y: number): CellKey {
     : `${x}:${y}`
 }
 
-function cells(box: Rect): CellKey[] | null {
+function cellRange(box: Rect) {
   const left = Math.floor(box.x / CELL_SIZE),
     right = Math.floor((box.x + box.width) / CELL_SIZE)
   const top = Math.floor(box.y / CELL_SIZE),
@@ -43,6 +43,17 @@ function cells(box: Rect): CellKey[] | null {
     return null
   }
 
+  return { left, right, top, bottom }
+}
+
+function cells(box: Rect): CellKey[] | null {
+  const range = cellRange(box)
+
+  if (!range) {
+    return null
+  }
+
+  const { left, right, top, bottom } = range
   const result: CellKey[] = []
 
   for (let x = left; x <= right; x++) {
@@ -54,16 +65,20 @@ function cells(box: Rect): CellKey[] | null {
   return result
 }
 
+interface Entry {
+  id: string
+  bounds: Rect
+  cells: CellKey[] | null
+  visited: number
+}
+
 /** Projection-owned spatial membership, updated from admitted world-pose deltas. */
 export class BoundsIndex {
-  private entries = new Map<
-    string,
-    { bounds: Rect; cells: CellKey[] | null; visited: number }
-  >()
+  private entries = new Map<string, Entry>()
 
-  private buckets = new Map<CellKey, Set<string>>()
+  private buckets = new Map<CellKey, Set<Entry>>()
 
-  private large = new Set<string>()
+  private large = new Set<Entry>()
 
   private queryId = 0
 
@@ -126,15 +141,21 @@ export class BoundsIndex {
       this.delete(id)
     }
 
-    this.entries.set(id, { bounds, cells: keys, visited: 0 })
+    const entry = { id, bounds, cells: keys, visited: 0 }
+
+    this.entries.set(id, entry)
     if (!keys) {
-      this.large.add(id)
+      this.large.add(entry)
     } else {
       for (const key of keys) {
-        const bucket = this.buckets.get(key) ?? new Set<string>()
+        let bucket = this.buckets.get(key)
 
-        bucket.add(id)
-        this.buckets.set(key, bucket)
+        if (!bucket) {
+          bucket = new Set<Entry>()
+          this.buckets.set(key, bucket)
+        }
+
+        bucket.add(entry)
       }
     }
   }
@@ -146,11 +167,11 @@ export class BoundsIndex {
       return
     }
 
-    this.large.delete(id)
+    this.large.delete(entry)
     for (const key of entry.cells ?? []) {
       const bucket = this.buckets.get(key)
 
-      bucket?.delete(id)
+      bucket?.delete(entry)
       if (!bucket?.size) {
         this.buckets.delete(key)
       }
@@ -159,45 +180,73 @@ export class BoundsIndex {
     this.entries.delete(id)
   }
 
-  // A query stamp de-duplicates candidates across cells without allocating
-  // a Set per moving obstacle. Visitors only append to the caller's result.
-  private visit(bounds: Rect, collect: (id: string, box: Rect) => void) {
+  // The same entry belongs to every occupied cell. Visit a candidate once
+  // across both regions without invalidating the gap between them.
+  private visit(
+    bounds: Rect,
+    collect: (id: string, box: Rect) => void,
+    other?: Rect
+  ) {
     if (!this.entries.size) {
       return
     }
 
     bounds = this.shifted(bounds, -1)
-    const keys = cells(bounds)
+    const next = other && this.shifted(other, -1)
     const stamp = ++this.queryId
 
-    const check = (id: string) => {
-      const entry = this.entries.get(id)
-
-      if (!entry || entry.visited === stamp) {
+    const check = (entry: Entry) => {
+      if (entry.visited === stamp) {
         return
       }
 
       entry.visited = stamp
       this.checks++
-      if (intersects(bounds, entry.bounds)) {
-        collect(id, entry.bounds)
+      if (
+        intersects(bounds, entry.bounds) ||
+        (next && intersects(next, entry.bounds))
+      ) {
+        collect(entry.id, entry.bounds)
       }
     }
 
-    if (!keys) {
-      this.entries.forEach((_, id) => check(id))
+    const first = cellRange(bounds)
+    const second = next && cellRange(next)
+
+    if (!first || second === null) {
+      this.entries.forEach(check)
 
       return
     }
 
+    const scan = ({
+      left,
+      right,
+      top,
+      bottom
+    }: NonNullable<ReturnType<typeof cellRange>>) => {
+      for (let x = left; x <= right; x++) {
+        for (let y = top; y <= bottom; y++) {
+          this.buckets.get(cellKey(x, y))?.forEach(check)
+        }
+      }
+    }
+
     this.large.forEach(check)
-    for (const key of keys) {
-      this.buckets.get(key)?.forEach(check)
+    scan(first)
+    if (
+      second &&
+      (first.left !== second.left ||
+        first.right !== second.right ||
+        first.top !== second.top ||
+        first.bottom !== second.bottom)
+    ) {
+      scan(second)
     }
   }
 
-  collectIds(bounds: Rect, ids: Set<string>) {
-    this.visit(bounds, (id) => ids.add(id))
+  collectIds(bounds: Rect, ids: Set<string>, other?: Rect) {
+    this.visit(bounds, (id) => ids.add(id), other)
   }
 
   queryEntries(bounds: Rect) {

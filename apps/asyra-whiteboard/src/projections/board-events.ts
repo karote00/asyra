@@ -17,8 +17,17 @@ type Computed =
 
 export type AppliedFields = Set<string>
 
+export interface RootSelection {
+  order?: object
+  revision: number
+  workspace: string
+  selection: ReadonlySet<string>
+}
+
 interface BoardConsumer {
+  rootSelection?: RootSelection
   readonly revision: number
+  readonly hasContainers: boolean
   readonly nodes: BoardReaders['nodes']
   refresh(ids: readonly string[], fields: Map<string, AppliedFields>): void
   translate(ids: ReadonlySet<string>, dx: number, dy: number): void
@@ -127,23 +136,13 @@ function translateFields(
 export function observeBoard(core: Core, board: BoardConsumer) {
   const selection = core.getUIPropertySubject<Set<string>>('elementSelection')
 
-  let roots:
-    | {
-        order: object
-        revision: number
-        workspace: string
-        selection: ReadonlySet<string>
-      }
-    | undefined
-
   const apply: Parameters<Core['subscribeToAppliedChanges']>[0] = (
     events,
     numeric
   ) => {
     if (
       numeric?.translation &&
-      numeric.keys.includes('x') &&
-      numeric.keys.includes('y')
+      numeric.keys.every((key) => key === 'x' || key === 'y')
     ) {
       const selected = selection?.getValue()
 
@@ -153,11 +152,13 @@ export function observeBoard(core: Core, board: BoardConsumer) {
         // ID unique, so equality in either direction identifies the selection.
         // Selection replaces its Set on membership changes. Clear is
         // covered by size. The scene order expires on rebind or reversal.
-        let matched =
-          roots?.order === numeric.order &&
+        const roots = board.rootSelection
+        const sameSelection =
+          roots !== undefined &&
           roots.revision === board.revision &&
           roots.workspace === workspace &&
           roots.selection === selected
+        let matched = sameSelection && roots?.order === numeric.order
 
         if (!matched) {
           const ids = selected.values()
@@ -168,21 +169,24 @@ export function observeBoard(core: Core, board: BoardConsumer) {
             const { id } = rows[reverse ? rows.length - 1 - i : i].payload
 
             return (
-              ids.next().value === id && board.nodes.isRootShape(id, workspace)
+              ids.next().value === id &&
+              (sameSelection ||
+                !board.hasContainers ||
+                board.nodes.isRootShape(id, workspace))
             )
           })
         }
 
         if (matched) {
-          const axis = numeric.keys[0] === 'x' ? 0 : 1
+          const { keys, translation } = numeric
           const revision = board.revision
 
           board.translate(
             selected,
-            numeric.translation[axis],
-            numeric.translation[1 - axis]
+            translation[keys.indexOf('x')] ?? 0,
+            translation[keys.indexOf('y')] ?? 0
           )
-          roots = {
+          board.rootSelection = {
             order: numeric.order,
             revision: revision + 1,
             workspace,
@@ -244,10 +248,6 @@ export function observeBoard(core: Core, board: BoardConsumer) {
       const { payload } = event as Computed
       const id = payload.id
 
-      if (!board.nodes.has(id)) {
-        continue
-      }
-
       const add = (key: string) => {
         if (!Object.hasOwn(DEFAULT_VALUES, key)) {
           return
@@ -256,6 +256,10 @@ export function observeBoard(core: Core, board: BoardConsumer) {
         let detail = fields.get(id)
 
         if (!detail) {
+          if (!board.nodes.has(id)) {
+            return
+          }
+
           detail = new Set()
           fields.set(id, detail)
         }

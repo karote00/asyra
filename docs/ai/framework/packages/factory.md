@@ -49,11 +49,12 @@ infrastructure.
 - every event emitted by a custom inverter must itself have a built-in or
   registered inverse contract; replay executes registered output inverters far
   enough to reject an empty output before canonical apply
-- journal entries retain owner-produced changes and their `DataTypes` values,
-  including symbol values and nested `undefined`, without copying or coercion
-- canonical events, History and local shared delivery use the same handed-off
-  values; producers and observers respect ownership instead of mutating retained
-  payloads. Factory does not clone, freeze or snapshot data to record it.
+- committed History owns its reversible values. Factory detaches mutable
+  inputs, preserving symbols, nested `undefined` and shared references inside
+  the snapshot. A batch issued as an already detached owner snapshot can be
+  reused. A shallow freeze alone does not establish that contract.
+- ordinary observers consume read-only deliveries. A replay handler receiving
+  mutable values can adopt them without changing the stored Undo or Redo data.
 - Shared option projection is reused within one `updateBatch` admission and its
   inverse evidence. Mutable per-entry delivery options remain independent; a
   later batch re-reads caller options rather than retaining an identity cache.
@@ -77,13 +78,12 @@ infrastructure.
 - a registered bulk action uses this same journal and committed undo stack; it
   does not create an AI-specific or bulk-specific forward/inverse history
   artifact beside the ordinary owner events
-- successful owner apply is trusted after the event is recorded; Factory does
-  not run a post-action save, equality comparison, finalize-save,
-  full-document snapshot, or evidence-clone pass
-- canonical Props-then-Scene batches preserve owner order and payload identity
-  through journal recording, shared delivery and replay. Freezing a batch is not
-  a prerequisite for this route. External input admission belongs before the
-  canonical mutation, not in another defensive copy at each internal handoff.
+- successful owner apply is trusted after the event is recorded. History
+  retention operates on admitted reversible changes without a second
+  document save, equality scan or full-document snapshot.
+- canonical Props-then-Scene batches preserve owner order. Local observers
+  can consume the original values. Mutable application input and values
+  handed to replay handlers are isolated from the committed History.
 - ordinary mutation batches retain append-only History semantics
 - a mutation batch may explicitly opt into local gesture-keyed
   `replace-latest` History staging; its canonical owner supplies a complete
@@ -230,7 +230,9 @@ infrastructure.
   overtake deferred prerequisites. Undo/Redo and compensation retain that effective
   delivery evidence; pure deferred transactions remain commit-only.
 - `sharedDelivery: 'immediate'` completes local channel delivery during an
-  open action. All outbound document windows wait for successful settlement.
+  open action. It does not suppress journal admission or Undo. All outbound
+  document windows wait for successful settlement. Local previews use the
+  corresponding runtime API without issuing a transaction update.
 - delivery timing is independent from `undoable`; non-undoable shared changes
   also default to transaction-end unless immediate delivery is explicit
 - separate state-owner handoffs in the same synchronous immediate enqueue
@@ -550,7 +552,6 @@ and advisory observer isolation. Core tests prove instance binding and lifecycle
 Existing journal, rollback, collaboration, persistence and progressive replay
 contracts remain required. Mixed deferred hierarchy and immediate computed
 publication must reach consumers in causal order without per-property UI flushes.
-
 
 Canonical owners report `MutationRecoveryError` when pre-handoff cleanup cannot be
 verified. Factory preserves its cause/failures and reports `rollback-failed` even

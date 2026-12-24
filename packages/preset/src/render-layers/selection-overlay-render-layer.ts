@@ -1,5 +1,4 @@
 import {
-  RenderGraphics,
   VECTOR_TOKENS,
   createOverlayLayerRegistration,
   sortVectorItemsById,
@@ -18,8 +17,18 @@ import {
   transformGeometryPoint,
   type GeometryTransformMatrix,
   type PositionData,
-  type Rect
+  type Rect,
+  type SceneTreeChange
 } from '@asyra/utils'
+import {
+  getElementType,
+  groupBounds,
+  extendSelection,
+  measureSelection,
+  type RenderElementShape
+} from './selection-overlay-geometry.js'
+import { positionBatch } from '../components/position-batch.js'
+import type { SelectionOverlay, SelectionBatch } from './selection-overlay.js'
 import { SelectionChannels } from '../selection/channels.js'
 import type { PresetDependencies } from '../types.js'
 import { PresetSystemPropertyKeys } from '../system-property-keys.js'
@@ -30,17 +39,8 @@ const SELECTION_STROKE_COLOR = 0x157ae7
 export const SELECTION_OVERLAY_STROKE_WIDTH = 2
 export const SELECTION_OVERLAY_VECTOR_HOVER_STROKE_WIDTH = 2
 
-type LocalBounds = Rect
-
-interface RenderElementShape {
-  readonly __geometryLocalBounds?: LocalBounds | null
-  readonly presentationSuppressed?: boolean
-  getBounds: () => LocalBounds
-  worldTransform: GeometryTransformMatrix
-}
-
 interface ElementSelectionReader {
-  getSelectedIds: () => Iterable<string>
+  getSelectedIds: (view?: 'snapshot') => Iterable<string>
 }
 
 interface VectorComputedData {
@@ -62,20 +62,20 @@ interface SelectionOverlayRenderLayerDeps extends Pick<
   getSelection: (type: string) => ElementSelectionReader | undefined
 }
 
-const getElementSelectionIds = (deps: SelectionOverlayRenderLayerDeps) => {
+const getElementSelectionIds = (
+  deps: SelectionOverlayRenderLayerDeps
+): ReadonlySet<string> => {
   const selection = deps
     .getSelection(SelectionChannels.ELEMENT)
-    ?.getSelectedIds()
+    ?.getSelectedIds('snapshot')
 
-  if (selection instanceof Set) {
-    return selection.size
-      ? selection
-      : deps.renderSelectionStore.elementSelection
+  if (!selection) {
+    return deps.renderSelectionStore.elementSelection
   }
 
-  const ids = Array.from(selection ?? [])
-
-  return ids.length ? ids : deps.renderSelectionStore.elementSelection
+  return 'has' in selection && 'size' in selection
+    ? (selection as ReadonlySet<string>)
+    : new Set(selection)
 }
 
 export const projectWorkspacePointToOverlayScreen = (
@@ -123,7 +123,7 @@ const drawElementBoundsOutline = (
 
 const drawBoundsOutline = (
   canvas: OverlayCanvas,
-  bounds: LocalBounds,
+  bounds: Rect,
   color: number,
   width: number
 ) => {
@@ -141,138 +141,6 @@ const drawBoundsOutline = (
     color,
     width
   )
-}
-
-const getElementType = (
-  deps: Pick<PresetDependencies, 'sceneTree'>,
-  elementId: string
-) => deps.sceneTree.getElementById(elementId)?.get('type')
-
-const getGroupBoundsCorners = (
-  deps: Pick<PresetDependencies, 'sceneTree'>,
-  elementId: string,
-  element: RenderElementShape
-): [PositionData, PositionData, PositionData, PositionData] | null => {
-  const sceneElement = deps.sceneTree.getElementById(elementId)
-
-  if (!sceneElement || sceneElement.get('type') !== EntityTypes.GROUP) {
-    return null
-  }
-
-  const bounds = element.getBounds()
-  const { x, y, width, height } = bounds
-
-  if (
-    ![x, y, width, height].every(Number.isFinite) ||
-    typeof x !== 'number' ||
-    typeof y !== 'number' ||
-    typeof width !== 'number' ||
-    typeof height !== 'number' ||
-    width <= 0 ||
-    height <= 0
-  ) {
-    return null
-  }
-
-  return [
-    { x, y },
-    { x: x + width, y },
-    { x: x + width, y: y + height },
-    { x, y: y + height }
-  ]
-}
-
-const getCornersBounds = (
-  corners: [PositionData, PositionData, PositionData, PositionData]
-): LocalBounds => {
-  const xValues = corners.map((point) => point.x)
-  const yValues = corners.map((point) => point.y)
-  const minX = Math.min(...xValues)
-  const maxX = Math.max(...xValues)
-  const minY = Math.min(...yValues)
-  const maxY = Math.max(...yValues)
-
-  return {
-    x: minX,
-    y: minY,
-    width: maxX - minX,
-    height: maxY - minY
-  }
-}
-
-type ParentTransforms = Map<
-  NonNullable<RenderGraphics['parent']>,
-  GeometryTransformMatrix
->
-
-const getElementOverlayWorldBounds = (
-  deps: Pick<PresetDependencies, 'sceneTree'>,
-  elementId: string,
-  element: RenderElementShape,
-  parents?: ParentTransforms
-): LocalBounds | null => {
-  const local = element.__geometryLocalBounds
-
-  // A retained shape already supplies its geometry. Containers can instead
-  // depend on the current presentation of their children.
-  if (
-    (!parents ||
-      !local ||
-      !(element instanceof RenderGraphics) ||
-      element.transformGroup) &&
-    getElementType(deps, elementId) === EntityTypes.GROUP
-  ) {
-    const corners = getGroupBoundsCorners(deps, elementId, element)
-
-    return corners ? getCornersBounds(corners) : null
-  }
-
-  if (local && element instanceof RenderGraphics) {
-    const parent = parents && element.parent
-    let outer = parent ? parents.get(parent) : undefined
-
-    if (parent && !outer) {
-      outer = parent.worldTransform
-      parents.set(parent, outer)
-    }
-
-    const matrix = outer ? element.localTransform : element.worldTransform
-
-    // Opposite corners suffice when both transforms preserve the axes.
-    if (
-      matrix.b === 0 &&
-      matrix.c === 0 &&
-      (!outer || (outer.b === 0 && outer.c === 0))
-    ) {
-      const sx = (outer?.a ?? 1) * matrix.a
-      const sy = (outer?.d ?? 1) * matrix.d
-      const tx = outer ? outer.a * matrix.tx + outer.tx : matrix.tx
-      const ty = outer ? outer.d * matrix.ty + outer.ty : matrix.ty
-      const x = sx * local.x + tx
-      const y = sy * local.y + ty
-      const right = sx * (local.x + local.width) + tx
-      const bottom = sy * (local.y + local.height) + ty
-
-      return {
-        x: Math.min(x, right),
-        y: Math.min(y, bottom),
-        width: Math.abs(right - x),
-        height: Math.abs(bottom - y)
-      }
-    }
-
-    return getElementGeometryWorldBounds({
-      __geometryLocalBounds: local,
-
-      toGlobal: (point) => {
-        const result = transformGeometryPoint(matrix, point)
-
-        return outer ? transformGeometryPoint(outer, result) : result
-      }
-    })
-  }
-
-  return getElementGeometryWorldBounds(element)
 }
 
 const drawRectGeometryOutline = (
@@ -515,12 +383,12 @@ const drawHoverGeometryOutline = (
   }
 
   if (type === EntityTypes.GROUP) {
-    const corners = getGroupBoundsCorners(deps, elementId, hoveredElement)
+    const bounds = groupBounds(hoveredElement)
 
-    if (corners) {
-      drawOutline(
+    if (bounds) {
+      drawBoundsOutline(
         canvas,
-        corners,
+        bounds,
         SELECTION_STROKE_COLOR,
         SELECTION_OVERLAY_STROKE_WIDTH
       )
@@ -567,328 +435,336 @@ const drawHoverGeometryOutline = (
   )
 }
 
-const drawSelectedGeometryOutline = (
-  canvas: OverlayCanvas,
-  deps: Pick<PresetDependencies, 'render' | 'sceneTree'>,
-  elementId: string,
-  element: RenderElementShape
-) => {
-  const type = getElementType(deps, elementId)
-
-  if (type === EntityTypes.GROUP) {
-    const corners = getGroupBoundsCorners(deps, elementId, element)
-
-    if (corners) {
-      drawOutline(
-        canvas,
-        corners,
-        SELECTION_STROKE_COLOR,
-        SELECTION_OVERLAY_STROKE_WIDTH
-      )
-    }
-
-    return
-  }
-
-  drawElementBoundsOutline(
-    canvas,
-    element,
-    SELECTION_STROKE_COLOR,
-    SELECTION_OVERLAY_STROKE_WIDTH
-  )
-  if (type === 'vector') {
-    drawVectorHoverOutline(
-      canvas,
-      deps,
-      elementId,
-      deps.render.getViewportPosition(),
-      deps.render.getViewportScale()
-    )
-  }
-}
-
-const resolveOverlayTargets = (
-  deps: SelectionOverlayRenderLayerDeps,
-  hoveredId: string | null,
-  editing: boolean
-) => {
-  let selectedElementId: string | null = null
-  let selectedElement: RenderElementShape | null = null
-  let count = 0
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-
-  // Shared only during this union. A later frame can move or replace any ancestor.
-  const parents: ParentTransforms = new Map()
-
-  const include = (id: string, element: RenderElementShape | null) => {
-    if (!element) {
-      return
-    }
-
-    const bounds = getElementOverlayWorldBounds(deps, id, element, parents)
-
-    if (bounds) {
-      minX = Math.min(minX, bounds.x)
-      minY = Math.min(minY, bounds.y)
-      maxX = Math.max(maxX, bounds.x + bounds.width)
-      maxY = Math.max(maxY, bounds.y + bounds.height)
-    }
-  }
-
-  for (const id of getElementSelectionIds(deps)) {
-    if (hoveredId === id) {
-      hoveredId = null
-    }
-
-    if (editing) {
-      continue
-    }
-
-    const element = deps.render.getElementById(id) as RenderElementShape | null
-
-    if (element?.presentationSuppressed) {
-      continue
-    }
-
-    count++
-    if (count === 1) {
-      selectedElementId = id
-      selectedElement = element
-      continue
-    }
-
-    // The first visible row needs an exact outline until a second row joins.
-    if (selectedElementId) {
-      include(selectedElementId, selectedElement)
-      selectedElementId = null
-      selectedElement = null
-    }
-
-    include(id, element)
-  }
-
-  const hoveredElement = hoveredId
-    ? (deps.render.getElementById(hoveredId) as RenderElementShape | null)
-    : null
-  const bounds =
-    Number.isFinite(minX) && Number.isFinite(minY)
-      ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
-      : null
+const readFrame = (deps: SelectionOverlayRenderLayerDeps) => {
+  const ids = getElementSelectionIds(deps)
+  const editing =
+    deps.systemContext.getManagedProperty<string | null>(
+      PresetSystemPropertyKeys.PATH_EDITING_VECTOR_ID
+    ) ?? null
+  const id =
+    deps.systemContext.getManagedProperty<string | null>(
+      PresetSystemPropertyKeys.HOVERED_ELEMENT_ID
+    ) ?? null
+  const { x, y } = deps.render.getViewportPosition()
 
   return {
-    selectedElementId,
-    selectedElement,
-    bounds,
-    hoveredElementId: hoveredElement?.presentationSuppressed ? null : hoveredId,
-    hoveredElement
+    ids,
+    count: ids.size,
+    editing,
+    hover: id && !ids.has(id) ? id : null,
+    x,
+    y,
+    scale: deps.render.getViewportScale()
   }
 }
 
-const appendElementTransformSignature = (
-  parts: string[],
-  deps: Pick<PresetDependencies, 'sceneTree'>,
-  elementId: string,
-  element: RenderElementShape | null
-) => {
-  parts.push(elementId)
-  if (!element) {
-    parts.push('missing')
+type Frame = ReturnType<typeof readFrame>
 
-    return
+const projectBox = (bounds: Rect, source: Frame, target: Frame) => {
+  const ratio = target.scale / source.scale
+
+  return {
+    x: target.x + (bounds.x - source.x) * ratio,
+    y: target.y + (bounds.y - source.y) * ratio,
+    width: bounds.width * ratio,
+    height: bounds.height * ratio
   }
-
-  const transform = element.worldTransform
-  const bounds = getElementOverlayWorldBounds(deps, elementId, element)
-
-  parts.push(
-    String(transform.a),
-    String(transform.b),
-    String(transform.c),
-    String(transform.d),
-    String(transform.tx),
-    String(transform.ty)
-  )
-  if (!bounds) {
-    parts.push('invalid-bounds')
-
-    return
-  }
-
-  parts.push(
-    String(bounds.x),
-    String(bounds.y),
-    String(bounds.width),
-    String(bounds.height)
-  )
-}
-
-const appendVectorComputedSignature = (
-  parts: string[],
-  deps: Pick<PresetDependencies, 'sceneTree'>,
-  elementId: string
-) => {
-  const sceneElement = deps.sceneTree.getElementById(elementId)
-
-  if (!sceneElement || sceneElement.get('type') !== 'vector') {
-    return
-  }
-
-  const computed = sceneElement.getAllComputedData() as VectorComputedData
-
-  parts.push(
-    computed.pointCoordinateSpace ?? 'missing-workspace',
-    String(computed.x ?? ''),
-    String(computed.y ?? ''),
-    String(computed.width ?? ''),
-    String(computed.height ?? '')
-  )
-
-  Object.values(computed.points ?? {})
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .forEach((point) => {
-      parts.push(
-        point.id,
-        point.kind,
-        String(point.x),
-        String(point.y),
-        'anchorType' in point ? String(point.anchorType ?? '') : '',
-        'handleMode' in point ? String(point.handleMode ?? '') : '',
-        'parentId' in point ? String(point.parentId ?? '') : ''
-      )
-    })
-
-  Object.values(computed.segments ?? {})
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .forEach((segment) => {
-      parts.push(
-        segment.id,
-        segment.startId,
-        segment.endId,
-        segment.outControlId ?? '',
-        segment.inControlId ?? ''
-      )
-    })
-
-  Object.values(computed.networks ?? {})
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .forEach((network) => {
-      parts.push(
-        network.id,
-        network.closed ? 'closed' : 'open',
-        network.pointIds.join(','),
-        network.segmentIds.join(',')
-      )
-    })
 }
 
 export const registerSelectionOverlayRenderLayer = (
   registerRenderLayer: RegisterRenderLayer,
   deps: SelectionOverlayRenderLayerDeps
-) => {
-  let lastDrawSignature = ''
+): SelectionOverlay => {
+  let dirty = true
+  let last: Frame | undefined
+  let pending: Frame | undefined
+  let measured: Frame | undefined
+  let geometry: ReturnType<typeof measureSelection> | undefined
+  let order: object | undefined
+  let moved = false
+  let hoverDirty = false
+  let painted: Rect | null = null
+
+  const translate = (
+    changes: readonly SceneTreeChange[],
+    batch: SelectionBatch
+  ) => {
+    if (
+      !measured ||
+      !geometry?.canTranslate ||
+      !geometry.bounds ||
+      !batch.translation ||
+      changes.length !== measured.count ||
+      !batch.keys.every((key) => positionBatch.keys.includes(key))
+    ) {
+      return false
+    }
+
+    const head = changes[0]
+    const type = 'id' in head && getElementType(deps, head.id)
+
+    // The Render store has already admitted one strategy and distinct members.
+    if (
+      !type ||
+      deps.render.strategies.get(type)?.directPropertyBatch !== positionBatch
+    ) {
+      return false
+    }
+
+    if (order !== batch.order) {
+      const { ids } = measured
+
+      for (const change of changes) {
+        if (!('id' in change) || !ids.has(change.id)) {
+          return false
+        }
+      }
+
+      order = batch.order
+    }
+
+    const { bounds } = geometry
+
+    for (let i = 0; i < batch.keys.length; i++) {
+      const key = batch.keys[i]
+
+      if (key === 'x' || key === 'y') {
+        bounds[key] += batch.translation[i] * measured.scale
+      }
+    }
+
+    moved = true
+
+    return true
+  }
+
+  const affectsSelection = (change: SceneTreeChange) => {
+    if (!('id' in change) || !measured) {
+      return true
+    }
+
+    if (measured.ids.has(change.id) || geometry?.ancestors.has(change.id)) {
+      return true
+    }
+
+    if (!geometry?.dependsOnChildren) {
+      return false
+    }
+
+    let parent: unknown = deps.sceneTree
+      .getElementById(change.id)
+      ?.get('parentId')
+
+    while (typeof parent === 'string') {
+      if (measured.ids.has(parent)) {
+        return true
+      }
+
+      parent = deps.sceneTree.getElementById(parent)?.get('parentId')
+    }
+
+    return false
+  }
+
   const layerRegistration = createOverlayLayerRegistration({
     name: SELECTION_OVERLAY_LAYER_NAME,
     zIndex: 8,
 
     update: (canvas: OverlayCanvas) => {
-      const pathEditingVectorId =
-        deps.systemContext.getManagedProperty<string | null>(
-          PresetSystemPropertyKeys.PATH_EDITING_VECTOR_ID
-        ) ?? null
+      // An explicit update without a scheduled frame remeasures the scene.
+      const previousSingle = geometry?.single
+      const frame = pending ?? readFrame(deps)
+      const { ids, editing, hover } = frame
 
-      const {
-        selectedElementId,
-        selectedElement,
-        bounds,
-        hoveredElementId,
-        hoveredElement
-      } = resolveOverlayTargets(
-        deps,
-        deps.systemContext.getManagedProperty<string | null>(
-          PresetSystemPropertyKeys.HOVERED_ELEMENT_ID
-        ) ?? null,
-        Boolean(pathEditingVectorId)
-      )
-
-      // Invalidate the enclosing box from its actual geometry. Point and
-      // segment data matter only when an individual outline is painted.
-      const drawSignatureParts = [
-        pathEditingVectorId ?? '',
-        hoveredElementId ?? '',
-        selectedElementId ?? ''
-      ]
-
-      if (bounds) {
-        drawSignatureParts.push(
-          'union',
-          String(bounds.x),
-          String(bounds.y),
-          String(bounds.width),
-          String(bounds.height)
-        )
-      } else if (!pathEditingVectorId && selectedElementId) {
-        appendElementTransformSignature(
-          drawSignatureParts,
-          deps,
-          selectedElementId,
-          selectedElement
-        )
-        appendVectorComputedSignature(
-          drawSignatureParts,
-          deps,
-          selectedElementId
-        )
+      if (
+        !pending ||
+        dirty ||
+        measured?.ids !== ids ||
+        measured.count !== frame.count ||
+        measured.editing !== editing
+      ) {
+        geometry =
+          !editing && ids.size
+            ? measureSelection(deps, ids, frame.scale)
+            : undefined
+        measured = frame
+        order = undefined
       }
 
-      if (hoveredElementId) {
-        appendElementTransformSignature(
-          drawSignatureParts,
-          deps,
-          hoveredElementId,
-          hoveredElement
-        )
-        appendVectorComputedSignature(
-          drawSignatureParts,
-          deps,
-          hoveredElementId
-        )
+      pending = undefined
+      const single = geometry?.single
+      const bounds = geometry?.bounds
+        ? projectBox(geometry.bounds, measured, frame)
+        : null
+      const unchanged =
+        last &&
+        !previousSingle &&
+        !single &&
+        !hover &&
+        !last.hover &&
+        last.editing === editing &&
+        painted?.x === bounds?.x &&
+        painted?.y === bounds?.y &&
+        painted?.width === bounds?.width &&
+        painted?.height === bounds?.height
+
+      const finish = () => {
+        last = frame
+        painted = bounds
+        dirty = false
+        moved = false
+        hoverDirty = false
       }
 
-      const drawSignature = drawSignatureParts.join('|')
+      if (unchanged) {
+        finish()
 
-      if (drawSignature === lastDrawSignature) {
         return false
       }
 
-      lastDrawSignature = drawSignature
-
       canvas.clear()
-      if (selectedElementId && selectedElement) {
-        drawSelectedGeometryOutline(
-          canvas,
-          deps,
-          selectedElementId,
-          selectedElement
-        )
-      } else if (bounds) {
+      if (bounds) {
         drawBoundsOutline(
           canvas,
           bounds,
           SELECTION_STROKE_COLOR,
           SELECTION_OVERLAY_STROKE_WIDTH
         )
+        if (single && getElementType(deps, single) === 'vector') {
+          drawVectorHoverOutline(
+            canvas,
+            deps,
+            single,
+            { x: frame.x, y: frame.y },
+            frame.scale
+          )
+        }
       }
 
-      if (hoveredElementId && hoveredElement) {
-        drawHoverGeometryOutline(canvas, deps, hoveredElementId, hoveredElement)
+      if (hover) {
+        const element = deps.render.getElementById(hover)
+
+        if (element && !element.presentationSuppressed) {
+          drawHoverGeometryOutline(canvas, deps, hover, element)
+        }
       }
+
+      finish()
 
       return true
     }
   })
 
+  layerRegistration.shouldUpdate = () => {
+    const frame = readFrame(deps)
+
+    if (
+      !dirty &&
+      !moved &&
+      !hoverDirty &&
+      last &&
+      frame.ids === last.ids &&
+      frame.count === last.count &&
+      frame.editing === last.editing &&
+      frame.hover === last.hover &&
+      ((!frame.hover && !frame.count) ||
+        (frame.x === last.x &&
+          frame.y === last.y &&
+          frame.scale === last.scale))
+    ) {
+      pending = undefined
+
+      return false
+    }
+
+    pending = frame
+
+    return true
+  }
+
   registerRenderLayer(layerRegistration, { override: true })
+
+  return {
+    selectionChanged(delta) {
+      if (dirty) {
+        return
+      }
+
+      if (
+        !measured ||
+        !geometry ||
+        measured.ids !== delta.previous ||
+        measured.count !== delta.previous.size
+      ) {
+        dirty = true
+
+        return
+      }
+
+      // Geometry is in the viewport coordinates of the last measurement.
+      const { x, y } = deps.render.getViewportPosition()
+
+      if (
+        measured.x !== x ||
+        measured.y !== y ||
+        measured.scale !== deps.render.getViewportScale()
+      ) {
+        dirty = true
+
+        return
+      }
+
+      const next = extendSelection(deps, measured.scale, geometry, delta)
+
+      if (!next) {
+        dirty = true
+
+        return
+      }
+
+      geometry = next
+      measured = { ...measured, ids: delta.current, count: delta.current.size }
+      order = undefined
+    },
+
+    contains({ x, y }) {
+      if (
+        dirty ||
+        moved ||
+        !painted ||
+        !last ||
+        last.editing ||
+        !last.count ||
+        last.ids !== getElementSelectionIds(deps) ||
+        last.count !== last.ids.size
+      ) {
+        return false
+      }
+
+      return (
+        x >= painted.x &&
+        x <= painted.x + painted.width &&
+        y >= painted.y &&
+        y <= painted.y + painted.height
+      )
+    },
+
+    invalidate(changes, batch) {
+      if (last?.hover) {
+        hoverDirty = true
+      }
+
+      if (dirty || !last?.count || last.editing) {
+        return
+      }
+
+      if (batch && changes && translate(changes, batch)) {
+        return
+      }
+
+      if (!changes || changes.some(affectsSelection)) {
+        dirty = true
+      }
+    }
+  }
 }
