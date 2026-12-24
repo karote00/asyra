@@ -473,3 +473,57 @@ it('skips group resolution only for the exact leaf selection', () => {
   expect(grouped?.groups.get('group')?.indices).toEqual([1])
   expect(get).toHaveBeenCalledWith('group')
 })
+
+it('shows touched bounds during a marquee and reuses the same projected geometry until invalidated', () => {
+  const core = {
+    projectSpatialPoint: ([x, y]: number[]) => ({ point: { x, y }, depth: 0 }),
+
+    unregisterRenderLayer: vi.fn()
+  } as unknown as Core
+  const ids = new Set<string>()
+  const bounds = vi.fn(() => ({ min: [1, 1, 1], max: [5, 5, 5] }))
+  const readBounds = vi.fn(() => bounds())
+  const model = {
+    rows: new Map(
+      ['a', 'locked', 'hidden'].map((id) => [
+        id,
+        {
+          id,
+
+          get bounds() {
+            return bounds()
+          }
+        }
+      ])
+    ),
+
+    hierarchy: {
+      isVisible: (id: string) => id !== 'hidden',
+
+      isLocked: (id: string) => id === 'locked'
+    },
+    readBounds
+  } as unknown as MemberGeometry
+  const feedback = createSelectionFeedback(core, model, () => ({
+    ids,
+    hover: null
+  }))
+  const box = { start: { x: 0, y: 0 }, end: { x: 2, y: 2 } }
+
+  expect(feedback.marquee(box)).toEqual(['a'])
+  feedback.registration.update?.()
+  expect(feedback.snapshot()).toMatchObject({ selected: 0, edges: 12 })
+  expect(feedback.marquee({ ...box, end: { x: -3, y: -3 } })).toEqual([])
+  feedback.registration.update?.()
+  expect(feedback.snapshot().edges).toBe(0)
+  expect(readBounds).not.toHaveBeenCalled()
+  expect(bounds).toHaveBeenCalledOnce()
+  feedback.refresh()
+  feedback.marquee(box)
+  expect(bounds).toHaveBeenCalledTimes(2)
+  feedback.marquee(null)
+  feedback.registration.update?.()
+  expect(feedback.snapshot().edges).toBe(0)
+  expect(ids.size).toBe(0)
+  feedback.dispose()
+})

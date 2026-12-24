@@ -89,6 +89,7 @@ export function createMemberPicking(
         x: number
         y: number
         hit: MemberHit | null
+        target: MemberHit | null
         alternateId: string | null
       }
     | undefined
@@ -108,21 +109,39 @@ export function createMemberPicking(
     return plane && id ? { id, plane } : null
   }
 
+  const match = (point: Pointer, alternateId: string | null) =>
+    hover &&
+    hover.x === point.x &&
+    hover.y === point.y &&
+    hover.alternateId === alternateId
+      ? hover
+      : undefined
+
   return {
     hover(point: Pointer, alternateId: string | null) {
-      if (
-        hover &&
-        hover.x === point.x &&
-        hover.y === point.y &&
-        hover.alternateId === alternateId
-      ) {
-        return hover.hit?.id ?? null
+      const retained = match(point, alternateId)
+
+      if (retained) {
+        return retained.hit?.id ?? null
       }
 
       const hit =
         (alternateId ? alternate(point, alternateId) : null) ?? surface(point)
 
-      hover = { ...point, hit, alternateId }
+      const ids = selection()
+      let target = hit
+
+      if (hit && ids.includes(hit.id)) {
+        target = { ...hit, selected: ids }
+      } else {
+        const gap = resolveMoveTarget(point, null, ids)
+
+        if (gap) {
+          target = { ...gap, selected: ids, clickId: hit?.id ?? null }
+        }
+      }
+
+      hover = { ...point, hit, target, alternateId }
 
       return hit?.id ?? null
     },
@@ -134,34 +153,11 @@ export function createMemberPicking(
     resolveMoveTarget,
 
     pick(point: Pointer, alternateId?: string | null) {
-      const target = alternateId ? alternate(point, alternateId) : null
-
-      return target?.id ?? surface(point)?.id ?? null
+      return match(point, alternateId ?? null)?.hit?.id ?? null
     },
 
     moveTarget(point: Pointer, alternateId: string | null) {
-      const current = hover
-
-      hover = undefined
-      const hit =
-        current &&
-        current.x === point.x &&
-        current.y === point.y &&
-        current.alternateId === alternateId
-          ? current.hit
-          : ((alternateId ? alternate(point, alternateId) : null) ??
-            surface(point))
-      const ids = selection()
-
-      if (hit && ids.includes(hit.id)) {
-        return { ...hit, selected: ids }
-      }
-
-      const target = resolveMoveTarget(point, null, ids)
-
-      return target
-        ? { ...target, selected: ids, clickId: hit?.id ?? null }
-        : hit
+      return match(point, alternateId)?.target ?? null
     }
   }
 }

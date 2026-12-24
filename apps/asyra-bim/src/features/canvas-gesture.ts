@@ -31,6 +31,7 @@ interface ModelingSession extends PointerState {
   direct: boolean
 }
 interface AreaSession extends PointerState {
+  hits?: string[]
   additive: boolean
   select: boolean
 }
@@ -87,8 +88,8 @@ export function canvasGesture(
     pick: (point: Pointer, alternateId?: string | null) => string | null
     moveTarget: (point: Pointer, alternateId: string | null) => MemberHit | null
     select: (id: string | null, options: { toggle: boolean }) => void
-    selectArea: (value: Marquee, additive: boolean) => void
-    marquee: (value: Marquee | null) => void
+    commitArea: (ids: string[], additive: boolean) => void
+    marquee: (value: Marquee | null, additive?: boolean) => string[]
     hover: (id: string | null) => void
     beginNavigation: (point: Pointer) => void
     endNavigation: () => void
@@ -458,16 +459,13 @@ export function canvasGesture(
           }
 
           state.last = point
-          ports.marquee(area(state, point))
+          state.hits = ports.marquee(area(state, point), state.additive)
         },
 
         onEnd(input, state) {
           try {
-            if (state.last) {
-              ports.selectArea(
-                area(state, releasePoint(input, state) ?? state.last),
-                state.additive
-              )
+            if (state.hits) {
+              ports.commitArea(state.hits, state.additive)
             } else if (state.select) {
               click(input, state, state.additive)
             }

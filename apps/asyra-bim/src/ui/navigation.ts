@@ -23,7 +23,6 @@ export function bindNavigation(
   let mode = runtime.apis.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
     space = false
   let pointer: { x: number; y: number } | null = null
-  let hoverFrame: number | undefined
   let alternateId: string | null = null
   const canvas = host.querySelector('canvas')
 
@@ -61,8 +60,6 @@ export function bindNavigation(
       canvas.releasePointerCapture(id)
     }
 
-    refreshHover()
-
     return completion
   }
 
@@ -89,29 +86,6 @@ export function bindNavigation(
         ]
       : []
   }
-
-  const refreshHover = () => {
-    if (!pointer || capture || hoverFrame !== undefined) {
-      return
-    }
-
-    hoverFrame = requestAnimationFrame(() => {
-      hoverFrame = undefined
-      if (pointer && !capture) {
-        runtime.actions.hover(runtime.apis.hoverSurface(pointer, alternateId))
-      }
-    })
-  }
-
-  releases.push(runtime.apis.subscribeToFrameComplete(refreshHover))
-  releases.push(() => {
-    pointer = null
-    if (hoverFrame !== undefined) {
-      cancelAnimationFrame(hoverFrame)
-    }
-
-    hoverFrame = undefined
-  })
 
   const locate = (raw: RawInputEvent) => {
     const point = metadata.point(raw)
@@ -146,8 +120,13 @@ export function bindNavigation(
           keys: [PointerKey.LEFT_MOUSE_MOVE],
 
           callback(raw) {
-            locate(raw)
-            refreshHover()
+            const point = locate(raw)
+
+            if (!capture) {
+              runtime.actions.hover(
+                runtime.apis.hoverSurface(point, alternateId)
+              )
+            }
           }
         }
       ],
@@ -334,7 +313,9 @@ export function bindNavigation(
               if (hits.length) {
                 alternateId =
                   hits[(hits.indexOf(current ?? '') + 1) % hits.length]
-                runtime.actions.hover(alternateId)
+                runtime.actions.hover(
+                  runtime.apis.hoverSurface(pointer, alternateId)
+                )
               }
 
               return true

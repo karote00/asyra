@@ -122,7 +122,7 @@ export function createMemberRenderStrategy(
           after as number
         )
       } else if (key === 'rotation') {
-        model.prepareGraphic(graphic, graphic.label)
+        model.rotateGraphic(graphic, after as Member['rotation'])
         updateSpatialMesh(graphic, { rotation: after as Member['rotation'] })
         markBounds(graphic.label)
       } else if (key === 'fillColor') {
@@ -134,7 +134,10 @@ export function createMemberRenderStrategy(
       } else if (key === 'geometry' || key === 'scale') {
         const { shape, shapeChanged } = model.prepareGraphic(
           graphic,
-          graphic.label
+          graphic.label,
+          key === 'geometry'
+            ? { key, value: after as Member['geometry'] }
+            : { key, value: after as Member['scale'] }
         )
 
         markBounds(graphic.label)

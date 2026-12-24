@@ -226,12 +226,38 @@ export class MemberGeometry {
     return bounds
   }
 
+  /** Rotation changes extents, never the tessellation or signed scale. */
+  rotateGraphic(graphic: RenderGraphics, rotation: Member['rotation']) {
+    const row = this.graphics.get(graphic)
+
+    if (!row) {
+      throw new Error('Expected a prepared member graphic')
+    }
+
+    this.invalidateBounds(row.id)
+    const linearBounds = this.localBounds(
+      row.shape,
+      row.shapeInput.member.scale,
+      rotation
+    )
+
+    Object.assign(row, { linearBounds })
+  }
+
   /** Initial admission or a geometry-affecting field. Never called on translation. */
-  prepareGraphic(graphic: RenderGraphics, id: string) {
+  prepareGraphic(
+    graphic: RenderGraphics,
+    id: string,
+    change?:
+      | { key: 'scale'; value: Member['scale'] }
+      | { key: 'geometry'; value: Member['geometry'] }
+  ) {
     this.invalidateBounds(id)
     const old = this.graphics.get(graphic)
     const member = old?.member ?? memberFields(this.core, id)
-    const { geometry, scale, rotation } = member
+    const geometry = change?.key === 'geometry' ? change.value : member.geometry
+    const scale = change?.key === 'scale' ? change.value : member.scale
+    const rotation = member.rotation
     const previous = old?.shapeInput
     const receipt =
       previous &&

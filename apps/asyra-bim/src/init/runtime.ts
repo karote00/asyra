@@ -238,12 +238,13 @@ export async function startModel(
       core.onUIPropertyChange(ViewKeys.camera, (value) => {
         camera = readSpatialCamera(value)
         layer.submitCamera(camera)
-        feedback.refresh(false)
+        feedback.cameraChanged()
       })
     )
     model.hierarchy.connect()
     applyPreset(core, {
       profile: PresetProfiles['3D'],
+      enginePointerEvents: 'none',
       defaults: [PresetDefaults.INPUT, PresetDefaults.UI_CONTEXT],
       spatial: { backend: 'webgpu', batchMeshes: true }
     })
@@ -409,7 +410,7 @@ export async function startModel(
         ? new Set(
             ids.flatMap((id) => model.hierarchy.rows.get(id)?.members ?? [])
           )
-        : model.hierarchy.members
+        : core.getCurrentWorkspaceId()
 
       const { width, height } = size()
 
@@ -502,6 +503,9 @@ export async function startModel(
 
     releases.push(core.subscribeToAppliedChanges(picking.invalidate))
     releases.push(core.onUIPropertyChange(ViewKeys.camera, picking.invalidate))
+    releases.push(
+      core.onUIPropertyChange(ViewKeys.movementTargets, picking.invalidate)
+    )
     canvasGesture(core, operation, {
       tool: () => core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
 
@@ -510,9 +514,11 @@ export async function startModel(
       pick: picking.pick,
       moveTarget: picking.moveTarget,
       select,
-      selectArea,
 
-      marquee: (value) => feedback.marquee(value),
+      commitArea: (ids, additive) =>
+        selectMany(additive ? [...selectionIds(), ...ids] : ids),
+
+      marquee: feedback.marquee,
 
       hover,
       beginNavigation: navigation.beginNavigation,
@@ -702,7 +708,7 @@ export async function startModel(
 
         picking.invalidate()
         core.resizeRenderer(next.width, next.height)
-        feedback.refresh(false)
+        feedback.cameraChanged()
       }
     })
 
