@@ -864,6 +864,13 @@
         "designSuites": ["render-contracts"]
       },
       {
+        "reason": "recorded-transport",
+        "pattern": "apps/asyra-design/e2e/recorded-transport-probe\\.ts",
+        "proofs": {
+          "apps/asyra-design": ["e2e/recorded-document-reload.spec.ts"]
+        }
+      },
+      {
         "reason": "hierarchy-observation",
         "pattern": "apps/asyra-design/(e2e/hierarchy-handoff-probe\\.ts)",
         "proofs": {
