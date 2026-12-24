@@ -286,6 +286,8 @@ export function prepareGuidance({
       id,
       roots,
       baseline,
+      ...(owner.startsWith('cloudflare/') &&
+        baseline.sourceSha === sourceSha && { redeployment: true }),
       ...(squashMerge && { squashMerge }),
       artifact,
       changes,

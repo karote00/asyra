@@ -221,6 +221,24 @@ export function permissions(workflows, check) {
           TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'
         })
     )
+    probe(file, 'provider credential on GitHub artifact recovery', (j) => {
+      const restore = j.publish.steps.find(
+        (step) => step.id === 'guidance-restore'
+      )
+
+      restore.env.CLOUDFLARE_API_TOKEN = '${{ secrets.CLOUDFLARE_API_TOKEN }}'
+    })
+    probe(file, 'stale publication receipt on a skipped upload', (j) => {
+      j.publish.steps.find((step) => step.with?.name?.includes('-result-')).if =
+        'always()'
+    })
+    probe(file, 'missing publication receipt ignored', (j) => {
+      const receipt = j.publish.steps.find((step) =>
+        step.with?.name?.includes('-result-')
+      )
+
+      receipt.with['if-no-files-found'] = 'ignore'
+    })
     probe(
       file,
       'ambient publication token',

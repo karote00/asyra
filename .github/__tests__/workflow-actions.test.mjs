@@ -106,6 +106,30 @@ test('workflow steps use reviewed Node 24 actions and preserve archived transfer
   checkWorkflows(workflows)
 })
 
+test('the record writer follows only manual Cloudflare producers and runs trusted default-branch code', () => {
+  const file = 'cloudflare-records.yml'
+  const consumers = workflows.get(file).on.workflow_run.workflows
+  const producers = [...workflows].filter(
+    ([path, workflow]) =>
+      path.endsWith('-cloudflare.yml') &&
+      Object.hasOwn(workflow.on, 'workflow_dispatch')
+  )
+
+  assert.deepEqual(
+    consumers.toSorted(),
+    producers.map(([, workflow]) => workflow.name).sort()
+  )
+  rejectChange(file, ({ archive }) => {
+    delete archive.if
+  })
+  rejectChange(file, ({ archive }) => {
+    archive.steps[0].with.ref = '${{ github.event.workflow_run.head_sha }}'
+  })
+  rejectChange(file, ({ archive }) => {
+    archive.steps.at(-1).env.DEPLOYMENT_RUN_ID = '${{ github.run_id }}'
+  })
+})
+
 function rejectChange(file, change, reason) {
   const candidate = new Map(workflows)
   const workflow = globalThis.structuredClone(candidate.get(file))

@@ -3,6 +3,11 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL, URL } from 'node:url'
+import {
+  deploymentGitHub,
+  deploymentRun,
+  releaseArtifacts
+} from './cloudflare-release-run.mjs'
 import { DEPLOYMENT_APPS, deploymentIdentity } from './cloudflare-targets.mjs'
 import {
   prepareGuidance,
@@ -193,243 +198,51 @@ function publicationFor(file, evidence) {
   return fs.existsSync(resultFile) ? readGuidance(resultFile) : undefined
 }
 
-function requireVerifiedBaseline(root, app, baseline) {
-  if (baseline.absent === true) {
-    return
-  }
-
-  const usesGuidance = runReleaseCommand(
-    'git',
-    [
-      'ls-tree',
-      '--name-only',
-      baseline.sourceSha,
-      '--',
-      'scripts/cloudflare-release-guidance.mjs'
-    ],
-    { cwd: root }
-  ).trim()
-
-  if (!usesGuidance) {
-    return
-  }
-
-  const files = [
-    app.evidenceFile,
-    path.join(path.dirname(app.evidenceFile), 'baseline', `${app.id}.json`)
-  ]
-
-  for (const file of files) {
-    if (!fs.existsSync(file)) {
-      continue
-    }
-
-    const candidate = readGuidance(file)
-    const result = publicationFor(file, candidate)
-    const outcome = result?.outcomes[app.id]
-
-    if (
-      candidate.sourceSha === baseline.sourceSha &&
-      candidate.owner === `cloudflare/${app.id}` &&
-      result?.guidance === guidanceHash(candidate) &&
-      result?.sourceSha === candidate.sourceSha &&
-      result?.owner === candidate.owner &&
-      outcome?.published === true &&
-      outcome.verified === true &&
-      outcome.deploymentId === baseline.deploymentId
-    ) {
-      return
-    }
-  }
-
-  throw new Error(
-    'Release coverage gap: restore the verified production guidance or recover and verify its original candidate first'
-  )
-}
-
-// Restore only existing workflow evidence. Expired or missing receipts cannot turn a retry into an empty release.
+// A manual dispatch validates its own build. Only a rerun resumes a checkpoint.
 export async function restoreCloudflareGuidance(id, options = {}) {
   const root = options.root ?? path.resolve(import.meta.dirname, '..')
   const app = delivery(root, id)
   const sourceSha = options.sourceSha ?? process.env.SOURCE_SHA
-  const repository = options.repository ?? process.env.GH_REPO
-  const runId = String(options.runId ?? process.env.GITHUB_RUN_ID)
-  const runCommand = options.runCommand ?? runReleaseCommand
+  const attempt = String(options.runAttempt ?? process.env.GITHUB_RUN_ATTEMPT)
 
   assert.match(
     sourceSha ?? '',
     /^[a-f0-9]{40}$/,
     'Missing candidate source SHA'
   )
-  assert.match(
-    repository ?? '',
-    /^[\w.-]+\/[\w.-]+$/,
-    'Missing GitHub repository'
-  )
+  assert.match(attempt, /^[1-9]\d*$/, 'Missing GitHub run attempt')
+  const retained = attempt !== '1'
 
-  const api = (endpoint) =>
-    JSON.parse(
-      runCommand(
-        'gh',
-        ['api', `repos/${repository}/${endpoint}`, '--paginate', '--slurp'],
-        { cwd: root }
-      )
-    )
+  if (retained) {
+    const github = deploymentGitHub({
+      repository: options.repository ?? process.env.GH_REPO,
+      runId: options.runId ?? process.env.GITHUB_RUN_ID,
+      root,
+      runCommand: options.runCommand
+    })
+    const run = deploymentRun(github)
 
-  const list = (endpoint) => api(endpoint).flatMap((page) => page.artifacts)
+    assert.equal(run.sourceSha, sourceSha, 'Candidate differs from trusted run')
+    const { candidate, result } = releaseArtifacts(run, id, github.download, {
+      retry: Number(attempt)
+    })
+    const file = app.evidenceFile
 
-  const download = (archive) => {
-    const parent = path.join(root, 'tmp/cloudflare-release-guidance/restore')
-
-    fs.mkdirSync(parent, { recursive: true })
-    const directory = fs.mkdtempSync(path.join(parent, `${archive.id}-`))
-
-    runCommand(
-      'gh',
-      [
-        'run',
-        'download',
-        String(archive.workflow_run.id),
-        '--repo',
-        repository,
-        '--name',
-        archive.name,
-        '--dir',
-        directory
-      ],
-      { cwd: root }
-    )
-
-    return directory
-  }
-
-  let retained = false
-
-  const restore = (sha, file) => {
-    const name = `release-guidance-${id}-${sha}`
-    const archives = list(`actions/artifacts?name=${name}&per_page=100`)
-      .filter(
-        (item) =>
-          !item.expired &&
-          item.name === name &&
-          item.workflow_run?.head_sha === sha &&
-          item.workflow_run.head_branch === 'main' &&
-          item.workflow_run.head_repository_id ===
-            item.workflow_run.repository_id
-      )
-      .sort((a, b) => b.id - a.id)
-    let selected
-    let latestResult
-    let latestResultId = -1
-
-    for (const archive of archives) {
-      const run = api(`actions/runs/${archive.workflow_run.id}`)[0]
-      const workflows =
-        id === 'asyra-framework'
-          ? ['site-cloudflare.yml']
-          : ['app-cloudflare.yml', app.workflow]
-
-      if (
-        !workflows.some((file) => run.path === `.github/workflows/${file}`) ||
-        run.event !== 'workflow_dispatch'
-      ) {
-        continue
-      }
-
-      const candidate = readGuidance(path.join(download(archive), `${id}.json`))
-
-      assert.equal(
-        candidate.owner,
-        `cloudflare/${id}`,
-        'Restored candidate owner changed'
-      )
-      assert.equal(
-        candidate.sourceSha,
-        sha,
-        'Restored candidate source changed'
-      )
-      if (!selected) {
-        selected = candidate
-      }
-
+    if (fs.existsSync(file)) {
       assert.deepEqual(
+        readGuidance(file),
         candidate,
-        selected,
-        'Conflicting frozen candidates for the same source'
+        'Local candidate differs from retained evidence'
       )
-      if (sha === sourceSha && String(archive.workflow_run.id) === runId) {
-        retained = true
-      }
-
-      const results = list(
-        `actions/runs/${archive.workflow_run.id}/artifacts?per_page=100`
-      )
-        .filter(
-          (item) => !item.expired && item.name.startsWith(`${name}-result-`)
-        )
-        .sort((a, b) => b.id - a.id)
-
-      for (const result of results) {
-        if (result.id <= latestResultId) {
-          break
-        }
-
-        const filename = `${id}.json.result.json.${guidanceHash(selected)}.json`
-        const resultFile = path.join(
-          download({ ...result, workflow_run: archive.workflow_run }),
-          filename
-        )
-
-        assert.ok(
-          fs.existsSync(resultFile),
-          'Publication archive does not match frozen candidate'
-        )
-        latestResult = readGuidance(resultFile)
-        assert.equal(
-          latestResult.guidance,
-          guidanceHash(selected),
-          'Publication archive hash changed'
-        )
-        latestResultId = result.id
-        break
-      }
     }
 
-    if (selected) {
-      if (fs.existsSync(file)) {
-        assert.deepEqual(
-          readGuidance(file),
-          selected,
-          'Local candidate differs from retained evidence'
-        )
-      }
-
-      writeGuidance(file, selected)
-      if (latestResult) {
-        writeGuidance(
-          `${file}.result.json.${guidanceHash(selected)}.json`,
-          latestResult
-        )
-      }
+    writeGuidance(file, candidate)
+    if (result) {
+      writeGuidance(
+        `${file}.result.json.${guidanceHash(candidate)}.json`,
+        result
+      )
     }
-  }
-
-  restore(sourceSha, app.evidenceFile)
-  const baseline = await cloudflareBaseline(id, { ...options, root })
-
-  if (baseline.absent === true) {
-    // There is no predecessor to restore for the first publication.
-  } else if (baseline.sourceSha !== sourceSha) {
-    restore(
-      baseline.sourceSha,
-      path.join(path.dirname(app.evidenceFile), 'baseline', `${id}.json`)
-    )
-    requireVerifiedBaseline(root, app, baseline)
-  } else {
-    assert.ok(
-      fs.existsSync(app.evidenceFile),
-      'Release coverage gap: missing original candidate for deployed retry'
-    )
   }
 
   const output = options.output ?? process.env.GITHUB_OUTPUT
@@ -442,7 +255,7 @@ export async function restoreCloudflareGuidance(id, options = {}) {
 }
 
 // After upload the provider points at the candidate. A retry must still compare
-// the same source directories against the original verified predecessor.
+// the same source directories against the original deployment.
 export function releaseRoots(id, roots, live, evidence) {
   const frozen = evidence?.deliveries?.find((item) => item.id === id)?.baseline
   const baseline = evidence?.sourceSha === live.sourceSha ? frozen : live
@@ -502,12 +315,12 @@ export async function cloudflareGuidance(mode, id, options = {}) {
       return evidence
     }
 
-    assert.notEqual(
-      baseline.sourceSha,
-      sourceSha,
-      'Release coverage gap: missing original candidate for deployed retry'
-    )
-    requireVerifiedBaseline(root, app, baseline)
+    if (String(options.runAttempt ?? 1) !== '1') {
+      throw new Error(
+        'Release coverage gap: missing original candidate for retry. Start a new manual run.'
+      )
+    }
+
     const candidate = prepareGuidance(inputs)
 
     writeGuidance(app.evidenceFile, candidate)
@@ -553,9 +366,14 @@ export function recordCloudflareGuidance(
   )
 
   if (process.env.GITHUB_STEP_SUMMARY) {
+    const operation = evidence.deliveries.find((item) => item.id === id)
+      .redeployment
+      ? 'Redeployment of the current source'
+      : 'Deployment'
+
     fs.appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      `\nRelease guidance: \`${path.relative(root, app.evidenceFile)}\` (${result.guidance})\n\nLatest attempt - published: ${published}; verified: ${verified}.\n\nRecorded deployment - published: ${result.outcomes[id].published}; verified: ${result.outcomes[id].verified}.\n`
+      `\n${operation}\n\nRelease guidance: \`${path.relative(root, app.evidenceFile)}\` (${result.guidance})\n\nLatest attempt - published: ${published}; verified: ${verified}.\n\nRecorded deployment - published: ${result.outcomes[id].published}; verified: ${result.outcomes[id].verified}.\n`
     )
   }
 
@@ -577,6 +395,8 @@ if (
   } else if (mode === 'restore') {
     await restoreCloudflareGuidance(id)
   } else {
-    await cloudflareGuidance(mode, id)
+    await cloudflareGuidance(mode, id, {
+      runAttempt: process.env.GITHUB_RUN_ATTEMPT
+    })
   }
 }

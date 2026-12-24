@@ -12,7 +12,8 @@ const dataOnly = new Set([
   'apps/asyra-sim/scripts/__tests__/consumer-contract.test.mjs',
   'scripts/__tests__/release-sdk.test.mjs',
   'scripts/__tests__/framework-release-artifacts.test.mjs',
-  'scripts/__tests__/cloudflare-project.test.mjs'
+  'scripts/__tests__/cloudflare-project.test.mjs',
+  'scripts/__tests__/cloudflare-release-records.test.mjs'
 ])
 
 export function supportedNode(op) {
@@ -232,16 +233,16 @@ const history = new Map([
   [
     'scripts/__tests__/release-guidance.test.mjs',
     {
-      init: 21,
-      config: 42,
-      add: 59,
-      commit: 60,
-      'rev-parse': 258,
-      diff: 124,
-      'ls-files': 63,
-      'ls-tree': 140,
-      show: 277,
-      'merge-base': 60,
+      init: 23,
+      config: 46,
+      add: 66,
+      commit: 67,
+      'rev-parse': 292,
+      diff: 142,
+      'ls-files': 72,
+      'ls-tree': 142,
+      show: 320,
+      'merge-base': 69,
       revert: 1
     }
   ],

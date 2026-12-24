@@ -398,6 +398,44 @@ export const workflowRoles = new Map([
       ['files', 'group']
     )
   ],
+  [
+    'cloudflare-records.yml',
+    {
+      ...flow(contents, 'workflow_run', {
+        archive: {
+          ref: revision,
+          cache: false,
+          permissions: { contents: 'write', actions: 'read' },
+          when: "github.repository_id == '893098287' && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_repository.id == 893098287 && github.event.workflow_run.head_branch == 'main'",
+          github: ['archive'],
+          command: {
+            id: 'archive',
+            run: 'node scripts/cloudflare-release-records.mjs',
+            env: {
+              DEPLOYMENT_RUN_ID: ref('github.event.workflow_run.id'),
+              DEPLOYMENT_ATTEMPT: ref('github.event.workflow_run.run_attempt')
+            }
+          }
+        }
+      }),
+      trigger: [
+        'workflow_run',
+        {
+          workflows: [
+            'Website',
+            'Apps',
+            'Design',
+            'FieldScope',
+            'Sim',
+            'BIM'
+          ].map((label) => label + ' - Cloudflare Pages'),
+          branches: ['main'],
+          types: ['completed']
+        }
+      ],
+      concurrency: { group: 'cloudflare-deployment-records', queue: 'max' }
+    }
+  ],
   ['site-cloudflare.yml', delivery(false)],
   ['cloudflare-app-delivery.yml', delivery(true)],
   ['app-cloudflare.yml', application('all')],

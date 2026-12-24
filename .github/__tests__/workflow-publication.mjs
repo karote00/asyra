@@ -101,8 +101,9 @@ export function checkPublication(workflow, job, kind, context) {
         when: enabled,
         env: {
           ...source,
-          ...provider,
-          ...(mode === 'restore' ? { GH_REPO: ref('github.repository') } : {})
+          ...(mode === 'restore'
+            ? { GH_REPO: ref('github.repository') }
+            : provider)
         }
       },
       context
@@ -119,7 +120,7 @@ export function checkPublication(workflow, job, kind, context) {
     restore < prepare && prepare < checkpointIndex && checkpointIndex < check,
     context
   )
-  const authorized = new Set([restore, prepare, check])
+  const authorized = new Set([prepare, check])
 
   if (app) {
     const ensure = checkpoint(

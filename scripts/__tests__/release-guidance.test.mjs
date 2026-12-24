@@ -206,6 +206,7 @@ function cloudflareFixture(t) {
     })
   )
   const provider = {
+    project: 'asyra-design',
     deploymentId: 'previous-deployment',
     url: 'https://abc12345.asyra-design.pages.dev',
     sourceSha: f.baselineSha
@@ -227,7 +228,7 @@ function cloudflareFixture(t) {
             json: async () => ({
               success: true,
               result: {
-                name: 'asyra-design',
+                name: provider.project,
                 canonical_deployment: {
                   id: provider.deploymentId,
                   url: provider.url,
@@ -638,18 +639,7 @@ function archivedCloudflareRun(
 ) {
   const id = 'asyra-design'
   const name = `release-guidance-${id}-${candidate.sourceSha}`
-  const archive = {
-    id: 10,
-    name,
-    expired: false,
-    workflow_run: {
-      id: 101,
-      head_sha: candidate.sourceSha,
-      head_branch: 'main',
-      repository_id: 1,
-      head_repository_id: 1
-    }
-  }
+  const archive = { id: 10, name, expired: false }
   const resultArchive = { id: 11, name: `${name}-result-1`, expired: false }
   const calls = []
 
@@ -660,18 +650,25 @@ function archivedCloudflareRun(
       if (args[1].endsWith('actions/runs/101')) {
         return JSON.stringify([
           {
+            id: 101,
+            head_branch: 'main',
+            head_sha: candidate.sourceSha,
+            head_repository: { id: 1 },
+            repository: { id: 1, full_name: 'owner/repo' },
             path: '.github/workflows/' + workflow,
             event: 'workflow_dispatch'
           }
         ])
       }
 
-      if (args[1].includes('actions/runs/101/artifacts')) {
-        return JSON.stringify([{ artifacts: [resultArchive] }])
-      }
+      assert.equal(
+        args[1],
+        'repos/owner/repo/actions/runs/101/artifacts?per_page=100'
+      )
 
       return JSON.stringify([
-        { artifacts: args[1].includes(`name=${name}&`) ? [archive] : [] }
+        { artifacts: [archive] },
+        { artifacts: [resultArchive] }
       ])
     }
 
@@ -703,6 +700,7 @@ function archivedCloudflareRun(
       runCommand,
       repository: 'owner/repo',
       runId: 101,
+      runAttempt: 2,
       output: path.join(f.root, 'tmp/restore-output')
     }
   }
@@ -742,7 +740,14 @@ test('a fresh Cloudflare runner restores the frozen candidate and failed attempt
 
   await assert.rejects(
     restoreCloudflareGuidance('asyra-design', wrong.options),
-    /missing original candidate/
+    /Unexpected deployment owner/
+  )
+  await assert.rejects(
+    restoreCloudflareGuidance('asyra-design', {
+      ...archived.options,
+      sourceSha: 'b'.repeat(40)
+    }),
+    /trusted run/
   )
   const single = archivedCloudflareRun(
     f,
@@ -772,14 +777,6 @@ test('a fresh Cloudflare runner restores the frozen candidate and failed attempt
   )
   await cloudflareGuidance('check', 'asyra-design', f.options)
   assert.ok(archived.calls.some((args) => args.includes('download')))
-  // A separate dispatch checkpoints the same candidate in its own run.
-  assert.deepEqual(
-    await restoreCloudflareGuidance('asyra-design', {
-      ...archived.options,
-      runId: 102
-    }),
-    { retained: false }
-  )
   const failedRetry = recordCloudflareGuidance('asyra-design', {
     root: f.root,
     published: false,
@@ -801,6 +798,57 @@ test('a fresh Cloudflare runner restores the frozen candidate and failed attempt
     cloudflareGuidance('prepare', 'asyra-design', f.options),
     /artifacts changed/
   )
+})
+
+test('a separate dispatch of the live SHA is an explicit redeployment with fresh evidence', async (t) => {
+  const {
+    cloudflareGuidance,
+    recordCloudflareGuidance,
+    restoreCloudflareGuidance
+  } = await import('../cloudflare-release-guidance.mjs')
+  const f = cloudflareFixture(t)
+  const id = 'asyra-design'
+  const previous = await cloudflareGuidance('prepare', id, f.options)
+  const receipt = recordCloudflareGuidance(id, {
+    root: f.root,
+    deploymentId: 'previous-upload',
+    published: true,
+    verified: true
+  })
+  const archived = archivedCloudflareRun(f, previous, receipt)
+
+  f.provider.sourceSha = previous.sourceSha
+  f.provider.deploymentId = 'previous-upload'
+  fs.rmSync(path.join(f.root, 'tmp/cloudflare-release-guidance'), {
+    recursive: true
+  })
+  fs.writeFileSync(path.join(f.output, 'index.html'), 'Another verified build')
+  const options = { ...archived.options, runId: 102, runAttempt: 1 }
+
+  assert.deepEqual(await restoreCloudflareGuidance(id, options), {
+    retained: false
+  })
+  assert.deepEqual(archived.calls, [])
+  const next = await cloudflareGuidance('prepare', id, options)
+  const delivery = next.deliveries[0]
+
+  assert.equal(delivery.redeployment, true)
+  assert.equal(delivery.baseline.deploymentId, 'previous-upload')
+  assert.notDeepEqual(delivery.artifact, previous.deliveries[0].artifact)
+  await cloudflareGuidance('check', id, options)
+  f.provider.deploymentId = 'intervening-upload'
+  await assert.rejects(
+    cloudflareGuidance('check', id, options),
+    /baseline changed/
+  )
+  const failed = recordCloudflareGuidance(id, {
+    root: f.root,
+    published: false,
+    verified: false
+  })
+
+  assert.equal(failed.outcomes[id].verified, false)
+  assert.equal(failed.outcomes[id].published, false)
 })
 
 test('missing or expired Cloudflare retry evidence cannot produce a target-to-target summary', async (t) => {
@@ -829,7 +877,7 @@ test('missing or expired Cloudflare retry evidence cannot produce a target-to-ta
     recursive: true
   })
   await assert.rejects(
-    cloudflareGuidance('prepare', 'asyra-design', f.options),
+    cloudflareGuidance('prepare', 'asyra-design', archived.options),
     /missing original candidate/
   )
   archived.archive.expired = true
@@ -838,15 +886,28 @@ test('missing or expired Cloudflare retry evidence cannot produce a target-to-ta
     /missing original candidate/
   )
   archived.archive.expired = false
+  const previous = archived.resultArchive.name
+
+  archived.resultArchive.name = previous.replace(/-1$/, '-2')
+  await assert.rejects(
+    restoreCloudflareGuidance('asyra-design', archived.options),
+    /prior attempt/
+  )
+  archived.resultArchive.name = previous
   archived.resultArchive.expired = true
+  await assert.rejects(
+    restoreCloudflareGuidance('asyra-design', archived.options),
+    /expired publication result/
+  )
+  archived.resultArchive.name = 'unrelated'
   await restoreCloudflareGuidance('asyra-design', archived.options)
   await assert.rejects(
-    cloudflareGuidance('prepare', 'asyra-design', f.options),
+    cloudflareGuidance('prepare', 'asyra-design', archived.options),
     /baseline changed/
   )
 })
 
-test('newer Cloudflare sources require verified predecessor evidence and preserve documentation exemption', async (t) => {
+test('a fresh Cloudflare dispatch uses the live version without prior Actions evidence', async (t) => {
   const {
     cloudflareGuidance,
     recordCloudflareGuidance,
@@ -880,35 +941,76 @@ test('newer Cloudflare sources require verified predecessor evidence and preserv
     path.join(f.output, 'deployment-version.json'),
     JSON.stringify({ app: 'asyra-design', sourceSha })
   )
-  await assert.rejects(
-    cloudflareGuidance('prepare', 'asyra-design', { ...f.options, sourceSha }),
-    /verify its original candidate/
-  )
   fs.rmSync(path.join(f.root, 'tmp/cloudflare-release-guidance'), {
     recursive: true
   })
-  await assert.rejects(
-    restoreCloudflareGuidance('asyra-design', {
-      ...archived.options,
-      sourceSha
-    }),
-    /verify its original candidate/
-  )
-  result.outcomes['asyra-design'].status = 'verified'
-  result.outcomes['asyra-design'].verified = true
+  archived.archive.expired = true
+  archived.resultArchive.expired = true
   await restoreCloudflareGuidance('asyra-design', {
     ...archived.options,
+    runId: 102,
+    runAttempt: 1,
     sourceSha
   })
+  assert.deepEqual(archived.calls, [])
   const next = await cloudflareGuidance('prepare', 'asyra-design', {
     ...f.options,
     sourceSha
   })
 
   assert.equal(next.deliveries[0].baseline.sourceSha, candidate.sourceSha)
+  assert.equal(
+    next.deliveries[0].baseline.deploymentId,
+    f.provider.deploymentId
+  )
   assert.ok(next.deliveries[0].changes.includes('apps/asyra-design/README.md'))
   assert.equal('notes' in next.deliveries[0], false)
   await cloudflareGuidance('check', 'asyra-design', { ...f.options, sourceSha })
+})
+
+test('a new website dispatch verifies the live Pages marker after old artifacts expire', async (t) => {
+  const { cloudflareGuidance, restoreCloudflareGuidance } =
+    await import('../cloudflare-release-guidance.mjs')
+  const f = cloudflareFixture(t)
+  const id = 'asyra-framework'
+  const site = 'apps/asyra-framework-site'
+  const output = path.join(f.root, site, 'out')
+
+  f.provider.project = id
+  f.provider.url = 'https://abc12345.asyra-framework.pages.dev'
+  f.provider.sourceSha = f.options.sourceSha
+  fs.mkdirSync(output, { recursive: true })
+  fs.writeFileSync(path.join(f.root, site, '.gitignore'), 'out/\n')
+  fs.writeFileSync(path.join(f.root, site, 'article.md'), '# New article\n')
+  f.git('add', '.')
+  f.git('commit', '-qm', 'Website update')
+  const sourceSha = f.git('rev-parse', 'HEAD')
+  const options = {
+    ...f.options,
+    sourceSha,
+    runAttempt: 1,
+
+    runCommand: () => assert.fail('No Actions lookup on a fresh dispatch')
+  }
+
+  fs.writeFileSync(
+    path.join(output, 'deployment-version.json'),
+    JSON.stringify({ sourceSha })
+  )
+  assert.deepEqual(await restoreCloudflareGuidance(id, options), {
+    retained: false
+  })
+  const candidate = await cloudflareGuidance('prepare', id, options)
+
+  assert.ok(candidate.deliveries[0].changes.includes(site + '/article.md'))
+  assert.equal(candidate.deliveries[0].baseline.sourceSha, f.provider.sourceSha)
+  await cloudflareGuidance('check', id, options)
+  assert.deepEqual(f.methods, ['GET', 'GET', 'GET', 'GET'])
+  f.provider.deploymentId = 'unexpected-replacement'
+  await assert.rejects(
+    cloudflareGuidance('check', id, options),
+    /baseline changed/
+  )
 })
 
 test('a mixed npm release retains unchanged-member and partial-retry baselines independently', async (t) => {
@@ -1043,6 +1145,7 @@ test('a verified Cloudflare deployment survives a failed retry and admits the ne
   await restoreCloudflareGuidance(id, {
     ...archived.options,
     sourceSha,
+    runAttempt: 1,
     runId: 102
   })
   const next = await cloudflareGuidance('prepare', id, {
@@ -1065,7 +1168,7 @@ test('a verified Cloudflare deployment survives a failed retry and admits the ne
   })
 })
 
-test('a new Cloudflare publication cannot inherit an earlier deployment verification', async (t) => {
+test('a new Cloudflare publication cannot inherit verification or block a subsequent fix', async (t) => {
   const { cloudflareGuidance, recordCloudflareGuidance } =
     await import('../cloudflare-release-guidance.mjs')
   const f = cloudflareFixture(t)
@@ -1107,10 +1210,17 @@ test('a new Cloudflare publication cannot inherit an earlier deployment verifica
     path.join(f.output, 'deployment-version.json'),
     JSON.stringify({ app: id, sourceSha })
   )
-  await assert.rejects(
-    cloudflareGuidance('prepare', id, { ...f.options, sourceSha }),
-    /verify its original candidate/
+  const fix = await cloudflareGuidance('prepare', id, {
+    ...f.options,
+    sourceSha
+  })
+
+  assert.equal(
+    fix.deliveries[0].baseline.deploymentId,
+    'new-unverified-deployment'
   )
+  assert.equal(fix.deliveries[0].baseline.sourceSha, f.provider.sourceSha)
+  await cloudflareGuidance('check', id, { ...f.options, sourceSha })
 })
 
 test('Cloudflare baseline reads the provider deployment URL even when public aliases redirect', async () => {
