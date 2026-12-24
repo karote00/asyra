@@ -18,7 +18,7 @@
     "test:local": "vitest run",
     "test:ci": "vitest run",
     "test:e2e": "yarn build:dependencies && ../../node_modules/.bin/playwright test --config playwright.config.ts",
-    "test:e2e:ci": "APP_URL=http://127.0.0.1:5198 node ../../scripts/ci/run-scheduled-browser.mjs",
+    "test:e2e:ci": "APP_URL=http://127.0.0.1:5298 node ../../scripts/ci/run-scheduled-browser.mjs",
     "lint": "node ../../node_modules/eslint/bin/eslint.js src server '*.ts'",
     "preview": "vite preview"
   },

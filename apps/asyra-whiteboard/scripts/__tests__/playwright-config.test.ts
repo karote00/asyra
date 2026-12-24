@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
 
 afterEach(() => {
@@ -7,8 +8,6 @@ afterEach(() => {
 
 it('owns and releases the CI browser server at the configured test address', async () => {
   vi.stubEnv('CI', 'true')
-  vi.stubEnv('CI_SCOPE_REPOSITORY', 'owner/repo')
-  vi.stubEnv('E2E_WHITEBOARD_URL', 'http://127.0.0.1:5398')
   vi.stubEnv('APP_URL', 'http://127.0.0.1:5298')
   const { default: browser } = await import('../../playwright.config')
 
@@ -24,7 +23,6 @@ it('owns and releases the CI browser server at the configured test address', asy
 it('leaves the existing review server under local developer control', async () => {
   vi.stubEnv('CI', '')
   vi.stubEnv('CI_SCOPE_REPOSITORY', '')
-  vi.stubEnv('E2E_WHITEBOARD_URL', 'http://127.0.0.1:5398')
   vi.stubEnv('APP_URL', 'http://127.0.0.1:5298')
   const { default: browser } = await import('../../playwright.config')
 
@@ -32,25 +30,24 @@ it('leaves the existing review server under local developer control', async () =
   expect(browser.use?.baseURL).toBe('http://127.0.0.1:5298/')
 })
 
-it.each([
-  [undefined, 'http://127.0.0.1:5198/'],
-  ['http://127.0.0.1:5298', 'http://127.0.0.1:5298/']
-])(
-  'owns the local validation server with E2E_WHITEBOARD_URL set to %s',
-  async (override, url) => {
-    vi.stubEnv('CI', '')
-    vi.stubEnv('CI_SCOPE_REPOSITORY', 'local')
-    vi.stubEnv('APP_URL', 'http://127.0.0.1:5198')
-    vi.stubEnv('E2E_WHITEBOARD_URL', override)
-    const { default: browser } = await import('../../playwright.config')
+it('owns an isolated server for local validation without relying on a review session', async () => {
+  const { scripts } = JSON.parse(
+    readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
+  )
+  const address = scripts['test:e2e:ci'].match(/^APP_URL=([^ ]+) /)?.[1]
 
-    expect(browser.use?.baseURL).toBe(url)
-    expect(browser.webServer).toMatchObject({
-      command: 'yarn dev',
-      url,
-      reuseExistingServer: false,
-      env: { APP_URL: url }
-    })
-    expect(browser.forbidOnly).toBe(true)
-  }
-)
+  expect(address).toBe('http://127.0.0.1:5298')
+  vi.stubEnv('CI', '')
+  vi.stubEnv('CI_SCOPE_REPOSITORY', 'local')
+  vi.stubEnv('APP_URL', address)
+  const { default: browser } = await import('../../playwright.config')
+
+  expect(browser.use?.baseURL).toBe(address + '/')
+  expect(browser.webServer).toMatchObject({
+    command: 'yarn dev',
+    url: address + '/',
+    reuseExistingServer: false,
+    env: { APP_URL: address + '/' }
+  })
+  expect(browser.forbidOnly).toBe(true)
+})

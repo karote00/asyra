@@ -54,7 +54,8 @@ yarn workspace @asyra/asyra-whiteboard test:e2e
 The workspace `test:e2e` command uses the running review server. Start that
 server first. The repository command `yarn validate:local --e2e --run` and
 CI runs start and close their own server. Playwright refuses an occupied port.
-The workspace validation entry uses `http://127.0.0.1:5198`. For a separate
+The workspace validation entry uses `http://127.0.0.1:5298` so the default
+review server can stay open on port 5198. For a separate
 Playwright session, use `CI=1` and set `APP_URL` to an unused address. These
 commands leave the local `.env` file intact. Production builds do not require
 a development server address.
