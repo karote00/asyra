@@ -4,7 +4,6 @@ import type { createMemberCommands } from './members.js'
 import {
   movementOrigins,
   previewPositions,
-  movementEdits,
   type MovementOrigins
 } from './member-movement.js'
 import { dragPlanePoint } from '../domain/drag.js'
@@ -13,7 +12,7 @@ import {
   type CreationTool,
   type ModelTool
 } from '../domain/tools.js'
-import { positionFields } from '../domain/member-properties.js'
+import { positionFields, coordinateKeys } from '../domain/member-properties.js'
 import type { Member } from '../domain/member.js'
 import {
   createResize,
@@ -36,7 +35,6 @@ export interface ModelingState {
   start: Point
   latest: Point
   preview?: ComputedUpdateBatch
-  edits?: Map<number, Float64Array>
   lastPointer?: { x: number; y: number }
   ids?: readonly string[]
   origins?: MovementOrigins
@@ -100,7 +98,6 @@ export function modelingOperation(
       g.start,
       g.latest,
       end,
-      (g.edits ??= new Map()),
       g.preview
     )
 
@@ -277,8 +274,12 @@ export function modelingOperation(
         present(g, release)
       }
 
-      if (g.origins && g.edits?.size) {
-        commands.move(movementEdits(g.origins, g.edits))
+      if (g.origins) {
+        const keys = coordinateKeys.filter((_, i) => g.start[i] !== g.latest[i])
+
+        if (keys.length) {
+          commands.move(g.origins.elementIds, keys)
+        }
       }
     },
 
@@ -292,7 +293,6 @@ export function modelingOperation(
         g.start,
         g.latest,
         g.start,
-        g.edits ?? new Map(),
         g.preview
       )
 

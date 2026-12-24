@@ -85,7 +85,8 @@ it('submits admitted movement intent without rereading authored targets or prese
   const write = vi.fn(() => ({ acceptedIds: ['a', 'b'], changed: true }))
   const read = vi.fn()
   const core = {
-    updateElementProperties: write,
+    syncComputedToProperty: write,
+    getElementComputedReader: vi.fn(),
     readElementPropertyTargets: read
   } as unknown as Core
   const model = {
@@ -101,59 +102,34 @@ it('submits admitted movement intent without rereading authored targets or prese
   } as unknown as MemberGeometry
   const commands = createMemberCommands(core, model)
 
-  const coordinateReads = vi.fn()
-  const a = new Proxy({ x: 1, y: 2, z: 3 } as const, {
-    get(target, key, receiver) {
-      if (typeof key === 'string' && /^[xyz]$/.test(key)) {
-        coordinateReads(key)
-      }
+  const ids = ['a', 'b']
 
-      return Reflect.get(target, key, receiver)
-    }
-  })
-  const b = { x: 4, y: 5, z: 6 } as const
-
-  const updates = [
-    { elementId: 'a', values: a },
-    { elementId: 'b', values: b }
-  ]
-
-  commands.move(updates)
-  expect(
-    coordinateReads,
-    'Core owns registered coordinate admission'
-  ).not.toHaveBeenCalled()
-  const [submitted] = write.mock.calls[0] as unknown as [{ values: unknown }[]]
-
-  expect(submitted[0].values).toBe(a)
-  expect(submitted[1].values).toBe(b)
-  expect(submitted).toBe(updates)
-  expect(Object.isFrozen(a) || Object.isFrozen(b)).toBe(false)
-  expect(write).toHaveBeenCalledExactlyOnceWith([
-    { elementId: 'a', values: { x: 1, y: 2, z: 3 } },
-    { elementId: 'b', values: { x: 4, y: 5, z: 6 } }
-  ])
+  commands.move(ids, coordinateKeys)
+  expect(write).toHaveBeenCalledExactlyOnceWith(ids, coordinateKeys)
+  expect(write.mock.calls[0]?.at(0)).toBe(ids)
+  expect(write.mock.calls[0]?.at(1)).toBe(coordinateKeys)
+  expect(Object.isFrozen(ids)).toBe(false)
+  expect(core.getElementComputedReader).not.toHaveBeenCalled()
   expect(read).not.toHaveBeenCalled()
   write.mockClear()
   write.mockImplementationOnce(() => {
     throw new Error('Schema admission rejected the batch')
   })
-  expect(() =>
-    commands.move([
-      { elementId: 'a', values: { x: 2, y: 3, z: 4 } },
-      { elementId: 'b', values: { x: Infinity, y: 0, z: 0 } }
-    ])
-  ).toThrow('Schema admission rejected the batch')
+  expect(() => commands.move(ids, coordinateKeys)).toThrow(
+    'Schema admission rejected the batch'
+  )
   expect(write).toHaveBeenCalledTimes(1)
   write.mockClear()
   model.hierarchy.isLocked = (id) => id === 'b'
-  expect(() => commands.move(updates)).toThrow('locked')
+  expect(() => commands.move(ids, coordinateKeys)).toThrow('locked')
   expect(write).not.toHaveBeenCalled()
   model.hierarchy.isLocked = () => false
   model.rows.delete('b')
-  expect(() => commands.move(updates)).toThrow('no longer available')
+  expect(() => commands.move(ids, coordinateKeys)).toThrow(
+    'no longer available'
+  )
   expect(write).not.toHaveBeenCalled()
-  commands.move([])
+  commands.move([], coordinateKeys)
   expect(write).not.toHaveBeenCalled()
 })
 
@@ -179,8 +155,18 @@ it('inspector translation submits only position without accessing the graphic or
 it('restores only returned presentation axes and writes the remaining release displacement once', () => {
   const preview = vi.fn()
   const move = vi.fn()
+  const get = vi.fn(
+    (key: string) =>
+      preview.mock.calls
+        .at(-1)?.[0]
+        .fields.find((f: { key: string }) => f.key === key).values[0]
+  )
   const operation = modelingOperation(
-    { updateLocalComputedData: preview } as unknown as Core,
+    {
+      updateLocalComputedData: preview,
+
+      getElementComputedReader: () => ({ get })
+    } as unknown as Core,
     {} as MemberGeometry,
     { move } as never,
     vi.fn(),
@@ -211,7 +197,8 @@ it('restores only returned presentation axes and writes the remaining release di
       { key: 'y', values: Float64Array.of(8) }
     ]
   })
-  expect(move.mock.calls).toEqual([[[{ elementId: 'a', values: { y: 8 } }]]])
+  expect(get).not.toHaveBeenCalled()
+  expect(move).toHaveBeenCalledExactlyOnceWith(['a'], ['y'])
 })
 
 it('keeps creation resize local through repeated pointer samples and authors one final member change', () => {
@@ -312,7 +299,7 @@ it('reuses absolute coordinate fields between samples until the active plane cha
   operation.cancelGesture(g)
   expect(preview.mock.calls[3][0]).toBe(last)
   expect(last.fields).toEqual([{ key: 'y', values: Float64Array.of(3, 3) }])
-  expect(g.edits?.size).toBe(0)
+  expect(g).not.toHaveProperty('edits')
   expect(g.origins?.authored.map((a) => Array.from(a))).toEqual([
     [0, 1],
     [3, 3],

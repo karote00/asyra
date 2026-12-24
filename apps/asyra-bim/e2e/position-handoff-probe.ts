@@ -1,3 +1,5 @@
+import type { ComputedUpdateBatch } from '@asyra/core'
+
 /** Counts canonical handoff work, not frame time. All instrumentation is restored. */
 export async function measurePositionHandoff(input: {
   point: { x: number; y: number }
@@ -106,66 +108,94 @@ export async function measurePositionHandoff(input: {
   const originalPosition = first.member.position
   const originalShape = first.shape
 
-  // A full subtree collapses to a selected root. Its movement targets can
-  // therefore be in a different order than the original pointer selection.
-  interface PoseUpdate {
-    elementId: string
-    values: Record<string, number>
-  }
-  let previews: PoseUpdate[] = []
+  let preview: ComputedUpdateBatch | undefined
+  const axes = ['x', 'y', 'z']
 
   wrap(r.core, 'updateLocalComputedData', 'preview', (args) => {
-    const updates = args[0] as PoseUpdate[]
+    const batch = args[0] as ComputedUpdateBatch
 
-    previews = updates
+    if (
+      batch.fields.length !== axes.length ||
+      axes.some(
+        (key, axis) =>
+          batch.fields[axis].key !== key ||
+          batch.fields[axis].values.length !== batch.elementIds.length
+      )
+    ) {
+      throw new Error('Expected all axes of the perspective gesture')
+    }
 
-    remember('previewFields', updates[0].values)
-    remember('preview', updates[0].values.x)
+    preview = batch
+    remember('previewFields', batch.fields)
+    remember('preview', batch.fields[0].values[0])
   })
   wrap(sceneTree, 'updateLocalComputedData', 'preview-targets', (args) => {
-    const updates = args[0] as { values: Record<string, unknown> }[]
+    const batch = args[0] as ComputedUpdateBatch
 
-    remember('previewTargets', updates[0].values)
+    remember('previewTargets', batch.fields)
   })
-  wrap(r.core, 'updateElementProperties', 'command', (args) => {
-    const updates = args[0] as { values: Record<string, unknown> }[]
+  wrap(r.core, 'getElementComputedReader', 'computed-reader')
+  wrap(r.core, 'updateElementProperties', 'value-command')
+  wrap(r.core, 'syncComputedToProperty', 'command', (args) => {
+    const ids = args[0] as readonly string[]
+    const keys = args[1] as readonly string[]
+    const batch = required(preview)
 
-    updates.forEach(({ values }) => {
-      for (const [key, value] of Object.entries(values)) {
-        if (typeof value !== 'number' || !Number.isFinite(value)) {
-          throw new Error('Expected a scalar movement field')
-        }
+    if (
+      ids.length !== batch.elementIds.length ||
+      ids.some((id, i) => id !== batch.elementIds[i]) ||
+      keys.length !== axes.length ||
+      keys.some((key, i) => key !== axes[i])
+    ) {
+      throw new Error(
+        'Movement submission differs from preview membership or axes'
+      )
+    }
 
-        requestedKeys.add(key)
-      }
-    })
-    remember('command', updates[0].values.x)
-    remember('requestedFields', updates[0].values)
+    keys.forEach((key) => requestedKeys.add(key))
+    remember('command', batch.fields[0].values[0])
+    remember('requestedFields', keys)
   })
   wrap(
     sceneTree,
     'resolveElementPropertyTargets',
     'targets',
-    undefined,
+    (args) =>
+      remember('admittedFields', (args[0] as { keys: readonly string[] }).keys),
     (result) => {
       const targets = result as {
-        mutations: { values: { x: number } }[]
+        mutations: { propertyId: string; values: Record<string, number> }[]
+      }
+      const batch = required(preview)
+
+      if (targets.mutations.length !== batch.elementIds.length) {
+        throw new Error('Missing resolved member')
+      }
+
+      for (const [i, mutation] of targets.mutations.entries()) {
+        if (
+          Object.keys(mutation.values).length !== axes.length ||
+          batch.fields.some(
+            ({ key, values }) =>
+              !Number.isFinite(mutation.values[key]) ||
+              mutation.values[key] !== values[i]
+          )
+        ) {
+          throw new Error('Resolved member differs from its last preview')
+        }
+
+        if (
+          sceneTree.getElementPropertyRelations(mutation.propertyId).length > 1
+        ) {
+          sharedRoots++
+        }
       }
 
       remember('resolved', targets.mutations[0].values.x)
-      remember('resolvedFields', targets.mutations[0].values)
     }
   )
   wrap(sceneTree, 'resolveElementPropertyBindings', 'bindings')
-  wrap(manager, 'prepareOwnerPropertyMutations', 'owner-intent', (args) => {
-    const updates = args[0] as { target: { sharedRoot: boolean } }[]
-
-    for (const { target } of updates) {
-      if (target.sharedRoot) {
-        sharedRoots++
-      }
-    }
-  })
+  wrap(manager, 'prepareOwnerPropertyMutations', 'owner-intent')
   wrap(manager, 'preparePropertyMutationBatch', 'prepare')
   wrap(
     manager,
@@ -239,7 +269,13 @@ export async function measurePositionHandoff(input: {
   try {
     armed = true
     await r.actions.updateGesture(input.point)
-    if (counts.command || counts.targets || counts.prepare || counts.apply) {
+    if (
+      counts.command ||
+      counts['value-command'] ||
+      counts.targets ||
+      counts.prepare ||
+      counts.apply
+    ) {
       throw new Error('Preview entered the authored property pipeline')
     }
 
@@ -248,7 +284,9 @@ export async function measurePositionHandoff(input: {
 
     const expected = new Set(input.ids)
 
-    for (const { elementId, values } of previews) {
+    const batch = required<ComputedUpdateBatch>(preview)
+
+    for (const [index, elementId] of batch.elementIds.entries()) {
       if (!expected.delete(elementId)) {
         throw new Error('Unexpected or repeated preview target')
       }
@@ -256,9 +294,9 @@ export async function measurePositionHandoff(input: {
       const position = required(r.model.rows.get(elementId)).member.position
 
       if (
-        position[0] !== values.x ||
-        position[1] !== values.y ||
-        position[2] !== values.z
+        batch.fields.some(
+          ({ values }, axis) => position[axis] !== values[index]
+        )
       ) {
         throw new Error('Preview did not reach the corresponding member')
       }
@@ -270,7 +308,7 @@ export async function measurePositionHandoff(input: {
 
     remember(
       'presented',
-      required(r.model.rows.get(previews[0].elementId)).member.position[0]
+      required(r.model.rows.get(batch.elementIds[0])).member.position[0]
     )
     armed = true
     await r.actions.finishGesture(true)

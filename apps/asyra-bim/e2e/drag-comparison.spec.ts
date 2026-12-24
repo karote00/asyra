@@ -43,6 +43,7 @@ test(
       const { core, model } = window.modelStudio
       const preview = core.updateLocalComputedData.bind(core)
       const update = core.updateElementProperties.bind(core)
+      const sync = core.syncComputedToProperty
       const previews: number[] = [],
         writes: number[] = []
 
@@ -52,6 +53,12 @@ test(
         )
 
         return preview(updates)
+      }
+
+      core.syncComputedToProperty = (...args) => {
+        writes.push(args[0].length)
+
+        return sync.apply(core, args)
       }
 
       core.updateElementProperties = (...args) => {
@@ -80,6 +87,7 @@ test(
       } finally {
         core.updateLocalComputedData = preview
         core.updateElementProperties = update
+        core.syncComputedToProperty = sync
         off()
       }
     })

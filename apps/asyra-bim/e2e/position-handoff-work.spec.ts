@@ -70,6 +70,12 @@ test('movement hands position changes through owners without snapshot loads or d
     expect(result.moved && result.sameShape).toBe(true)
     expect(result.counts.preview.calls).toBe(1)
     expect(result.counts.command.calls).toBe(1)
+    expect(result.counts['computed-reader']?.calls ?? 0).toBe(0)
+    expect(result.counts['value-command']?.calls ?? 0).toBe(0)
+    expect(result.counts.targets['element-lookup']).toBe(result.selected)
+    expect(result.counts['preview-targets'].calls).toBe(1)
+    expect(result.counts.targets['property-lookup']).toBe(result.selected)
+    expect(result.counts['owner-intent']['property-lookup'] ?? 0).toBe(0)
     expect(result.references.previewFields).toBe(
       result.references.previewTargets
     )
@@ -97,7 +103,7 @@ test('movement hands position changes through owners without snapshot loads or d
     expect
       .soft(result.references.resolved, `${result.selected} target identity`)
       .toBe(result.references.command)
-    expect(result.references.resolvedFields).toBe(
+    expect(result.references.admittedFields).toBe(
       result.references.requestedFields
     )
     expect(result.references.applied).toBe(result.references.command)
@@ -108,7 +114,5 @@ test('movement hands position changes through owners without snapshot loads or d
         0
       )
     ).toBe(0)
-    // Target routing and canonical binding admission have different contracts.
-    // Lookup counts stay in the artifact for attribution, not as an ACID oracle.
   }
 })

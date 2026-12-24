@@ -3,14 +3,8 @@ import type { Point } from '../geometry/solids.js'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import {
   coordinateKeys,
-  MemberPropertyOwners,
-  type MemberCoordinates
+  MemberPropertyOwners
 } from '../domain/member-properties.js'
-
-export interface MemberPositionUpdate {
-  readonly elementId: string
-  readonly values: Partial<MemberCoordinates>
-}
 
 export interface MovementOrigins {
   readonly elementIds: readonly string[]
@@ -48,14 +42,12 @@ export function movementOrigins(
   return { elementIds: ids, authored }
 }
 
-// The current effective sample may contain restored axes. The retained
-// authored fields only contain net changes and are handed off in schema order.
+// Include each changed axis, including those that returned to the starting point.
 export function previewPositions(
   targets: MovementOrigins,
   start: Point,
   previous: Point,
   end: Point,
-  edits: Map<number, Float64Array>,
   batch?: ComputedUpdateBatch
 ) {
   const axes = coordinateKeys
@@ -75,7 +67,7 @@ export function previewPositions(
       elementIds: targets.elementIds,
       fields: axes.map((a) => ({
         key: coordinateKeys[a],
-        values: edits.get(a) ?? new Float64Array(targets.elementIds.length)
+        values: new Float64Array(targets.elementIds.length)
       }))
     }
   }
@@ -87,38 +79,14 @@ export function previewPositions(
 
     if (!delta) {
       values.set(targets.authored[a])
-      edits.delete(a)
     } else {
       const base = targets.authored[a]
 
       for (let i = 0; i < base.length; i++) {
         values[i] = base[i] + delta
       }
-
-      edits.set(a, values)
     }
   }
 
   return batch
-}
-
-export function movementEdits(
-  targets: MovementOrigins,
-  edits: ReadonlyMap<number, Float64Array>
-): MemberPositionUpdate[] {
-  const fields = coordinateKeys.flatMap((key, i) => {
-    const values = edits.get(i)
-
-    return values ? [{ key, values }] : []
-  })
-
-  return targets.elementIds.map((elementId, i) => {
-    const values: Partial<MemberCoordinates> = {}
-
-    for (const field of fields) {
-      values[field.key] = field.values[i]
-    }
-
-    return { elementId, values }
-  })
 }
