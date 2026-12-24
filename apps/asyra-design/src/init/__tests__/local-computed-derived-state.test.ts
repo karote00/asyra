@@ -45,12 +45,11 @@ const mocks = vi.hoisted(() => ({
   onUIPropertyChange: vi.fn(),
   defineUIProperty: vi.fn(),
   setUIProperty: vi.fn(),
-  getAllElementData: vi.fn(),
-  getElementData: vi.fn(),
+  getElementDataMap: vi.fn(),
+  getElementComputedReader: vi.fn(),
   getVectorAnchorSubpaths: vi.fn(),
   getSelectedVectorPoints: vi.fn(),
   getVectorAnchorContinuation: vi.fn(),
-  getVectorTopology: vi.fn(),
   buildVectorIconPath: vi.fn()
 }))
 
@@ -101,23 +100,28 @@ vi.mock('@asyra/preset', () => ({
 
 vi.mock('../../contexts', () => ({
   default: {
+    subscribeToAppliedChanges: (subscriber: OrdinaryBatchSubscriber) => {
+      mocks.ordinaryBatchSubscribers.push(subscriber)
+
+      return vi.fn()
+    },
+
     defineUIProperty: mocks.defineUIProperty,
     getSystemProperty: mocks.getSystemProperty,
     getSystemPropertyObservable: mocks.getSystemPropertyObservable,
     onUIPropertyChange: mocks.onUIPropertyChange,
     setSystemProperty: mocks.setSystemProperty,
     setUIProperty: mocks.setUIProperty,
-    getAllElementData: mocks.getAllElementData,
-    getElementData: mocks.getElementData
+    getElementComputedReader: mocks.getElementComputedReader
   }
 }))
 
 vi.mock('../../common-apis', () => ({
+  hierarchyApis: { getElementDataMap: mocks.getElementDataMap },
   selectionApis: { getSelectedVectorPoints: mocks.getSelectedVectorPoints },
   elementApis: {
     getVectorAnchorContinuation: mocks.getVectorAnchorContinuation,
-    getVectorAnchorSubpaths: mocks.getVectorAnchorSubpaths,
-    getVectorTopology: mocks.getVectorTopology
+    getVectorAnchorSubpaths: mocks.getVectorAnchorSubpaths
   }
 }))
 
@@ -225,8 +229,7 @@ describe('local computed derived-state initialization', () => {
     )
     mocks.getSystemPropertyObservable.mockReturnValue(undefined)
     mocks.getSelectedVectorPoints.mockReturnValue([])
-    mocks.getAllElementData.mockReturnValue([])
-    mocks.getElementData.mockReturnValue({ type: 'vector' })
+    mocks.getElementDataMap.mockReturnValue({})
     mocks.getVectorAnchorSubpaths.mockReturnValue([
       [{ id: 'point-1' }, { id: 'point-2' }]
     ])
@@ -235,12 +238,12 @@ describe('local computed derived-state initialization', () => {
       pointId: 'point-2',
       side: 'end'
     })
-    mocks.getVectorTopology.mockImplementation((elementId: string) => ({
-      elementId
-    }))
-    mocks.buildVectorIconPath.mockImplementation(
-      (topology: { elementId: string }) => `icon:${topology.elementId}`
-    )
+    mocks.getElementComputedReader.mockReturnValue({
+      type: 'vector',
+
+      get: () => ({})
+    })
+    mocks.buildVectorIconPath.mockReturnValue('icon')
   })
 
   afterEach(() => {
@@ -330,7 +333,7 @@ describe('local computed derived-state initialization', () => {
     mocks.systemProperties.set('pathEditingMode', false)
 
     initVectorIconData()
-    mocks.getVectorTopology.mockClear()
+    mocks.getElementComputedReader.mockClear()
     mocks.buildVectorIconPath.mockClear()
 
     const dispatchAndFlush = (event: OrdinaryComputedEvent): void => {
@@ -347,10 +350,37 @@ describe('local computed derived-state initialization', () => {
     dispatchOrdinaryEvents([scalarTopologyEvent('vector-ignored', 'x')])
 
     expect(
-      mocks.getVectorTopology.mock.calls.map(([elementId]) => elementId)
+      mocks.getElementComputedReader.mock.calls.map(([elementId]) => elementId)
     ).toEqual(['vector-scalar', 'vector-batch', 'vector-patch'])
     expect(mocks.buildVectorIconPath).toHaveBeenCalledTimes(3)
     expect(frameCallbacks).toHaveLength(0)
     expect(mocks.subscribeToChangeComputedData).not.toHaveBeenCalled()
   })
+})
+
+it('rules out unrelated numeric fields once per batch without reading individual rows', () => {
+  mocks.ordinaryBatchSubscribers.length = 0
+  mocks.subscribeToEventBatches.mockClear()
+  mocks.getElementDataMap.mockReturnValue({})
+  initPathEditingContinuation()
+  initVectorIconData()
+  const payload = vi.fn(() => ({ id: 'a', key: 'opacity' }))
+  const row = {
+    type: 'updateComputedData',
+
+    get payload() {
+      return payload()
+    }
+  }
+
+  expect(mocks.ordinaryBatchSubscribers).toHaveLength(2)
+  for (const subscriber of mocks.ordinaryBatchSubscribers) {
+    Reflect.apply(subscriber, undefined, [
+      [row, row],
+      { keys: ['opacity', 'width'] }
+    ])
+  }
+
+  expect(payload).not.toHaveBeenCalled()
+  expect(mocks.subscribeToEventBatches).not.toHaveBeenCalled()
 })

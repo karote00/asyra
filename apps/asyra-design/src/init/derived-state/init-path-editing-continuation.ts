@@ -1,4 +1,4 @@
-import { subscribeToEventBatches, VECTOR_TOKENS } from '@asyra/core'
+import { VECTOR_TOKENS } from '@asyra/core'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import { readVectorChangeId } from '../vector-change'
 import core from '../../contexts'
@@ -119,7 +119,11 @@ export const initPathEditingContinuation = () => {
   core.onUIPropertyChange('vectorPointSelection', () => syncContinuation())
 
   // One ordinary batch route covers scalar, ordered-batch, and patch projection.
-  subscribeToEventBatches((events) => {
+  core.subscribeToAppliedChanges((events, batch) => {
+    if (batch && !batch.keys.some((key) => VECTOR_TOPOLOGY_KEYS.has(key))) {
+      return
+    }
+
     events.forEach((event) => {
       const id = readVectorChangeId(event, VECTOR_TOPOLOGY_KEYS)
 

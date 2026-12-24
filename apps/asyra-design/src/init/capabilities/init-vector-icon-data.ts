@@ -2,7 +2,6 @@ import {
   type AddElementEvent,
   type RemoveElementEvent,
   subscribeToAddElement,
-  subscribeToEventBatches,
   subscribeToFileLoadComplete,
   subscribeToRemoveElement,
   subscribeToSceneTreeLoadComplete
@@ -10,7 +9,11 @@ import {
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import { readVectorChangeId } from '../vector-change'
 import core from '../../contexts'
-import { elementApis } from '../../common-apis'
+import { hierarchyApis } from '../../common-apis'
+import {
+  isVectorTopology,
+  toLocalTopology
+} from '../../common-apis/element/vector-topology'
 import { UI_PROPERTIES } from '../../constants'
 import { buildVectorIconPath } from '../../utils/vector-icon-path'
 
@@ -19,8 +22,32 @@ type VectorIconInvalidationEvent = AddElementEvent | RemoveElementEvent
 
 const VECTOR_ICON_KEYS = new Set(['points', 'segments', 'networks', 'closed'])
 
-const isVectorElement = (elementId: string): boolean => {
-  return core.getElementData(elementId)?.type === 'vector'
+const readVectorIconPath = (elementId: string): string | null => {
+  const reader = core.getElementComputedReader(elementId)
+
+  if (reader?.type !== 'vector') {
+    return null
+  }
+
+  const topology = {
+    points: reader.get('points'),
+    segments: reader.get('segments'),
+    networks: reader.get('networks')
+  }
+
+  if (!isVectorTopology(topology)) {
+    return null
+  }
+
+  const x = reader.get('x')
+  const y = reader.get('y')
+
+  return buildVectorIconPath(
+    toLocalTopology(topology, {
+      x: typeof x === 'number' ? x : 0,
+      y: typeof y === 'number' ? y : 0
+    })
+  )
 }
 
 let iconPathMap: VectorIconPathMap = {}
@@ -62,17 +89,7 @@ const scheduleFlush = () => {
 
     pendingElementIds.forEach((elementId) => {
       pendingElementIds.delete(elementId)
-      if (!isVectorElement(elementId)) {
-        if (elementId in nextMap) {
-          // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-          delete nextMap[elementId]
-          changed = true
-        }
-
-        return
-      }
-
-      const path = buildVectorIconPath(elementApis.getVectorTopology(elementId))
+      const path = readVectorIconPath(elementId)
 
       if (path === null) {
         if (elementId in nextMap) {
@@ -125,17 +142,19 @@ const enqueueElementIconPathUpdateFromEvent = (
 const rebuildIconPathMap = () => {
   const nextMap: VectorIconPathMap = {}
 
-  core.getAllElementData().forEach(({ elementId, data }) => {
-    if (data.type !== 'vector') {
-      return
+  const rows = hierarchyApis.getElementDataMap()
+
+  for (const elementId in rows) {
+    if (rows[elementId].type !== 'vector') {
+      continue
     }
 
-    const path = buildVectorIconPath(elementApis.getVectorTopology(elementId))
+    const path = readVectorIconPath(elementId)
 
     if (path !== null) {
       nextMap[elementId] = path
     }
-  })
+  }
 
   setIconPathMap(nextMap)
 }
@@ -180,7 +199,11 @@ export const initVectorIconData = (): void => {
   subscribeToAddElement(enqueueElementIconPathUpdateFromEvent)
   subscribeToRemoveElement(enqueueElementIconPathUpdateFromEvent)
 
-  subscribeToEventBatches((events) => {
+  core.subscribeToAppliedChanges((events, batch) => {
+    if (batch && !batch.keys.some((key) => VECTOR_ICON_KEYS.has(key))) {
+      return
+    }
+
     events.forEach((event) => {
       const id = readVectorChangeId(event, VECTOR_ICON_KEYS)
 
