@@ -90,11 +90,14 @@ test('workspace area selection replaces and toggles the live canvas selection', 
     page.evaluate(async () => {
       const { core } = await import('../src/testing/runtime-access')
       const { UI_PROPERTIES } = await import('../src/constants/ui-properties')
+
       return core.getUIProperty(UI_PROPERTIES.SELECTION_INSPECTOR)
     })
+
   await expect
     .poll(description)
     .toMatchObject({ title: 'Rectangle', ownerId: bounds.id })
+
   const select = (additive: boolean) =>
     page.evaluate(
       async ({ bounds, additive }) => {
@@ -122,7 +125,11 @@ test('uses one scene pick for motion and no extra pick on an area gesture', asyn
   page
 }) => {
   const point = await page.getByTestId('canvas-render-container').boundingBox()
-  if (!point) throw new Error('Missing canvas')
+
+  if (!point) {
+    throw new Error('Missing canvas')
+  }
+
   const midX = point.x + point.width / 2
   const midY = point.y + point.height / 2
 
@@ -146,18 +153,24 @@ test('uses one scene pick for motion and no extra pick on an area gesture', asyn
     const boundary = engine.app.renderer.events.rootBoundary
     const pick = boundary.hitTest.bind(boundary)
     const lookup = core.getElementIdAtClientPos.bind(core)
+
     core.getElementIdAtClientPos = (point) => {
       testRuntimeState.set(
         'pointRequests',
         (testRuntimeState.get<number>('pointRequests') ?? 0) + 1
       )
+
       return lookup(point)
     }
+
     const render = core.getPresetDependencies().render
     const region = render.getElementChangesInBounds.bind(render)
     let querying = false
+
     core.subscribeToFrameComplete(() => {
-      if (querying) testRuntimeState.set('nestedFrame', true)
+      if (querying) {
+        testRuntimeState.set('nestedFrame', true)
+      }
     })
     render.getElementChangesInBounds = (bounds) => {
       testRuntimeState.set('queried', true)
@@ -168,16 +181,22 @@ test('uses one scene pick for motion and no extra pick on an area gesture', asyn
         querying = false
       }
     }
+
     const samples: number[][] = []
+
     boundary.hitTest = (x, y) => {
       samples.push([x, y])
+
       return pick(x, y)
     }
+
     testRuntimeState.set('picks', samples)
   })
+
   const picks = () =>
     page.evaluate(async () => {
       const { testRuntimeState } = await import('../src/testing/runtime-access')
+
       return [
         testRuntimeState.get('pointRequests'),
         testRuntimeState.get('picks')
@@ -194,6 +213,7 @@ test('uses one scene pick for motion and no extra pick on an area gesture', asyn
   expect(
     await page.evaluate(async () => {
       const { testRuntimeState } = await import('../src/testing/runtime-access')
+
       return [
         testRuntimeState.get('queried'),
         !!testRuntimeState.get('nestedFrame')
@@ -209,7 +229,11 @@ test('picks a negative child outside the fixed frame and keeps frame area member
     const { core, elementApis } = await import('../src/testing/runtime-access')
     const { transactionApis } = await import('../src/common-apis')
     const origin = elementApis.getMousePosInWorkspace({ x: 565, y: 302 })
-    if (!origin) throw new Error('Missing camera')
+
+    if (!origin) {
+      throw new Error('Missing camera')
+    }
+
     transactionApis.runTransaction(() => {
       core.createElementInParent(
         { type: 'frame', id: 'outer', ...origin, width: 180, height: 130 },
@@ -222,31 +246,43 @@ test('picks a negative child outside the fixed frame and keeps frame area member
     })
     await new Promise(requestAnimationFrame)
     const box = elementApis.getElementClientBounds('outside')
-    if (!box) throw new Error('Missing child')
+
+    if (!box) {
+      throw new Error('Missing child')
+    }
+
     const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
     const { selectionApis } = await import('../src/common-apis/selection')
+
     const select = (x: number, y: number, width: number, height: number) => {
       selectionApis.selectArea(
         { x: origin.x + x, y: origin.y + y, width, height },
         []
       )
+
       return core.getSelectedElementIds()
     }
+
     const partial = select(100, 95, 20, 10)
     const whole = select(-1, -1, 182, 132)
     const child = select(-61, -52, 10, 10)
+
     selectionApis.selectElements([])
+
     return { point, partial, whole, child }
   })
+
   expect(partial).toEqual([])
   expect(whole).toEqual(['outer'])
   expect(child).toEqual(['outer'])
+
   const hovered = () =>
     page.evaluate(async () =>
       (await import('../src/testing/runtime-access')).core.getSystemProperty(
         'hoveredElementId'
       )
     )
+
   await page.mouse.move(point.x, point.y)
   await expect.poll(hovered).toBe('outer')
   await page.keyboard.down('Meta')
@@ -268,22 +304,35 @@ test('hovers the first selectable shape under a locked overlapping sibling', asy
 }) => {
   await createRectangle(page, 0.42, 0.42)
   const lower = await getSelectedElementRect(page)
-  if (!lower) throw Error('Missing lower shape')
+
+  if (!lower) {
+    throw Error('Missing lower shape')
+  }
+
   await createRectangle(page, 0.42, 0.42)
   const upper = await getSelectedElementRect(page)
-  if (!upper) throw Error('Missing upper shape')
+
+  if (!upper) {
+    throw Error('Missing upper shape')
+  }
+
   expect(upper.id).not.toBe(lower.id)
   const center = await getElementRectClientCenter(page, lower)
+
   await clickCanvas(page, 0.86, 0.84)
+
   const hover = () =>
     page.evaluate(async () => {
       const { core } = await import('../src/testing/runtime-access')
+
       return core.getSystemProperty('hoveredElementId')
     })
+
   await page.mouse.move(center.x, center.y)
   await expect.poll(hover).toBe(upper.id)
   await page.evaluate(async (id) => {
     const { elementApis } = await import('../src/common-apis')
+
     elementApis.setElementLock(id, true)
   }, upper.id)
   await page.mouse.move(center.x + 1, center.y)

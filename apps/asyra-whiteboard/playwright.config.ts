@@ -7,6 +7,15 @@ const { url } = appEnvironment(
   ownsServer ? (process.env.APP_URL ?? 'http://127.0.0.1:5198') : undefined
 )
 
+const port = process.env.E2E_WHITEBOARD_PORT
+
+if (ownsServer && port !== undefined) {
+  url.port = port
+  if (!port || port === '0' || url.port !== port) {
+    throw new Error('Invalid E2E_WHITEBOARD_PORT')
+  }
+}
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,

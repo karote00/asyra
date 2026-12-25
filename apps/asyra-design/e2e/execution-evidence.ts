@@ -297,21 +297,9 @@ export async function createExecutionEvidence(options: {
   }
 }
 
-/** Observe canonical replay settlement; elapsed time is not completion. */
-const readHistoryState = (page: Page) =>
-  page.evaluate(async () => {
-    const { core } = await import('../src/testing/runtime-access')
-
-    return {
-      depth: core.getUndoHistoryDepth(),
-      replaying: core.isInUndoRedo()
-    }
-  })
-
 /** Dispatch real input; held-replay tests own its subsequent settlement. */
-export async function dispatchHistoryShortcut(
+async function activateHistoryPage(
   page: Page,
-  direction: 'undo' | 'redo',
   assertContinuous?: () => Promise<void>
 ) {
   await assertContinuous?.()
@@ -321,35 +309,61 @@ export async function dispatchHistoryShortcut(
   // The toolbar padding blurs editable fields without invoking a tool.
   await page.getByTestId('toolbar').click({ position: { x: 5, y: 5 } })
   await assertContinuous?.()
-  const before = await readHistoryState(page)
+}
 
+export async function dispatchHistoryShortcut(
+  page: Page,
+  direction: 'undo' | 'redo',
+  assertContinuous?: () => Promise<void>
+) {
+  await activateHistoryPage(page, assertContinuous)
+  await pressHistoryKey(page, direction)
+}
+
+async function pressHistoryKey(page: Page, direction: 'undo' | 'redo') {
   await page.keyboard.press(
     direction === 'undo' ? 'ControlOrMeta+z' : 'ControlOrMeta+Shift+z'
   )
-
-  return before
 }
 
-/** Perform one history shortcut through the real UI and await its result. */
+/** Wait for the requested command to finish, including a real no-op at a boundary.
+ * The scenario verifies the document, selection or peer result separately.
+ */
 async function replayHistory(
   page: Page,
   direction: 'undo' | 'redo',
   assertContinuous?: () => Promise<void>
 ) {
-  const before = await dispatchHistoryShortcut(
-    page,
-    direction,
-    assertContinuous
-  )
-
-  await expect
-    .poll(() => readHistoryState(page))
-    .toEqual({
-      depth:
-        direction === 'undo' ? Math.max(0, before.depth - 1) : before.depth + 1,
-      replaying: false
+  await activateHistoryPage(page, assertContinuous)
+  const completion = await page.evaluateHandle(async (action) => {
+    const { subscribeToUndo, subscribeToRedo } =
+      await import('../src/testing/runtime-access')
+    const subscribe = action === 'undo' ? subscribeToUndo : subscribeToRedo
+    let complete = false
+    const subscription = subscribe(() => {
+      complete = true
     })
-  await assertContinuous?.()
+
+    return {
+      completed: () => complete,
+
+      release: () => subscription.unsubscribe()
+    }
+  }, direction)
+
+  try {
+    await pressHistoryKey(page, direction)
+    await expect
+      .poll(() => completion.evaluate((observer) => observer.completed()))
+      .toBe(true)
+    await assertContinuous?.()
+  } finally {
+    try {
+      await completion.evaluate((observer) => observer.release())
+    } finally {
+      await completion.dispose()
+    }
+  }
 }
 
 export async function undo(page: Page, assertContinuous?: () => Promise<void>) {

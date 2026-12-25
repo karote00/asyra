@@ -9,7 +9,6 @@ import {
   createRectangle,
   createVectorPath,
   getElementCount,
-  getUndoHistoryDepth,
   dragOnCanvas,
   dragSelectedElementBy,
   getSelectedElementRect,
@@ -105,11 +104,7 @@ test.describe('Undo/Redo Actions', () => {
     await undo(page)
 
     // Verify the element was removed with retries
-    await expect(async () => {
-      const count = await getElementCount(page)
-
-      expect(count).toBe(initialCount)
-    }).toPass({ timeout: 2000 })
+    await expect.poll(() => getElementCount(page)).toBe(initialCount)
   })
 
   test(scenario('redo-create'), async ({ page }) => {
@@ -118,21 +113,22 @@ test.describe('Undo/Redo Actions', () => {
 
     // Create a rectangle
     await createRectangle(page, 0.3, 0.3)
-    await page.waitForTimeout(200)
 
     // Undo the creation
     await undo(page)
-    await expect(async () => {
-      expect(await getElementCount(page)).toBe(initialCount)
-    }).toPass({ timeout: 2000 })
+    await expect.poll(() => getElementCount(page)).toBe(initialCount)
 
     // Redo the creation
     await redo(page)
 
+    // A second Redo is delivered even though no further edit is available.
+    const restored = await getCoreDocumentDigest(page)
+
+    await redo(page)
+    expect(await getCoreDocumentDigest(page)).toEqual(restored)
+
     // Verify the element was added back
-    await expect(async () => {
-      expect(await getElementCount(page)).toBe(initialCount + 1)
-    }).toPass({ timeout: 2000 })
+    await expect.poll(() => getElementCount(page)).toBe(initialCount + 1)
   })
 
   test(scenario('multiple-actions'), async ({ page }) => {
@@ -145,30 +141,20 @@ test.describe('Undo/Redo Actions', () => {
 
     // Undo 3 times
     await undo(page)
-    await expect(async () => {
-      expect(await getElementCount(page)).toBe(2)
-    }).toPass({ timeout: 2000 })
+    await expect.poll(() => getElementCount(page)).toBe(2)
 
     await undo(page)
-    await expect(async () => {
-      expect(await getElementCount(page)).toBe(1)
-    }).toPass({ timeout: 2000 })
+    await expect.poll(() => getElementCount(page)).toBe(1)
 
     await undo(page)
-    await expect(async () => {
-      expect(await getElementCount(page)).toBe(0)
-    }).toPass({ timeout: 2000 })
+    await expect.poll(() => getElementCount(page)).toBe(0)
 
     // Redo 2 times
     await redo(page)
-    await expect(async () => {
-      expect(await getElementCount(page)).toBe(1)
-    }).toPass({ timeout: 2000 })
+    await expect.poll(() => getElementCount(page)).toBe(1)
 
     await redo(page)
-    await expect(async () => {
-      expect(await getElementCount(page)).toBe(2)
-    }).toPass({ timeout: 2000 })
+    await expect.poll(() => getElementCount(page)).toBe(2)
   })
 
   test(scenario('move-selected'), async ({ page }) => {
@@ -180,8 +166,6 @@ test.describe('Undo/Redo Actions', () => {
     if (!before) {
       return
     }
-
-    const beforeUndoCount = await getUndoHistoryDepth(page)
 
     await dragSelectedElementBy(page, 120, 70, 20)
 
@@ -195,10 +179,6 @@ test.describe('Undo/Redo Actions', () => {
     expect(moved.id).toBe(before.id)
     expect(moved.x).toBeGreaterThan(before.x)
     expect(moved.y).toBeGreaterThan(before.y)
-
-    const afterUndoCount = await getUndoHistoryDepth(page)
-
-    expect(afterUndoCount).toBe(beforeUndoCount + 1)
 
     await undo(page)
     await expect
@@ -251,18 +231,6 @@ test.describe('Undo/Redo Actions', () => {
 
     await durable(original)
 
-    const historyDepth = () =>
-      page.evaluate(async () => {
-        const { core } = await import('../src/testing/runtime-access')
-
-        return {
-          undo: core.getUndoHistoryDepth(),
-          redo: core.deps.factory.transact.redoStack.length
-        }
-      })
-
-    const initialDepth = await historyDepth()
-
     await page.mouse.move(center.x, center.y)
     await page.mouse.down()
     await page.mouse.move(center.x + 120, center.y + 70, { steps: 10 })
@@ -276,9 +244,7 @@ test.describe('Undo/Redo Actions', () => {
     // Keep the pointer down: using the toolbar here would end the session first.
     await page.keyboard.press('ControlOrMeta+z')
     await expect.poll(() => getCoreDocumentDigest(page)).toEqual(original)
-    await expect
-      .poll(historyDepth)
-      .toEqual({ undo: initialDepth.undo, redo: 1 })
+    await expect.poll(() => getSelectedElementRect(page)).toEqual(before)
     await page.mouse.move(center.x + 160, center.y + 100)
     await page.mouse.up()
     expect(await getCoreDocumentDigest(page)).toEqual(original)
@@ -288,9 +254,6 @@ test.describe('Undo/Redo Actions', () => {
     const moved = await getCoreDocumentDigest(page)
 
     expect(moved).not.toEqual(original)
-    await expect
-      .poll(historyDepth)
-      .toEqual({ undo: initialDepth.undo + 1, redo: 0 })
     await durable(moved)
     await page.reload()
     await waitForAppReady(page)
@@ -315,7 +278,6 @@ test.describe('Undo/Redo Actions', () => {
       return
     }
 
-    const beforeUndoCount = await getUndoHistoryDepth(page)
     const start = await getSelectedElementClientCenter(page)
 
     expect(start).not.toBeNull()
@@ -424,10 +386,6 @@ test.describe('Undo/Redo Actions', () => {
         y: Math.round(interrupted.y)
       })
 
-    const afterUndoCount = await getUndoHistoryDepth(page)
-
-    expect(afterUndoCount).toBe(beforeUndoCount + 1)
-
     await undo(page)
     await expect
       .poll(async () => {
@@ -442,49 +400,39 @@ test.describe('Undo/Redo Actions', () => {
 
   test(scenario('drag-create'), async ({ page }) => {
     await page.keyboard.press('r')
-    await page.waitForTimeout(100)
+    await expect(page.getByTestId('tool-rectangle')).toHaveAttribute(
+      'data-active',
+      'true'
+    )
 
-    const beforeCount = await getUndoHistoryDepth(page)
+    await page.evaluate(async () => {
+      const { startEditObservation } =
+        await import('../src/testing/edit-observation')
 
-    await dragOnCanvas(page, 0.2, 0.2, 0.55, 0.42, 40)
-    await expect(async () => {
-      expect(await getElementCount(page)).toBe(1)
-    }).toPass({ timeout: 2000 })
-
-    const commitSummary = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-      const stack = core?.deps?.factory?.transact?.undoStack ?? []
-      const last = stack[stack.length - 1]
-      const events = (last?.entries ?? []).map(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (entry: any) => entry.event
-      )
-      const updatePropertyEvents = events.filter(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (event: any) => event?.type === 'updateProperty'
-      )
-      const noOpSelectionEvents = events.filter(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (event: any) =>
-          event?.type === 'selectElements' &&
-          Array.isArray(event?.payload?.before) &&
-          Array.isArray(event?.payload?.after) &&
-          event.payload.before.length === 0 &&
-          event.payload.after.length === 0
-      )
-
-      return {
-        stackCount: core.getUndoHistoryDepth(),
-        changeCount: events.length,
-        updatePropertyCount: updatePropertyEvents.length,
-        noOpSelectionCount: noOpSelectionEvents.length
-      }
+      startEditObservation()
     })
 
-    expect(commitSummary.stackCount).toBe(beforeCount + 1)
-    expect(commitSummary.noOpSelectionCount).toBe(0)
-    expect(commitSummary.updatePropertyCount).toBe(2)
-    expect(commitSummary.changeCount).toBeLessThan(10)
+    await dragOnCanvas(page, 0.2, 0.2, 0.55, 0.42, 40)
+    await expect.poll(() => getElementCount(page)).toBe(1)
+
+    const commitSummary = await page.evaluate(async () => {
+      const { takeEditObservation } =
+        await import('../src/testing/edit-observation')
+
+      return takeEditObservation()
+    })
+
+    expect(commitSummary.commits).toHaveLength(1)
+    expect(commitSummary.commits[0]).toBeLessThan(10)
+    expect(
+      commitSummary.events.filter((event) => event.type === 'updateProperty')
+    ).toHaveLength(2)
+    expect(commitSummary.events).not.toContainEqual(
+      expect.objectContaining({
+        type: 'selectElements',
+        payload: expect.objectContaining({ before: [], after: [] })
+      })
+    )
 
     await undo(page)
     await expect.poll(() => getElementCount(page)).toBe(0)
@@ -504,33 +452,51 @@ test.describe('Undo/Redo Actions', () => {
       }
 
       const points = {
-        A: { id: 'A', kind: 'anchor', anchorType: 'smooth', x: 100, y: 100 },
+        A: {
+          id: 'A',
+          kind: 'anchor' as const,
+          anchorType: 'smooth' as const,
+          x: 100,
+          y: 100
+        },
         'A:in': {
           id: 'A:in',
-          kind: 'control',
+          kind: 'control' as const,
           controlForId: 'A',
-          controlRole: 'in',
+          controlRole: 'in' as const,
           x: 90,
           y: 100
         },
         'A:out': {
           id: 'A:out',
-          kind: 'control',
+          kind: 'control' as const,
           controlForId: 'A',
-          controlRole: 'out',
+          controlRole: 'out' as const,
           x: 110,
           y: 100
         },
-        B: { id: 'B', kind: 'anchor', anchorType: 'smooth', x: 200, y: 110 },
+        B: {
+          id: 'B',
+          kind: 'anchor' as const,
+          anchorType: 'smooth' as const,
+          x: 200,
+          y: 110
+        },
         'B:in': {
           id: 'B:in',
-          kind: 'control',
+          kind: 'control' as const,
           controlForId: 'B',
-          controlRole: 'in',
+          controlRole: 'in' as const,
           x: 190,
           y: 110
         },
-        C: { id: 'C', kind: 'anchor', anchorType: 'sharp', x: 240, y: 170 }
+        C: {
+          id: 'C',
+          kind: 'anchor' as const,
+          anchorType: 'sharp' as const,
+          x: 240,
+          y: 170
+        }
       }
       const elementId = elementApis.createElement(
         {
@@ -576,7 +542,10 @@ test.describe('Undo/Redo Actions', () => {
       const beforePoint = beforePointRaw
         ? JSON.parse(JSON.stringify(beforePointRaw))
         : null
-      const stackBefore = core.getUndoHistoryDepth()
+      const { startEditObservation, takeEditObservation } =
+        await import('../src/testing/edit-observation')
+
+      startEditObservation()
 
       elementApis.updateVectorAnchorPointPosition(
         elementId,
@@ -602,34 +571,25 @@ test.describe('Undo/Redo Actions', () => {
         ? JSON.parse(JSON.stringify(afterPointRaw))
         : null
 
-      const stack = core.deps.factory.transact.undoStack
-      const last = stack[stack.length - 1]
-      const events = (last?.entries ?? []).map(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (entry: any) => entry.event
-      )
+      const { events, commits } = takeEditObservation()
       const point = elementApis.getVectorAnchorPointById(elementId, 'A')?.point
 
       return {
         elementId,
-        stackBefore,
-        stackAfter: core.getUndoHistoryDepth(),
-        changeCount: events.length,
-        changeTypes: events.map(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (event: any) => event?.type
-        ),
+        commits,
+        changeTypes: events.map((event) => event.type),
         beforePoint,
         afterPoint,
         point
       }
     })
 
-    expect(summary.stackAfter).toBe(summary.stackBefore + 1)
+    expect(summary.commits).toHaveLength(1)
     expect(summary.changeTypes.every((type) => type === 'updateProperty')).toBe(
       true
     )
-    expect(summary.changeCount).toBeGreaterThan(0)
+    expect(summary.commits[0]).toBeGreaterThan(0)
+    expect(summary.changeTypes.length).toBeGreaterThan(0)
     expect(summary.point).toMatchObject({ x: 80, y: 110 })
 
     await undo(page)
@@ -676,22 +636,22 @@ test.describe('Undo/Redo Actions', () => {
           points: {
             A: {
               id: 'A',
-              kind: 'anchor',
-              anchorType: 'sharp',
+              kind: 'anchor' as const,
+              anchorType: 'sharp' as const,
               x: 180,
               y: 180
             },
             B: {
               id: 'B',
-              kind: 'anchor',
-              anchorType: 'sharp',
+              kind: 'anchor' as const,
+              anchorType: 'sharp' as const,
               x: 280,
               y: 170
             },
             C: {
               id: 'C',
-              kind: 'anchor',
-              anchorType: 'sharp',
+              kind: 'anchor' as const,
+              anchorType: 'sharp' as const,
               x: 360,
               y: 240
             }
@@ -737,10 +697,13 @@ test.describe('Undo/Redo Actions', () => {
     const readTopology = async () =>
       page.evaluate(async (elementId) => {
         const core = (await import('../src/testing/runtime-access')).core
-        const computed =
+        const computed = (
+          await import('../src/testing/runtime-access')
+        ).readVector(
           core?.deps?.sceneTree
             ?.getElementById?.(elementId)
             ?.getAllComputedData?.() ?? {}
+        )
 
         return {
           pointIds: Object.keys(computed.points ?? {}).sort(),
@@ -765,54 +728,25 @@ test.describe('Undo/Redo Actions', () => {
         }
       }, setup.elementId)
 
-    const readLastUndo = async () =>
-      page.evaluate(async () => {
-        const core = (await import('../src/testing/runtime-access')).core
-        const stack = core?.deps?.factory?.transact?.undoStack ?? []
-        const last = stack[stack.length - 1]
-        const events = (last?.entries ?? []).map(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (entry: any) => entry.event
-        )
+    const expectCanonicalPropertyUndo = async () => {
+      const summary = await page.evaluate(async () => {
+        const { takeEditObservation } =
+          await import('../src/testing/edit-observation')
 
-        return {
-          changeTypes: events.map(
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (event: any) => event?.type
-          )
-        }
+        return takeEditObservation()
       })
 
-    const expectCanonicalPropertyUndo = async () => {
-      const summary = await readLastUndo()
-
-      expect(summary.changeTypes.length).toBeGreaterThan(0)
+      expect(summary.commits).toHaveLength(1)
+      expect(summary.events.length).toBeGreaterThan(0)
       expect(
-        summary.changeTypes.every((type) =>
+        summary.events.every(({ type }) =>
           ['addProperty', 'removeProperty', 'updateProperty'].includes(type)
         )
       ).toBe(true)
     }
 
-    const undoStructuralOperation = async () => {
-      await page.evaluate(async () => {
-        ;(
-          await import('../src/testing/runtime-access')
-        ).core?.deps?.factory?.transact?.undo?.()
-      })
-      await page.waitForTimeout(120)
-    }
-
-    const redoStructuralOperation = async () => {
-      await page.evaluate(async () => {
-        ;(
-          await import('../src/testing/runtime-access')
-        ).core?.deps?.factory?.transact?.redo?.()
-      })
-      await page.waitForTimeout(120)
-    }
-
     await page.evaluate(async (elementId) => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const elementApis = (await import('../src/testing/runtime-access'))
         .elementApis
 
@@ -827,24 +761,28 @@ test.describe('Undo/Redo Actions', () => {
       })
     }, setup.elementId)
     await expectCanonicalPropertyUndo()
-    await undoStructuralOperation()
+    await undo(page)
     await expect.poll(readTopology).not.toMatchObject({
       pointIds: expect.arrayContaining(['D'])
     })
-    await redoStructuralOperation()
+    await redo(page)
     await expect.poll(readTopology).toMatchObject({
       pointIds: expect.arrayContaining(['D'])
     })
 
     const splitPointId = await page.evaluate(async (elementId) => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
         .elementApis
-      const computed =
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readVector(
         core?.deps?.sceneTree
           ?.getElementById?.(elementId)
           ?.getAllComputedData?.() ?? {}
+      )
       const segment = computed.segments?.AB
       const start = computed.points?.[segment?.startId]
       const end = computed.points?.[segment?.endId]
@@ -864,19 +802,25 @@ test.describe('Undo/Redo Actions', () => {
       return result.value?.point.id
     }, setup.elementId)
 
-    expect(splitPointId).toBeTruthy()
+    if (!splitPointId) {
+      throw new Error('Missing split point')
+    }
+
     await expectCanonicalPropertyUndo()
-    await undoStructuralOperation()
+    await undo(page)
     await expect.poll(readTopology).not.toMatchObject({
       pointIds: expect.arrayContaining([splitPointId])
     })
-    await redoStructuralOperation()
+    await redo(page)
     await expect.poll(readTopology).toMatchObject({
       pointIds: expect.arrayContaining([splitPointId])
     })
 
     await page.evaluate(
       async ({ elementId, pointId }) => {
+        ;(
+          await import('../src/testing/edit-observation')
+        ).startEditObservation()
         const elementApis = (await import('../src/testing/runtime-access'))
           .elementApis
 
@@ -885,36 +829,37 @@ test.describe('Undo/Redo Actions', () => {
       { elementId: setup.elementId, pointId: splitPointId }
     )
     await expectCanonicalPropertyUndo()
-    await undoStructuralOperation()
+    await undo(page)
     await expect.poll(readTopology).toMatchObject({
       pointIds: expect.arrayContaining([splitPointId])
     })
-    await redoStructuralOperation()
+    await redo(page)
     await expect.poll(readTopology).not.toMatchObject({
       pointIds: expect.arrayContaining([splitPointId])
     })
 
     await page.evaluate(async (elementId) => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const elementApis = (await import('../src/testing/runtime-access'))
         .elementApis
 
       elementApis.updateVectorAnchorPointType(elementId, 'B', 'smooth')
     }, setup.elementId)
     await expectCanonicalPropertyUndo()
-    await undoStructuralOperation()
+    await undo(page)
     await expect.poll(readTopology).toMatchObject({ bType: 'sharp' })
-    await redoStructuralOperation()
+    await redo(page)
     await expect.poll(readTopology).toMatchObject({ bType: 'smooth' })
 
     await page.evaluate(async (elementId) => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const core = (await import('../src/testing/runtime-access')).core
 
       const elementApis = (await import('../src/testing/runtime-access'))
         .elementApis
-      const point =
-        core?.deps?.sceneTree
-          ?.getElementById?.(elementId)
-          ?.getAllComputedData?.()?.points?.B ?? {}
+      const point = (await import('../src/testing/runtime-access')).readVector(
+        core.getElementComputedData(elementId)
+      ).points.B
 
       elementApis.updateVectorAnchorPointHandles(elementId, [
         {
@@ -932,18 +877,19 @@ test.describe('Undo/Redo Actions', () => {
       ])
     }, setup.elementId)
     await expectCanonicalPropertyUndo()
-    await undoStructuralOperation()
+    await undo(page)
     await expect.poll(readTopology).toMatchObject({
       hasBIn: false,
       hasBOut: false
     })
-    await redoStructuralOperation()
+    await redo(page)
     await expect.poll(readTopology).toMatchObject({
       hasBIn: true,
       hasBOut: true
     })
 
     await page.evaluate(async (elementId) => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const elementApis = (await import('../src/testing/runtime-access'))
         .elementApis
 
@@ -957,13 +903,13 @@ test.describe('Undo/Redo Actions', () => {
     await expect.poll(readTopology).toMatchObject({
       bHandleMode: 'mirror-angle-length'
     })
-    await undoStructuralOperation()
+    await undo(page)
     await expect.poll(readTopology).toMatchObject({
       bHandleMode: 'none',
       hasBIn: true,
       hasBOut: true
     })
-    await redoStructuralOperation()
+    await redo(page)
     await expect.poll(readTopology).toMatchObject({
       bHandleMode: 'mirror-angle-length',
       hasBIn: true,
@@ -971,18 +917,20 @@ test.describe('Undo/Redo Actions', () => {
     })
 
     await page.evaluate(async (elementId) => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const elementApis = (await import('../src/testing/runtime-access'))
         .elementApis
 
       elementApis.connectVectorAnchorEndpoints(elementId, 'D', 'A')
     }, setup.elementId)
     await expectCanonicalPropertyUndo()
-    await undoStructuralOperation()
+    await undo(page)
     await expect.poll(readTopology).toMatchObject({ closed: false })
-    await redoStructuralOperation()
+    await redo(page)
     await expect.poll(readTopology).toMatchObject({ closed: false })
 
     await page.evaluate(async (elementId) => {
+      ;(await import('../src/testing/edit-observation')).startEditObservation()
       const elementApis = (await import('../src/testing/runtime-access'))
         .elementApis
 
@@ -1009,11 +957,13 @@ test.describe('Undo/Redo Actions', () => {
 
     const before = await page.evaluate(async () => {
       const core = (await import('../src/testing/runtime-access')).core
-      const vectorId = core?.getSystemProperty?.('pathEditingVectorId')
+      const vectorId = core.getSystemProperty<string>('pathEditingVectorId')
       const element = vectorId
         ? core?.deps?.sceneTree?.getElementById?.(vectorId)
         : null
-      const computed = element?.getAllComputedData?.() ?? {}
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readVector(element?.getAllComputedData?.() ?? {})
       const anchor = Object.values(computed.points ?? {}).find(
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (point: any) => point?.kind === 'anchor'
@@ -1036,8 +986,10 @@ test.describe('Undo/Redo Actions', () => {
         throw new Error('Missing editable vector anchor')
       }
 
-      const zoom = core?.getSystemProperty?.('zoom') ?? 1
-      const viewport = core?.getSystemProperty?.('viewportPosition') ?? {
+      const zoom = core.getSystemProperty<number>('zoom') ?? 1
+      const viewport = core.getSystemProperty<{ x: number; y: number }>(
+        'viewportPosition'
+      ) ?? {
         x: 0,
         y: 0
       }
@@ -1049,7 +1001,6 @@ test.describe('Undo/Redo Actions', () => {
         vectorId,
         pointId: anchor.id,
         zoom,
-        undoCount: core.getUndoHistoryDepth(),
         point: { x: anchor.x, y: anchor.y },
         anchors,
         rect: {
@@ -1064,6 +1015,8 @@ test.describe('Undo/Redo Actions', () => {
         }
       }
     })
+
+    const original = await getCoreDocumentDigest(page)
 
     await page.evaluate(async () => {
       const { startSharedPublicationCapture } =
@@ -1082,7 +1035,9 @@ test.describe('Undo/Redo Actions', () => {
           async ({ vectorId, pointId, minimumX, minimumY }) => {
             const core = (await import('../src/testing/runtime-access')).core
             const element = core?.deps?.sceneTree?.getElementById?.(vectorId)
-            const point = element?.getAllComputedData?.().points?.[pointId]
+            const point = (
+              await import('../src/testing/runtime-access')
+            ).readVector(element?.getAllComputedData()).points[pointId]
 
             return Boolean(point && point.x > minimumX && point.y > minimumY)
           },
@@ -1095,6 +1050,7 @@ test.describe('Undo/Redo Actions', () => {
         )
       )
       .toBe(true)
+
     const publications = () =>
       page.evaluate(async () => {
         const { readTestCapture } =
@@ -1128,6 +1084,7 @@ test.describe('Undo/Redo Actions', () => {
         })
       )
     }
+
     await page.evaluate(async () => {
       const { stopTestCapture } = await import('../src/testing/runtime-access')
 
@@ -1137,7 +1094,9 @@ test.describe('Undo/Redo Actions', () => {
     const afterMouseup = await page.evaluate(async ({ vectorId, pointId }) => {
       const core = (await import('../src/testing/runtime-access')).core
       const element = core?.deps?.sceneTree?.getElementById?.(vectorId)
-      const computed = element?.getAllComputedData?.() ?? {}
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readVector(element?.getAllComputedData?.() ?? {})
       const point = computed.points?.[pointId]
       const anchors = Object.fromEntries(
         Object.values(computed.points ?? {})
@@ -1154,7 +1113,6 @@ test.describe('Undo/Redo Actions', () => {
       )
 
       return {
-        undoCount: core.getUndoHistoryDepth(),
         point: point ? { x: point.x, y: point.y } : null,
         anchors,
         rect: {
@@ -1166,8 +1124,10 @@ test.describe('Undo/Redo Actions', () => {
       }
     }, before)
 
+    const released = await getCoreDocumentDigest(page)
+
+    expect(released).not.toEqual(original)
     expect(afterMouseup.point?.x).toBeGreaterThan(before.point.x + 20)
-    expect(afterMouseup.undoCount).toBe(before.undoCount + 1)
     Object.entries(before.anchors)
       .filter(([pointId]) => pointId !== before.pointId)
       .forEach(([pointId, point]) => {
@@ -1183,7 +1143,9 @@ test.describe('Undo/Redo Actions', () => {
       async ({ vectorId, pointId }) => {
         const core = (await import('../src/testing/runtime-access')).core
         const element = core?.deps?.sceneTree?.getElementById?.(vectorId)
-        const computed = element?.getAllComputedData?.() ?? {}
+        const computed = (
+          await import('../src/testing/runtime-access')
+        ).readVector(element?.getAllComputedData?.() ?? {})
         const point = computed.points?.[pointId]
         const anchors = Object.fromEntries(
           Object.values(computed.points ?? {})
@@ -1227,7 +1189,7 @@ test.describe('Undo/Redo Actions', () => {
             pathEditingMode:
               core?.getSystemProperty?.('pathEditingMode') ?? false,
             pathEditingVectorId:
-              core?.getSystemProperty?.('pathEditingVectorId') ?? null,
+              core.getSystemProperty<string>('pathEditingVectorId') ?? null,
             primaryTool: core?.getSystemProperty?.('primaryTool') ?? null
           }
         })
@@ -1237,6 +1199,10 @@ test.describe('Undo/Redo Actions', () => {
         pathEditingVectorId: null,
         primaryTool: 'select'
       })
+    await undo(page)
+    await expect.poll(() => getCoreDocumentDigest(page)).toEqual(original)
+    await redo(page)
+    await expect.poll(() => getCoreDocumentDigest(page)).toEqual(released)
   })
 
   test(scenario('move-unselected'), async ({ page }) => {
@@ -1258,10 +1224,7 @@ test.describe('Undo/Redo Actions', () => {
 
     // Start from "all not selected" state.
     await clickCanvas(page, 0.95, 0.95)
-    await page.waitForTimeout(120)
-    expect(await getSelectedElementRect(page)).toBeNull()
-
-    const beforeUndoCount = await getUndoHistoryDepth(page)
+    await expect.poll(() => getSelectedElementRect(page)).toBeNull()
 
     const aCenter = await getElementRectClientCenter(page, aBefore)
 
@@ -1269,7 +1232,9 @@ test.describe('Undo/Redo Actions', () => {
     await page.mouse.down()
     await page.mouse.move(aCenter.x + 80, aCenter.y + 50, { steps: 16 })
     await page.mouse.up()
-    await page.waitForTimeout(150)
+    await expect
+      .poll(async () => (await getSelectedElementRect(page))?.id)
+      .toBe(aBefore.id)
 
     const aMoved = await getSelectedElementRect(page)
 
@@ -1281,10 +1246,6 @@ test.describe('Undo/Redo Actions', () => {
     expect(aMoved.id).toBe(aBefore.id)
     expect(aMoved.x).toBeGreaterThan(aBefore.x)
     expect(aMoved.y).toBeGreaterThan(aBefore.y)
-
-    const afterUndoCount = await getUndoHistoryDepth(page)
-
-    expect(afterUndoCount).toBe(beforeUndoCount + 1)
 
     await undo(page)
     await expect
@@ -1312,6 +1273,8 @@ test.describe('Undo/Redo Actions', () => {
     }, bBefore.id)
 
     expect(bStillExists).toBe(true)
+    await redo(page)
+    await expect.poll(() => getSelectedElementRect(page)).toEqual(aMoved)
   })
 
   if (unbound.size) {

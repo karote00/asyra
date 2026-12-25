@@ -20,6 +20,7 @@ export function intervals(times: number[]) {
     .slice(1)
     .map((t, i) => t - times[i])
     .sort((a, b) => a - b)
+
   return {
     count: times.length,
     hz: gaps.length
@@ -34,7 +35,11 @@ export function intervals(times: number[]) {
 export function report(events: TraceEvent[], sent: number[]) {
   events.sort((a, b) => a.ts - b.ts)
   const first = events.find((e) => e.name.startsWith(prefix + 'input-'))
-  if (!first) throw new Error('No trusted area input')
+
+  if (!first) {
+    throw new Error('No trusted area input')
+  }
+
   const thread = events.filter(
     (e) => e.pid === first.pid && e.tid === first.tid
   )
@@ -48,35 +53,57 @@ export function report(events: TraceEvent[], sent: number[]) {
   let mouseUs = 0
   let callbacksUs = 0
   const samples = []
+
   for (const e of thread) {
-    if (e.name === frame && e.ph === 'b') active = e
-    if (e.name === frame && e.ph === 'e' && active?.args.id === e.args.id)
+    if (e.name === frame && e.ph === 'b') {
+      active = e
+    }
+
+    if (e.name === frame && e.ph === 'e' && active?.args.id === e.args.id) {
       active = undefined
-    if (e.name.startsWith(prefix + 'input-'))
+    }
+
+    if (e.name.startsWith(prefix + 'input-')) {
       inputs.set(e.name.slice((prefix + 'input-').length), e.ts)
+    }
+
     if (
       e.name === 'EventDispatch' &&
       e.args.data?.type === 'mousemove' &&
       e.ts >= first.ts
-    )
+    ) {
       mouseUs += e.dur ?? 0
-    if (e.name === 'FireAnimationFrame' && e.ts >= first.ts)
+    }
+
+    if (e.name === 'FireAnimationFrame' && e.ts >= first.ts) {
       callbacksUs += e.dur ?? 0
-    if (!e.name.startsWith(prefix + 'done-')) continue
+    }
+
+    if (!e.name.startsWith(prefix + 'done-')) {
+      continue
+    }
+
     const index = e.name.slice((prefix + 'done-').length)
     const start = inputs.get(index)
     const earliest = inputs.get(String(previous + 1))
+
     if (
       Number(index) <= previous ||
       start === undefined ||
       earliest === undefined ||
       start > e.ts
-    )
+    ) {
       throw new Error('Missing input mark for frame ' + index)
+    }
+
     const show =
       active?.args.id !== undefined ? presented.get(active.args.id) : undefined
     const matched = show !== undefined && show >= e.ts
-    if (matched) visible.add(show)
+
+    if (matched) {
+      visible.add(show)
+    }
+
     samples.push({
       index: Number(index),
       inputCount: Number(index) - previous,
@@ -95,7 +122,11 @@ export function report(events: TraceEvent[], sent: number[]) {
     mouseUs = 0
     callbacksUs = 0
   }
-  if (previous !== inputs.size) throw new Error('Unfinished area inputs')
+
+  if (previous !== inputs.size) {
+    throw new Error('Unfinished area inputs')
+  }
+
   const times = [...visible].sort((a, b) => a - b)
   const drawing = rendering.map((name) => {
     const phases = thread.filter(
@@ -105,12 +136,14 @@ export function report(events: TraceEvent[], sent: number[]) {
         e.ts <= times[times.length - 1] &&
         e.dur
     )
+
     return {
       name,
       count: phases.length,
       totalMs: phases.reduce((sum, e) => sum + Number(e.dur), 0) / 1000
     }
   })
+
   return {
     unmatched: samples.filter((x) => x.presentationAtMs === null).length,
     completed: intervals(samples.map((s) => s.completeAtMs)),
@@ -124,6 +157,7 @@ export function report(events: TraceEvent[], sent: number[]) {
 
 export async function startTrace(session: CDPSession, continuous = false) {
   const events: TraceEvent[] = []
+
   const receive = ({ value }: { value: object[] }) => {
     for (const e of value as TraceEvent[]) {
       if (
@@ -136,10 +170,12 @@ export async function startTrace(session: CDPSession, continuous = false) {
         e.name === 'MinorGC' ||
         e.name === 'MajorGC' ||
         e.name === 'GPUTask'
-      )
+      ) {
         events.push(e)
+      }
     }
   }
+
   session.on('Tracing.dataCollected', receive)
   await session.send('Tracing.start', {
     categories:
@@ -147,6 +183,7 @@ export async function startTrace(session: CDPSession, continuous = false) {
     transferMode: 'ReportEvents',
     options: continuous ? 'record-continuously' : 'record-until-full'
   })
+
   return async () => {
     try {
       const complete = new Promise<boolean>((resolve) =>
@@ -154,8 +191,12 @@ export async function startTrace(session: CDPSession, continuous = false) {
           resolve(e.dataLossOccurred)
         )
       )
+
       await session.send('Tracing.end')
-      if (await complete) throw new Error('Incomplete area trace')
+      if (await complete) {
+        throw new Error('Incomplete area trace')
+      }
+
       return events
     } finally {
       session.off('Tracing.dataCollected', receive)

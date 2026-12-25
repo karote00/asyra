@@ -16,7 +16,10 @@ async function savedPositions(page: Page) {
   await expect(page.locator('#saved')).toHaveText('Saved', { timeout: 0 })
 
   const data = await readStoredModel(page)
-  if (!data) throw new Error('Expected a saved model')
+
+  if (!data) {
+    throw new Error('Expected a saved model')
+  }
 
   const { props } = JSON.parse(data).core
 

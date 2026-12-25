@@ -500,11 +500,19 @@ for (const [name, draft] of Object.entries({
     for (const [i, entry] of design.entries.entries()) {
       expect(evidence.nodes[i].type).toBe(entry.descriptor.type)
       if ((name === 'gradients' || name === 'vectorGradients') && i > 0) {
+        const fills = entry.descriptor.fills
+
+        if (!Array.isArray(fills) || !fills[0]?.gradient) {
+          throw new Error('Missing prepared gradient')
+        }
+
+        const expectedFill = fills[0]
+
         expect(evidence.nodes[i].values?.fills).toEqual([
           expect.objectContaining({
             kind: 'gradient',
             opacity: 1,
-            gradient: entry.descriptor.fills?.[0].gradient
+            gradient: expectedFill.gradient
           })
         ])
       }
@@ -536,13 +544,12 @@ for (const [name, draft] of Object.entries({
           const { core } = await import('../src/testing/runtime-access')
           const { viewportApis } = await import('../src/common-apis/viewport')
 
+          const { readBounds } = await import('../src/testing/runtime-access')
+
           return ids.flatMap((id) => {
-            const data = core.getElementComputedData(id, [
-              'x',
-              'y',
-              'width',
-              'height'
-            ])
+            const data = readBounds(
+              core.getElementComputedData(id, ['x', 'y', 'width', 'height'])
+            )
 
             return [0.2, 0.35, 0.5, 0.65, 0.8].map((fraction) => ({
               id,

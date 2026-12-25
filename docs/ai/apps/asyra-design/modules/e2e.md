@@ -90,28 +90,25 @@
   build, but use imported test access and the fixed document diagnostic
   service. Human DevTools globals are not an E2E API; production
   bundle/exclusion behavior stays in separate package and build gates
-- pull-request and manual CI use one deterministic worker, line reporting, no
-  retry, and stop after the first product failure; scheduled CI retains one
-  retry and completes the suite without the first-failure cap
-- CI runs Board acceptance, Render correctness/work contracts, and functional
-  Design tests as independent jobs in the reusable E2E workflow. A failed Board or contract job
-  does not prevent functional evidence collection, but a failed contract job
-  still fails the reusable workflow and its required `flow-ci` aggregate. No
-  correctness gate is optional.
-- The main CI workflow passes an explicit list of selected suites to the
-  reusable workflow. Full validation selects collaboration, Flow Inspector
-  board, functional, and render-contract suites. Incremental validation selects
-  the suite matching the changed E2E spec; shared workflow/setup inputs select
-  every suite. The final aggregate requires one successful result for each
-  selected suite and a skipped result for each unselected suite.
-- PR CI uses one concurrency group per PR. A new push cancels the previous
-  run before the replacement obtains that group. Job-level status gates use
-  `!cancelled()` so obsolete runs can stop, including reusable-workflow callers
-  and result aggregates. Aggregates still run after ordinary failures or skips;
-  step-level `always()` remains reserved for evidence collection and cleanup.
-- `E2E_SUITE=render-contracts` and `E2E_SUITE=functional` select the bounded
-  slice in `scripts/run-e2e.sh`; the default `all` keeps local full-suite behavior. All
-  slices preserve PID-owned service startup, readiness, fail-fast and cleanup.
+- PR workflows run source checks only. Preview local browser work with
+  `yarn validate:local --e2e` and run it with `yarn validate:local --e2e --run`.
+  See [local validation](../../../workflows/local-affected-validation.md) for
+  evidence, reuse and explicit environment requirements.
+- The dedicated browser workflow runs
+  `node scripts/ci/e2e/check-browser-sources.mjs` before discovery. It checks
+  browser sources against each App's TypeScript project, including Design.
+  The focused handoff project verifies its own dependency boundary.
+- `scripts/run-e2e.sh` requires an explicit `E2E_SUITE` of `functional` or
+  `render-contracts`. Collaboration has its own service launcher in
+  `scripts/run-collaboration-e2e.sh`. Preserve service ownership and cleanup.
+- Keep each Gherkin scenario bound to one primary executable case. Verify
+  shortcuts with real browser input and document, selection, peer or durable
+  results. The completion event synchronizes the command even at an empty
+  history boundary. Held pointer tests send the shortcut before release.
+  Transaction probes check committed changes separately from keyboard routing.
+- Compare Scene Tree data with strategy input for projection regressions.
+  Use engine commands and counts for work contracts. Verify visible output
+  with the dedicated canvas or screenshot assertions.
 - All GitHub Actions E2E jobs use the runner's installed Google Chrome channel,
   including render-contract and production-artifact checks. They do not install
   a Playwright-managed browser. Local render-contract runs use the same Chrome
@@ -141,9 +138,6 @@
   trace for diagnosis; trace overhead is not part of the default gate.
 - the bounded 12-frame profile reports the lower sample quantile for p50/p95
   and separately reports max; these values describe this run only
-- superseded runs for the same pull request or ref are cancelled, and all browser
-  jobs install only Chromium; the render-contract job consumes that exact
-  managed binary while functional suites keep their configured Chrome channel
 - the 7,076-element two-actor Agent recording remains the explicit
   `RUN_AI_CRDT_VIDEO=1` resource gate and is not materialized by
   default ordinary or collaboration CI

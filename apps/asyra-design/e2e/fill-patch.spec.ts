@@ -6,7 +6,9 @@ import {
   waitForAppReady,
   resetCanvas,
   createRectangle,
-  getTransactionSnapshot,
+  startCommitObservation,
+  finishCommitObservation,
+  getHistorySnapshot,
   getPersistedDocumentCheckpoint,
   getCoreDocumentDigest,
   getPersistedDocumentDigest,
@@ -121,7 +123,8 @@ test('new-value fill patches preserve intervening fields and exact Undo/Redo', a
   page
 }) => {
   const initial = await readFill(page)
-  const initialHistory = await getTransactionSnapshot(page)
+
+  await startCommitObservation(page)
 
   await page.evaluate(async () => {
     const { core } = await import('../src/testing/runtime-access')
@@ -137,9 +140,7 @@ test('new-value fill patches preserve intervening fields and exact Undo/Redo', a
   const final = { ...initial, color: '#123456', opacity: 0.35, visible: false }
 
   await expect.poll(() => readFill(page)).toEqual(final)
-  expect((await getTransactionSnapshot(page)).undoCount).toBe(
-    initialHistory.undoCount + 2
-  )
+  expect((await finishCommitObservation(page)).commitCount).toBe(2)
   await undo(page)
   await expect
     .poll(() => readFill(page))
@@ -149,7 +150,7 @@ test('new-value fill patches preserve intervening fields and exact Undo/Redo', a
   await redo(page)
   await redo(page)
   await expect.poll(() => readFill(page)).toEqual(final)
-  const history = await getTransactionSnapshot(page)
+  const history = await getHistorySnapshot(page)
 
   await page.evaluate(async () => {
     const { core } = await import('../src/testing/runtime-access')
@@ -162,7 +163,7 @@ test('new-value fill patches preserve intervening fields and exact Undo/Redo', a
     fillApis.updateFillFields(id, fillId, { opacity: 0.35, visible: false })
     fillApis.updateFillFields(id, fillId, {})
   })
-  expect(await getTransactionSnapshot(page)).toEqual(history)
+  expect(await getHistorySnapshot(page)).toEqual(history)
 })
 
 test('Fill UI opacity and visibility preserve color with independent Undo', async ({
@@ -196,7 +197,7 @@ for (const gradientType of ['linear', 'radial', 'angular', 'diamond']) {
     const initial = await readFill(page)
 
     expect(initial.gradient.gradientType).toBe(gradientType)
-    const history = await getTransactionSnapshot(page)
+    await startCommitObservation(page)
 
     await page.getByTestId('prop-fill-gradient-flip-0').click()
     const flipped = await readFill(page)
@@ -208,9 +209,7 @@ for (const gradientType of ['linear', 'radial', 'angular', 'diamond']) {
       color: initial.color,
       gradient: initial.gradient
     }).toEqual(initial)
-    expect((await getTransactionSnapshot(page)).undoCount).toBe(
-      history.undoCount + 1
-    )
+    expect((await finishCommitObservation(page)).commitCount).toBe(1)
     await page.screenshot({
       path: testInfo.outputPath(`${gradientType}-fill.png`)
     })
@@ -257,7 +256,7 @@ test('batch recolor preserves independent fill values and replays as one commit'
       )
     }, setup.ids)
 
-  const history = await getTransactionSnapshot(page)
+  await startCommitObservation(page)
 
   expect(
     await page.evaluate(async (ids) => {
@@ -271,14 +270,12 @@ test('batch recolor preserves independent fill values and replays as one commit'
   const expected = setup.before.map((fill) => ({ ...fill, color: '#654321' }))
 
   await expect.poll(readAll).toEqual(expected)
-  expect((await getTransactionSnapshot(page)).undoCount).toBe(
-    history.undoCount + 1
-  )
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
   await undo(page)
   await expect.poll(readAll).toEqual(setup.before)
   await redo(page)
   await expect.poll(readAll).toEqual(expected)
-  const committed = await getTransactionSnapshot(page)
+  const committed = await getHistorySnapshot(page)
   const rejected = await page.evaluate(async (ids) => {
     const { fillApis } = await import('../src/common-apis')
     const targets = fillApis.getFillTargetsAtIndex(ids, 0)
@@ -299,14 +296,14 @@ test('batch recolor preserves independent fill values and replays as one commit'
 
   expect(rejected).toBe(true)
   expect(await readAll()).toEqual(expected)
-  expect(await getTransactionSnapshot(page)).toEqual(committed)
+  expect(await getHistorySnapshot(page)).toEqual(committed)
 })
 
 test('invalid fill values reject without changing data or history', async ({
   page
 }) => {
   const initial = await readFill(page)
-  const history = await getTransactionSnapshot(page)
+  const history = await getHistorySnapshot(page)
   const rejected = await page.evaluate(async () => {
     const { core } = await import('../src/testing/runtime-access')
     const { fillApis } = await import('../src/common-apis')
@@ -329,7 +326,7 @@ test('invalid fill values reject without changing data or history', async ({
 
   expect(rejected).toBe(true)
   expect(await readFill(page)).toEqual(initial)
-  expect(await getTransactionSnapshot(page)).toEqual(history)
+  expect(await getHistorySnapshot(page)).toEqual(history)
 })
 
 test('multi-selection Fill UI edits both elements in one Undo action', async ({
@@ -354,13 +351,16 @@ test('multi-selection Fill UI edits both elements in one Undo action', async ({
 
   const readAll = () =>
     page.evaluate(async (ids) => {
-      const { core } = await import('../src/testing/runtime-access')
+      const { core, readFills } = await import('../src/testing/runtime-access')
 
-      return ids.map((id) => core.getElementComputedData(id, ['fills'])?.fills)
+      return ids.map((id) =>
+        readFills(core.getElementComputedData(id, ['fills'])?.fills)
+      )
     }, ids)
 
   const initial = await readAll()
-  const history = await getTransactionSnapshot(page)
+
+  await startCommitObservation(page)
   const opacity = page.getByTestId('prop-fill-opacity-0')
 
   await opacity.fill('35')
@@ -370,9 +370,7 @@ test('multi-selection Fill UI edits both elements in one Undo action', async ({
   )
 
   await expect.poll(readAll).toEqual(expected)
-  expect((await getTransactionSnapshot(page)).undoCount).toBe(
-    history.undoCount + 1
-  )
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
   await undo(page)
   await expect.poll(readAll).toEqual(initial)
   await redo(page)
@@ -403,19 +401,17 @@ test('multi-selection Fill UI edits both elements in one Undo action', async ({
   const gradient = await readAll()
 
   for (const fills of gradient) {
-    expect(fills[0].gradient.gradientType).toBe('radial')
+    expect(fills[0].gradient?.gradientType).toBe('radial')
   }
 
-  const gradientHistory = await getTransactionSnapshot(page)
+  await startCommitObservation(page)
 
   await page.getByTestId('prop-fill-gradient-flip-0').click()
   const flipped = await readAll()
 
   expect(flipped[0][0].gradient).toEqual(flipped[1][0].gradient)
   expect(flipped[0][0].gradient).not.toEqual(gradient[0][0].gradient)
-  expect((await getTransactionSnapshot(page)).undoCount).toBe(
-    gradientHistory.undoCount + 1
-  )
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
   await page.getByTestId('prop-fill-color-picker-0-trigger').click()
   await undo(page)
   await expect.poll(readAll).toEqual(gradient)
@@ -743,7 +739,7 @@ test('Stroke batches preserve intervening fields and multi-owner Undo/Redo', asy
       )
     }, setup.ids)
 
-  const history = await getTransactionSnapshot(page)
+  await startCommitObservation(page)
 
   await page.evaluate(async (targets) => {
     const { strokeApis } = await import('../src/common-apis')
@@ -760,9 +756,7 @@ test('Stroke batches preserve intervening fields and multi-owner Undo/Redo', asy
   )
 
   await expect.poll(readAll).toEqual(expected)
-  expect((await getTransactionSnapshot(page)).undoCount).toBe(
-    history.undoCount + 1
-  )
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
   await undo(page)
   await expect.poll(readAll).toEqual(setup.before)
   await redo(page)

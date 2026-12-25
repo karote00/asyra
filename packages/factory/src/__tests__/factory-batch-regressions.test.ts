@@ -39,6 +39,29 @@ const createRecord = (id: string, after = 1) => ({
 const payloadId = (value: unknown): string | undefined =>
   (value as { id?: string } | undefined)?.id
 
+const createImmediateOwnerBatch = (start: number, length = 32) => {
+  const orderedIds = Array.from(
+    { length },
+    (_, index) => `element-${start + index}`
+  )
+
+  return {
+    ...createUpdateEvent(
+      `owner-batch-${start}`,
+      SharedDataChannelNames.SCENE_TREE,
+      EventTypes.UPDATE_PROPERTY,
+      {
+        orderedIds,
+        sharedRecords: orderedIds.map((id) => createRecord(id))
+      }
+    ),
+    options: {
+      shared: SharedDataChannelNames.SCENE_TREE,
+      sharedDelivery: 'immediate' as const
+    }
+  }
+}
+
 describe('Factory batch regression contracts', () => {
   it('bounds immediate publication windows when canonical ordered IDs are absent', async () => {
     const factory = new Factory()
@@ -121,29 +144,6 @@ describe('Factory batch regression contracts', () => {
       { scope: 'transaction' }
     )
 
-    const createImmediateOwnerBatch = (start: number) => {
-      const orderedIds = Array.from(
-        { length: 32 },
-        (_, index) => `element-${start + index}`
-      )
-
-      return {
-        ...createUpdateEvent(
-          `owner-batch-${start}`,
-          SharedDataChannelNames.SCENE_TREE,
-          EventTypes.UPDATE_PROPERTY,
-          {
-            orderedIds,
-            sharedRecords: orderedIds.map((id) => createRecord(id))
-          }
-        ),
-        options: {
-          shared: SharedDataChannelNames.SCENE_TREE,
-          sharedDelivery: 'immediate' as const
-        }
-      }
-    }
-
     const publicationWorkItemCounts = () =>
       publications.map(
         ({ slices }) =>
@@ -196,6 +196,76 @@ describe('Factory batch regression contracts', () => {
     factory.updateTransactionBatch([createImmediateOwnerBatch(2032)])
     factory.endTransaction()
     expect(documents).toHaveLength(2)
+  })
+
+  it('bounds publication windows for 7,076 items in one transaction and each replay', async () => {
+    const factory = new Factory()
+
+    factory.registerSharedDataChannel(
+      SharedDataChannelNames.SCENE_TREE,
+      new LocalSharedDataChannel()
+    )
+    factory.registerTransactionReplayHandler(
+      EventTypes.UPDATE_PROPERTY,
+      () => true
+    )
+    const windows: SharedPublication[] = []
+    const submissions: SharedPublication[] = []
+
+    factory.subscribeToSharedPublication((window) => windows.push(window))
+    factory.subscribeToSharedPublication(
+      (submission) => submissions.push(submission),
+      { scope: 'transaction' }
+    )
+
+    const verify = () => {
+      const ids = windows.map(({ slices }) =>
+        slices.flatMap(({ batches }) =>
+          batches.flatMap(({ deliveries }) =>
+            deliveries.flatMap(({ orderedIds }) => orderedIds)
+          )
+        )
+      )
+
+      expect(ids.length).toBeGreaterThan(1)
+      expect(ids.length).toBeLessThanOrEqual(16)
+      expect(
+        ids.every((batch) => batch.length > 0 && batch.length <= 512)
+      ).toBe(true)
+      expect(ids.flat()).toHaveLength(7076)
+      expect(new Set(ids.flat()).size).toBe(7076)
+      expect(submissions).toHaveLength(1)
+      expect(submissions[0].slices).toEqual(
+        windows.flatMap((window) => window.slices)
+      )
+      windows.length = 0
+      submissions.length = 0
+    }
+
+    factory.startTransaction()
+    for (let start = 0; start < 7076; start += 32) {
+      factory.updateTransactionBatch([
+        createImmediateOwnerBatch(start, Math.min(32, 7076 - start))
+      ])
+      await Promise.resolve()
+    }
+
+    factory.endTransaction()
+    verify()
+
+    factory.startTransaction()
+    await factory
+      .getTransactionOwner()
+      .undoProgressively(async () => Promise.resolve())
+    factory.endTransaction()
+    verify()
+
+    factory.startTransaction()
+    await factory
+      .getTransactionOwner()
+      .redoProgressively(async () => Promise.resolve())
+    factory.endTransaction()
+    verify()
   })
 
   it('keeps the render item budget independent from publication windows', async () => {

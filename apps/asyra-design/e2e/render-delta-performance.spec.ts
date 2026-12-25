@@ -116,8 +116,8 @@ test.describe('Render delta correctness and work contracts', () => {
               id,
               {
                 id,
-                kind: 'anchor',
-                anchorType: 'sharp',
+                kind: 'anchor' as const,
+                anchorType: 'sharp' as const,
                 x: center.x + Math.cos(angle) * radius,
                 y: center.y + Math.sin(angle) * radius
               }
@@ -266,7 +266,7 @@ test.describe('Render delta correctness and work contracts', () => {
         core.setSystemProperty('mouseDown', true)
         core.setSystemProperty('mouseDragging', true)
 
-        sceneTree.patchLocalComputedData = (...args: unknown[]) => {
+        sceneTree.patchLocalComputedData = (...args) => {
           const start = performance.now()
 
           try {
@@ -276,7 +276,7 @@ test.describe('Render delta correctness and work contracts', () => {
           }
         }
 
-        engine.execute = (...args: unknown[]) => {
+        engine.execute = (...args) => {
           const start = performance.now()
 
           try {
@@ -286,13 +286,13 @@ test.describe('Render delta correctness and work contracts', () => {
           }
         }
 
-        element.save = (...args: unknown[]) => {
+        element.save = (...args) => {
           elementSaveCallsDuringDelta += 1
 
           return originalElementSave(...args)
         }
 
-        element.getAllComputedData = (...args: unknown[]) => {
+        element.getAllComputedData = (...args) => {
           const fields = args[0]
 
           if (Array.isArray(fields)) {
@@ -531,11 +531,17 @@ test.describe('Render delta correctness and work contracts', () => {
 
       const core = (await import('../src/testing/runtime-access')).core
       const element = core?.deps?.sceneTree?.getElementById?.(elementId)
-      const computed = element?.getAllComputedData?.() ?? {}
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readVector(element?.getAllComputedData?.() ?? {})
       const renderElement = core?.deps?.render?.getElementById?.(elementId)
-      const renderedSnapshot = renderElement?.__renderDataSnapshot ?? {}
-      const zoom = core?.getSystemProperty?.('zoom') ?? 1
-      const viewportPosition = core?.getSystemProperty?.(
+      const { readFills } = await import('../src/testing/runtime-access')
+      const renderedSnapshot =
+        (await import('../src/testing/runtime-access')).readRenderSnapshot(
+          renderElement
+        ) ?? {}
+      const zoom = core.getSystemProperty<number>('zoom') ?? 1
+      const viewportPosition = core.getSystemProperty<{ x: number; y: number }>(
         'viewportPosition'
       ) ?? {
         x: 0,
@@ -575,7 +581,7 @@ test.describe('Render delta correctness and work contracts', () => {
           points: computed.points ?? {},
           segments: computed.segments ?? {},
           networks: computed.networks ?? {},
-          fills: computed.fills ?? []
+          fills: readFills(computed.fills)
         },
         rendered: {
           points: renderedSnapshot.points ?? {},
@@ -681,8 +687,8 @@ test.describe('Render delta correctness and work contracts', () => {
             id,
             {
               id,
-              kind: 'anchor',
-              anchorType: 'sharp',
+              kind: 'anchor' as const,
+              anchorType: 'sharp' as const,
               x: center.x + Math.cos(angle) * radius,
               y: center.y + Math.sin(angle) * radius
             }
@@ -759,12 +765,17 @@ test.describe('Render delta correctness and work contracts', () => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
       )
 
-      const computed =
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readVector(
         core.deps?.sceneTree
           ?.getElementById?.(elementId)
           ?.getAllComputedData?.() ?? {}
-      const zoom = core.getSystemProperty?.('zoom') ?? 1
-      const viewport = core.getSystemProperty?.('viewportPosition') ?? {
+      )
+      const zoom = core.getSystemProperty<number>('zoom') ?? 1
+      const viewport = core.getSystemProperty<{ x: number; y: number }>(
+        'viewportPosition'
+      ) ?? {
         x: 0,
         y: 0
       }
@@ -815,7 +826,9 @@ test.describe('Render delta correctness and work contracts', () => {
         testRuntimeState
       } = await import('../src/testing/runtime-access')
       const element = core.deps?.sceneTree?.getElementById?.(elementId)
-      const computed = element?.getAllComputedData?.() ?? {}
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readVector(element?.getAllComputedData?.() ?? {})
       const phases: { name: string; durationMs: number }[] = []
       const unsubscribe = subscribeToBrowserDragPhases((name, durationMs) => {
         phases.push({ name, durationMs })
@@ -924,10 +937,13 @@ test.describe('Render delta correctness and work contracts', () => {
 
       publications.forEach(visit)
 
-      const computed =
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readVector(
         core.deps?.sceneTree
           ?.getElementById?.(elementId)
           ?.getAllComputedData?.() ?? {}
+      )
       const afterPointSamples = [
         computed.points?.['dense-transform-point-0'],
         computed.points?.['dense-transform-point-3500'],
@@ -992,13 +1008,16 @@ test.describe('Render delta correctness and work contracts', () => {
     await page.evaluate(async (elementId) => {
       const { core, elementApis } =
         await import('../src/testing/runtime-access')
-      const computed =
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readVector(
         core.deps?.sceneTree
           ?.getElementById?.(elementId)
           ?.getAllComputedData?.() ?? {}
+      )
 
-      elementApis.changeElementGeometry(
-        elementId,
+      elementApis.updateElementProperties(
+        [elementId],
         {
           width: (computed.width ?? 1) * 1.15,
           height: (computed.height ?? 1) * 0.9,
@@ -1051,22 +1070,22 @@ test.describe('Render delta correctness and work contracts', () => {
       const initialPoints = {
         A: {
           id: 'A',
-          kind: 'anchor',
-          anchorType: 'sharp',
+          kind: 'anchor' as const,
+          anchorType: 'sharp' as const,
           x: 100,
           y: 100
         },
         B: {
           id: 'B',
-          kind: 'anchor',
-          anchorType: 'sharp',
+          kind: 'anchor' as const,
+          anchorType: 'sharp' as const,
           x: 220,
           y: 100
         },
         C: {
           id: 'C',
-          kind: 'anchor',
-          anchorType: 'sharp',
+          kind: 'anchor' as const,
+          anchorType: 'sharp' as const,
           x: 160,
           y: 220
         }
@@ -1120,6 +1139,9 @@ test.describe('Render delta correctness and work contracts', () => {
       const clone = (value: unknown) =>
         JSON.parse(JSON.stringify(value)) as Record<string, unknown>
 
+      const { readRenderSnapshot } =
+        await import('../src/testing/runtime-access')
+
       const capture = (phase: string) => {
         const element = core.deps.sceneTree.getElementById(elementId)
         const renderElement = core.deps.render.getElementById(elementId)
@@ -1132,7 +1154,7 @@ test.describe('Render delta correctness and work contracts', () => {
           ...element.save(),
           ...element.getAllComputedData()
         }
-        const rendered = renderElement.__renderDataSnapshot
+        const rendered = readRenderSnapshot(renderElement)
 
         if (!rendered) {
           throw new Error(`Missing strategy snapshot during ${phase}`)

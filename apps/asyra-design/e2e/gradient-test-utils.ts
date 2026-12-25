@@ -35,8 +35,17 @@ export const getSelectedGradientSnapshot = async (
     }
 
     const element = core?.deps?.sceneTree?.getElementById?.(selectedId)
-    const computed = element?.getAllComputedData?.() ?? {}
-    const firstFill = computed?.fills?.[0]
+    const data = element?.getAllComputedData()
+    const { readBounds, readFills } =
+      await import('../src/testing/runtime-access')
+    const fills = core.getElementComputedData(selectedId, ['fills'])?.fills
+
+    if (!data || !fills) {
+      return null
+    }
+
+    const computed = readBounds(data)
+    const firstFill = readFills(fills)[0]
 
     if (!firstFill?.id) {
       return null
@@ -52,8 +61,10 @@ export const getSelectedGradientSnapshot = async (
         width: computed.width,
         height: computed.height
       },
-      zoom: core.getSystemProperty?.('zoom') ?? 1,
-      viewport: core.getSystemProperty?.('viewportPosition') ?? { x: 0, y: 0 },
+      zoom: core.getSystemProperty<number>('zoom') ?? 1,
+      viewport: core.getSystemProperty<{ x: number; y: number }>(
+        'viewportPosition'
+      ) ?? { x: 0, y: 0 },
       gradient: firstFill.gradient
     }
   })

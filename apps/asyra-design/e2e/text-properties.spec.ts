@@ -9,6 +9,8 @@ import {
   undo,
   redo,
   getUndoHistoryDepth,
+  startCommitObservation,
+  finishCommitObservation,
   getCoreDocumentDigest,
   getPersistedDocumentDigest
 } from './test-utils'
@@ -96,7 +98,7 @@ const readTextFills = async (page: Page) =>
   page.evaluate(async (id) => {
     const { core } = await import('../src/testing/runtime-access')
 
-    return core.getElementComputedData(id, ['fills']).fills as {
+    return core.getElementComputedData(id, ['fills'])?.fills as {
       color: string
       opacity: number
       visible: boolean
@@ -191,7 +193,8 @@ for (const entry of cases) {
     await createTextFixture(page)
     const beforeData = await readTypography(page)
     const before = await captureText(page)
-    const depth = await getUndoHistoryDepth(page)
+
+    await startCommitObservation(page)
 
     if (entry.control === 'button') {
       await page.getByRole('button', { name: entry.label, exact: true }).click()
@@ -212,7 +215,7 @@ for (const entry of cases) {
     await expect
       .poll(async () => (await readTypography(page))[entry.key])
       .toBe(entry.value)
-    await expect.poll(() => getUndoHistoryDepth(page)).toBe(depth + 1)
+    expect((await finishCommitObservation(page)).commitCount).toBe(1)
     const after = await captureText(page)
 
     await testInfo.attach('before', {
@@ -394,7 +397,8 @@ test('Shared text color picker commits a color with one undo step', async ({
 }) => {
   await createTextFixture(page)
   const before = await captureText(page)
-  const depth = await getUndoHistoryDepth(page)
+
+  await startCommitObservation(page)
 
   await page.getByTestId('prop-fill-color-picker-0-trigger').click()
   await expect(page.getByTestId('prop-fill-color-picker-0-alpha')).toBeVisible()
@@ -408,10 +412,14 @@ test('Shared text color picker commits a color with one undo step', async ({
     )
     .toBe('#43cba5')
   await page.getByTestId('prop-fill-color-picker-0-trigger').click()
-  expect(await getUndoHistoryDepth(page)).toBe(depth + 1)
-  expect((await captureText(page)).hash).not.toBe(before.hash)
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
+  const changed = await captureText(page)
+
+  expect(changed.hash).not.toBe(before.hash)
   await undo(page)
   expect((await captureText(page)).hash).toBe(before.hash)
+  await redo(page)
+  expect((await captureText(page)).hash).toBe(changed.hash)
 })
 
 test('Combined font style changes both properties in one reversible action', async ({
@@ -419,7 +427,8 @@ test('Combined font style changes both properties in one reversible action', asy
 }) => {
   await createTextFixture(page)
   const before = await captureText(page)
-  const depth = await getUndoHistoryDepth(page)
+
+  await startCommitObservation(page)
   const style = page.getByRole('combobox', { name: 'Font style', exact: true })
 
   await style.selectOption('bold-italic')
@@ -430,7 +439,7 @@ test('Combined font style changes both properties in one reversible action', asy
       return [data.fontWeight, data.fontStyle]
     })
     .toEqual(['bold', 'italic'])
-  expect(await getUndoHistoryDepth(page)).toBe(depth + 1)
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
   const after = await captureText(page)
 
   expect(after.hash).not.toBe(before.hash)
@@ -440,8 +449,10 @@ test('Combined font style changes both properties in one reversible action', asy
   await redo(page)
   await expect(style).toHaveValue('bold-italic')
   expect((await captureText(page)).hash).toBe(after.hash)
+  await startCommitObservation(page)
   await style.selectOption('bold-italic')
-  expect(await getUndoHistoryDepth(page)).toBe(depth + 1)
+  expect((await finishCommitObservation(page)).commitCount).toBe(0)
+  await startCommitObservation(page)
   await style.selectOption('regular')
   await expect
     .poll(async () => {
@@ -450,7 +461,7 @@ test('Combined font style changes both properties in one reversible action', asy
       return [data.fontWeight, data.fontStyle]
     })
     .toEqual(['normal', 'normal'])
-  expect(await getUndoHistoryDepth(page)).toBe(depth + 2)
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
   expect((await captureText(page)).hash).toBe(before.hash)
   await undo(page)
   await expect(style).toHaveValue('bold-italic')
@@ -482,7 +493,7 @@ test('Font menu, spacing icons, and themed size steps update real text', async (
   const mono = await captureText(page)
 
   expect(mono.hash).not.toBe(before.hash)
-  const depth = await getUndoHistoryDepth(page)
+  await startCommitObservation(page)
   const size = page.getByRole('spinbutton', { name: 'Font size', exact: true })
 
   expect(
@@ -492,7 +503,7 @@ test('Font menu, spacing icons, and themed size steps update real text', async (
     .getByRole('button', { name: 'Increase Font size', exact: true })
     .click()
   await expect(size).toHaveValue('33')
-  expect(await getUndoHistoryDepth(page)).toBe(depth + 1)
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
   expect((await captureText(page)).hash).not.toBe(mono.hash)
   await undo(page)
   await expect(size).toHaveValue('32')
@@ -502,14 +513,14 @@ test('Font menu, spacing icons, and themed size steps update real text', async (
     .click()
   await expect(size).toHaveValue('31')
   await expect.poll(async () => (await readTypography(page)).fontSize).toBe(31)
-  const draftDepth = await getUndoHistoryDepth(page)
+  await startCommitObservation(page)
 
   await size.fill('40')
   await page
     .getByRole('button', { name: 'Increase Font size', exact: true })
     .click()
   await expect(size).toHaveValue('41')
-  expect(await getUndoHistoryDepth(page)).toBe(draftDepth + 1)
+  expect((await finishCommitObservation(page)).commitCount).toBe(1)
   await undo(page)
   await expect(size).toHaveValue('31')
   await page.screenshot({
@@ -524,7 +535,6 @@ test('Text uses complete Fill controls with rendered opacity visibility layers a
   await createTextFixture(page)
   const initial = await readTextFills(page)
   const original = await captureText(page)
-  const depth = await getUndoHistoryDepth(page)
   const opacity = page.getByTestId('prop-fill-opacity-0')
 
   await opacity.fill('35')
@@ -569,6 +579,7 @@ test('Text uses complete Fill controls with rendered opacity visibility layers a
   expect((await captureText(page)).hash).toBe(original.hash)
   await page.getByTestId('prop-fill-add').click()
   await expect.poll(async () => (await readTextFills(page)).length).toBe(2)
+  const added = await readTextFills(page)
   const secondColor = page.getByTestId('prop-fill-color-1')
 
   await secondColor.fill('FF0000')
@@ -580,7 +591,15 @@ test('Text uses complete Fill controls with rendered opacity visibility layers a
   expect((await captureText(page)).hash).toBe(original.hash)
   await undo(page)
   expect((await captureText(page)).hash).toBe(layered.hash)
-  expect(await getUndoHistoryDepth(page)).toBe(depth + 2)
+  await undo(page)
+  expect(await readTextFills(page)).toEqual(added)
+  await undo(page)
+  expect(await readTextFills(page)).toEqual(initial)
+  expect((await captureText(page)).hash).toBe(original.hash)
+  await redo(page)
+  expect(await readTextFills(page)).toEqual(added)
+  await redo(page)
+  expect((await captureText(page)).hash).toBe(layered.hash)
   await page.screenshot({ path: testInfo.outputPath('text-full-fill.png') })
 })
 
@@ -650,6 +669,11 @@ test('Old text color documents load into complete Fill data without losing their
     const { core } = await import('../src/testing/runtime-access')
     const document = await core.save()
     const element = document.sceneTree.elements[id]
+
+    if (!element.props) {
+      throw new Error('Missing text property slots')
+    }
+
     const fillsId = element.props.fills
     const typographyId = element.props.typography
     const list = document.props[fillsId] as unknown as { fills: string[] }
@@ -705,7 +729,13 @@ test('Old text color documents load into complete Fill data without losing their
     const { core } = await import('../src/testing/runtime-access')
     const document = await core.save()
 
-    return document.props[document.sceneTree.elements[id].props.typography]
+    const slots = document.sceneTree.elements[id].props
+
+    if (!slots) {
+      throw new Error('Missing saved text property slots')
+    }
+
+    return document.props[slots.typography]
   }, elementId)
 
   expect(saved).not.toHaveProperty('textColor')

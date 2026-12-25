@@ -12,18 +12,38 @@ test('only one writer can append to the same observed checkpoint', async ({
     )) as typeof import('../src/persistence/browser-storage.js')
     const key = 'concurrent'
     const writers = [browserDocumentStorage(), browserDocumentStorage()]
+
     await writers[0].setItem(key, 'checkpoint')
-    await Promise.all(writers.map((writer) => writer.read!(key)))
+    await Promise.all(
+      writers.map((writer) => {
+        if (!writer.read) {
+          throw new Error('Missing journal reader')
+        }
+
+        return writer.read(key)
+      })
+    )
     const results = await Promise.allSettled(
-      writers.map((writer, index) =>
-        writer.append!(key, {
+      writers.map((writer, index) => {
+        if (!writer.append) {
+          throw new Error('Missing journal writer')
+        }
+
+        return writer.append(key, {
           publicationId: String(index)
         } as import('@asyra/factory').SharedPublication)
-      )
+      })
     )
-    const saved = await browserDocumentStorage().read!(key)
+    const reader = browserDocumentStorage()
+
+    if (!reader.read) {
+      throw new Error('Missing journal reader')
+    }
+
+    const saved = await reader.read(key)
     const sequence = await new Promise<number>((resolve, reject) => {
       const request = indexedDB.open('building-model.documents', 1)
+
       request.onerror = () => reject(request.error)
       request.onsuccess = () => {
         const db = request.result
@@ -31,11 +51,13 @@ test('only one writer can append to the same observed checkpoint', async ({
           .transaction('documents')
           .objectStore('documents')
           .get([key, 0])
+
         read.onsuccess = () => resolve(read.result)
         read.onerror = () => reject(read.error)
         db.close()
       }
     })
+
     return {
       sequence,
       winners: results.flatMap((r, index) =>
@@ -47,6 +69,7 @@ test('only one writer can append to the same observed checkpoint', async ({
       recorded: saved.tail.map((p) => p.publicationId)
     }
   })
+
   expect(evidence.winners).toHaveLength(1)
   expect(evidence.sequence).toBe(1)
   expect(evidence.errors).toEqual([expect.stringMatching(/another tab/i)])
@@ -61,12 +84,14 @@ test('a stale tab cannot append after deletion or replace a newer checkpoint', a
   await createColumn(page)
   await expect(page.locator('#saved')).toHaveText('Saved')
   const peer = await page.context().newPage()
+
   try {
     await peer.goto(page.url())
     await expect(peer.locator('#status')).toContainText('Ready')
     const id = await peer.evaluate(
       () => [...window.modelStudio.model.rows.keys()][0]
     )
+
     expect(id).toBeTruthy()
     await page.evaluate((id) => window.modelStudio.actions.remove([id]), id)
     await expect(page.locator('#saved')).toHaveText('Saved')
@@ -80,6 +105,7 @@ test('a stale tab cannot append after deletion or replace a newer checkpoint', a
         (e) => String(e)
       )
     )
+
     expect(replace).toMatch(/another tab/i)
     await expect(peer.locator('#save-error-text')).toContainText('another tab')
     await peer.evaluate(() => window.modelStudio.actions.reopen())
@@ -109,8 +135,13 @@ test('a checkpoint replacement invalidates a peer with the same journal length',
     )) as typeof import('../src/persistence/browser-storage.js')
     const left = browserDocumentStorage()
     const right = browserDocumentStorage()
+
     await left.setItem('compacted', 'original')
-    await right.read!('compacted')
+    if (!right.read) {
+      throw new Error('Missing journal reader')
+    }
+
+    await right.read('compacted')
     await left.setItem('compacted', 'replacement')
     const conflict = await Promise.resolve(
       right.setItem('compacted', 'stale')
@@ -118,8 +149,10 @@ test('a checkpoint replacement invalidates a peer with the same journal length',
       () => '',
       (e) => String(e)
     )
+
     return { conflict, current: await left.getItem('compacted') }
   })
+
   expect(outcome).toEqual({
     conflict: expect.stringMatching(/another tab/i),
     current: 'replacement'
@@ -142,15 +175,23 @@ test('a checkpoint survives edit and history increments and a missing increment 
     )) as typeof import('../src/persistence/browser-storage.js')
     const slot = 'building-model.document.v1'
     const storage = browserDocumentStorage()
-    const { checkpoint, tail } = await storage.read!(slot)
+
+    if (!storage.read) {
+      throw new Error('Missing journal reader')
+    }
+
+    const { checkpoint, tail } = await storage.read(slot)
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const open = indexedDB.open('building-model.documents', 1)
+
       open.onsuccess = () => resolve(open.result)
       open.onerror = () => reject(open.error)
     })
+
     try {
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction('documents', 'readwrite')
+
         tx.objectStore('documents').delete([slot, 2])
         tx.oncomplete = () => resolve()
         tx.onabort = () => reject(tx.error)
@@ -158,13 +199,16 @@ test('a checkpoint survives edit and history increments and a missing increment 
     } finally {
       db.close()
     }
+
     const error = await window.modelStudio.actions.reopen().then(
       () => '',
       (e) => String(e)
     )
     const remaining = window.modelStudio.model.rows.size
+
     await window.modelStudio.actions.save()
-    const next = await storage.read!(slot)
+    const next = await storage.read(slot)
+
     return {
       increments: tail.length,
       remaining,
@@ -173,6 +217,7 @@ test('a checkpoint survives edit and history increments and a missing increment 
       pending: next.tail.length
     }
   })
+
   expect(evidence).toEqual({
     increments: 3,
     remaining: 1,
@@ -194,9 +239,12 @@ test('browser documents use isolated IndexedDB slots for every size', async ({
     const a = browserDocumentStorage('slot-a')
     const b = browserDocumentStorage('slot-b')
     const large = 'x'.repeat(6 * 1024 * 1024)
+
     await Promise.all([a.setItem('model', large), b.setItem('model', 'small')])
     const same = (await a.getItem('model')) === large
+
     await a.setItem('model', 'updated')
+
     return {
       same,
       small: await browserDocumentStorage('slot-b').getItem('model'),
@@ -205,6 +253,7 @@ test('browser documents use isolated IndexedDB slots for every size', async ({
       legacy: [localStorage.getItem('slot-a'), localStorage.getItem('slot-b')]
     }
   })
+
   expect(result).toEqual({
     same: true,
     small: 'small',

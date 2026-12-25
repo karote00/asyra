@@ -244,7 +244,7 @@ test('workspace overview preserves independent roots, visual order and read-only
     clearTestCapture('workspace-inspection-document')
     const selectedHistory = {
       undo: core.getUndoHistoryDepth(),
-      redo: core.deps.factory.transact.redoStack.length
+      replaying: core.isInUndoRedo()
     }
     const selected = inspectionApis.inspect(workspace)
     const unchanged = {
@@ -255,7 +255,7 @@ test('workspace overview preserves independent roots, visual order and read-only
       current: owner.isCurrent(overview.evidence),
       history: {
         undo: core.getUndoHistoryDepth(),
-        redo: core.deps.factory.transact.redoStack.length
+        replaying: core.isInUndoRedo()
       },
       coverage: owner.validate(overview.evidence, {
         requiredIds: ids.slice(0, 4),
@@ -293,7 +293,9 @@ test('workspace overview preserves independent roots, visual order and read-only
       const whole = await capture(workspace)
       const independent = await capture(ids[1])
 
-      transactionApis.runTransaction(change)
+      transactionApis.runTransaction(() => {
+        change()
+      })
       const after = {
         overview: owner.isCurrent(whole.evidence),
         local: owner.isCurrent(independent.evidence)

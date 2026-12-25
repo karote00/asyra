@@ -596,10 +596,14 @@ test('retained regions invalidate on ancestor moves, new matches and Undo', asyn
     const query = {
       scope: 'region' as const,
       bounds: { x: 0, y: 0, width: 1000, height: 1000 },
-      fields: ['x']
+      fields: ['x' as const]
     }
 
-    const stale = (id: string) => {
+    const stale = (id: string | undefined) => {
+      if (!id) {
+        throw new Error('Missing retained query snapshot')
+      }
+
       try {
         store.get(id)
 

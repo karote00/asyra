@@ -4,7 +4,9 @@ import {
   waitForAppReady,
   resetCanvas,
   createRectangle,
-  getTransactionSnapshot,
+  startCommitObservation,
+  readCommitProgress,
+  finishCommitObservation,
   undo,
   redo,
   hasSelectedElement,
@@ -113,8 +115,10 @@ test.describe('Element Selection', () => {
 
     const drag = await page.evaluate(async ({ x, y, width, height }) => {
       const core = (await import('../src/testing/runtime-access')).core
-      const zoom = core?.getSystemProperty?.('zoom') ?? 1
-      const viewport = core?.getSystemProperty?.('viewportPosition') ?? {
+      const zoom = core.getSystemProperty<number>('zoom') ?? 1
+      const viewport = core.getSystemProperty<{ x: number; y: number }>(
+        'viewportPosition'
+      ) ?? {
         x: 0,
         y: 0
       }
@@ -131,7 +135,8 @@ test.describe('Element Selection', () => {
       }
     }, rectangle)
 
-    const before = await getTransactionSnapshot(page)
+    await startCommitObservation(page)
+
     await page.mouse.move(drag.start.x, drag.start.y)
     await page.mouse.down()
     await page.mouse.move(drag.end.x, drag.end.y, { steps: 12 })
@@ -144,17 +149,22 @@ test.describe('Element Selection', () => {
     })
 
     expect(previewDeliveries).toEqual([])
-    const settled = { undoCount: before.undoCount + 1, isIdle: true }
+    const settled = { commitCount: 1, isIdle: true }
+
     if (finish === 'wheel interruption') {
       await page.mouse.wheel(0, 30)
-      await expect.poll(() => getTransactionSnapshot(page)).toEqual(settled)
+      await expect.poll(() => readCommitProgress(page)).toEqual(settled)
     }
+
     await page.mouse.up()
-    await expect.poll(() => getTransactionSnapshot(page)).toEqual(settled)
+    await expect.poll(() => readCommitProgress(page)).toEqual(settled)
+    expect(await finishCommitObservation(page)).toEqual(settled)
     const committed = await page.evaluate(async () => {
       const { readTestCapture } = await import('../src/testing/runtime-access')
+
       return readTestCapture('selection-preview-deliveries')
     })
+
     expect(committed).toHaveLength(1)
     await page.evaluate(async () => {
       const { stopTestCapture } = await import('../src/testing/runtime-access')
@@ -314,8 +324,10 @@ test.describe('Element Selection', () => {
     const centers = await page.evaluate(
       async ({ dragOwner, crossedElement }) => {
         const core = (await import('../src/testing/runtime-access')).core
-        const zoom = core?.getSystemProperty?.('zoom') ?? 1
-        const viewport = core?.getSystemProperty?.('viewportPosition') ?? {
+        const zoom = core.getSystemProperty<number>('zoom') ?? 1
+        const viewport = core.getSystemProperty<{ x: number; y: number }>(
+          'viewportPosition'
+        ) ?? {
           x: 0,
           y: 0
         }
@@ -380,7 +392,8 @@ test.describe('Element Selection', () => {
           writes: readTestCapture('drag-hover-writes').map(
             (entry) => (entry as readonly [string, string | null])[1]
           ),
-          hoveredElementId: core.getSystemProperty('hoveredElementId') ?? null
+          hoveredElementId:
+            core.getSystemProperty<string>('hoveredElementId') ?? null
         }
       })
 

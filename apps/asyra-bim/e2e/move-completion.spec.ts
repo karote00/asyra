@@ -13,30 +13,42 @@ async function observeGrab(page: Page, point: { x: number; y: number }) {
     const raycast = core.raycastSpatial
     let picks = 0,
       raycasts = 0
+
     core.pickSpatialAtClientPoint = (p) => {
-      if (picks > 0 || (Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1)) picks++
+      if (picks > 0 || (Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1)) {
+        picks++
+      }
+
       return pick.call(core, p)
     }
+
     core.raycastSpatial = (ray) => {
       raycasts++
+
       return raycast.call(core, ray)
     }
+
     return {
       ready: () => picks > 0,
+
       stop: () => {
         core.pickSpatialAtClientPoint = pick
         core.raycastSpatial = raycast
+
         return { picks, raycasts }
       }
     }
   }, point)
+
   await page.mouse.move(point.x, point.y)
   await page.waitForFunction((handle) => handle.ready(), probe, { timeout: 0 })
+
   return probe
 }
 
 async function verifyGrab(probe: Awaited<ReturnType<typeof observeGrab>>) {
   const counts = await probe.evaluate((handle) => handle.stop())
+
   await probe.dispose()
   expect(counts).toEqual({ picks: 1, raycasts: 0 })
 }
@@ -284,15 +296,22 @@ for (const inside of [false, true]) {
     const before = await page.evaluate(
       ({ ids, viewport, inside }) => {
         const r = window.modelStudio
-        const box = r.model.rows.get(ids.box)!
+        const box = r.model.rows.get(ids.box)
+        const cylinder = r.model.rows.get(ids.cylinder)
+
+        if (!box || !cylinder) {
+          throw new Error('Missing drag targets')
+        }
+
         const { min, max } = box.bounds
         // In the perspective view, the lower front edge slopes down to the right.
-        const left = r.core.projectSpatialPoint([min[0], min[1], max[2]]).point!
-        const right = r.core.projectSpatialPoint([
-          max[0],
-          min[1],
-          max[2]
-        ]).point!
+        const left = r.core.projectSpatialPoint([min[0], min[1], max[2]]).point
+        const right = r.core.projectSpatialPoint([max[0], min[1], max[2]]).point
+
+        if (!left || !right) {
+          throw new Error('Missing projected edge')
+        }
+
         const y = (left.y + right.y) / 2 + (inside ? -12 : 12)
         const point = {
           x: viewport.x + (left.x + right.x) / 2,
@@ -305,7 +324,7 @@ for (const inside of [false, true]) {
           withinRectangle: y > left.y && y < right.y,
           hit: hit?.kind === 'spatial' && hit.hit.elementId,
           box: box.member.position,
-          cylinder: r.model.rows.get(ids.cylinder)!.member.position,
+          cylinder: cylinder.member.position,
           selected: r.core.getUIProperty('model.selected-ids'),
           history: r.core.getUndoHistoryDepth()
         }
@@ -321,9 +340,16 @@ for (const inside of [false, true]) {
     const after = await page.evaluate(({ box, cylinder }) => {
       const r = window.modelStudio
 
+      const first = r.model.rows.get(box)
+      const second = r.model.rows.get(cylinder)
+
+      if (!first || !second) {
+        throw new Error('Missing drag targets after move')
+      }
+
       return {
-        box: r.model.rows.get(box)!.member.position,
-        cylinder: r.model.rows.get(cylinder)!.member.position,
+        box: first.member.position,
+        cylinder: second.member.position,
         selected: r.core.getUIProperty('model.selected-ids'),
         history: r.core.getUndoHistoryDepth()
       }

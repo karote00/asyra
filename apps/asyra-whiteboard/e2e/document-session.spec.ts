@@ -6,6 +6,7 @@ async function state(page: Page) {
     const { getCore } = await import('../src/init/core-context')
     const core = getCore()
     const raw = await core.save()
+
     return {
       ids: Object.keys(raw.sceneTree.elements).filter(
         (id) => id !== raw.sceneTree.workspace
@@ -18,31 +19,44 @@ async function state(page: Page) {
 async function addImage(page: Page) {
   const data = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
+
     canvas.width = 80
     canvas.height = 40
-    canvas.getContext('2d')!.fillRect(0, 0, 80, 40)
+    const context = canvas.getContext('2d')
+
+    if (!context) {
+      throw new Error('Missing image fixture canvas')
+    }
+
+    context.fillRect(0, 0, 80, 40)
+
     return canvas.toDataURL('image/png').split(',')[1]
   })
   const buffer = Buffer.from(data, 'base64')
+
   await page.getByLabel('Add image', { exact: true }).setInputFiles({
     name: 'document.png',
     mimeType: 'image/png',
     buffer
   })
+
   return buffer
 }
 
 if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
   const replayEditor = {
     owner: 'whiteboard' as const,
+
     ready: (page: Page) =>
       expect(
         page.getByRole('button', { name: 'Rectangle', exact: true })
       ).toBeVisible(),
+
     create: async (page: Page, index: number) => {
       await page.getByRole('button', { name: 'Rectangle', exact: true }).click()
       await page.mouse.click(index ? 720 : 380, 300)
     },
+
     read: state
   }
 
@@ -77,6 +91,7 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
     await page.goto('/?fileId=' + crypto.randomUUID())
     const origin = new URL(page.url()).origin
     let uploads = 0
+
     await page.route('**/api/document-assets?*', (route) => {
       if (route.request().method() === 'PUT' && ++uploads <= 2) {
         return route.fulfill({
@@ -84,11 +99,13 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
           headers: { 'access-control-allow-origin': origin }
         })
       }
+
       return route.continue()
     })
     const failed = page.waitForResponse(
       (r) => r.status() === 503 && r.request().method() === 'PUT'
     )
+
     await addImage(page)
     await failed
     const status = page.getByLabel('Autosave')
@@ -96,15 +113,18 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
       name: 'Save status',
       exact: true
     })
+
     await details.click()
     expect(await status.getAttribute('data-save-state')).toBe('error')
     const created = await state(page)
+
     expect(created.ids).toHaveLength(1)
     expect(created.history).toBe(1)
     const retry = page.getByRole('button', { name: 'Retry saving' })
     const again = page.waitForResponse(
       (r) => r.status() === 503 && r.request().method() === 'PUT'
     )
+
     await retry.click()
     await again
     await expect(status).toHaveAttribute('data-save-state', 'error')
@@ -113,6 +133,7 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
     expect(uploads).toBe(3)
     expect(await state(page)).toEqual(created)
     const peer = await browser.newPage()
+
     try {
       await peer.goto(page.url())
       await expect(
@@ -132,19 +153,24 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
     browser
   }) => {
     await page.goto('/?fileId=' + crypto.randomUUID())
+
     const ready = (p: Page) =>
       expect(
         p.getByRole('button', { name: 'Rectangle', exact: true })
       ).toBeVisible()
+
     await ready(page)
     await page.evaluate(() => {
       const put = IDBObjectStore.prototype.put
+
       IDBObjectStore.prototype.put = function (...args) {
         if (this.transaction.db.name === 'collaboration-publications') {
           throw new DOMException('Injected quota failure', 'QuotaExceededError')
         }
+
         return put.apply(this, args)
       }
+
       window.addEventListener(
         'restore-storage',
         () => {
@@ -162,6 +188,7 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
     await page.getByRole('button', { name: 'Save status', exact: true }).click()
     const retry = page.getByRole('button', { name: 'Retry saving' })
     const created = (await state(page)).ids
+
     expect(created).toHaveLength(1)
     await expect(retry).toBeVisible()
     await page.evaluate(() =>
@@ -169,9 +196,12 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
     )
     await Promise.all([page.waitForEvent('domcontentloaded'), retry.click()])
     await ready(page)
+
     const ids = (p: Page) => state(p).then((s) => s.ids)
+
     await expect.poll(() => ids(page)).toEqual(created)
     const peer = await browser.newPage()
+
     try {
       await peer.goto(page.url())
       await ready(peer)
@@ -189,19 +219,25 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
     const peer = await browser.newPage({
       viewport: { width: 1440, height: 1000 }
     })
+
     const monitor = (p: Page) => {
       p.on('pageerror', (error) => errors.push(error.message))
       p.on('console', (m) => {
-        if (m.type() === 'error') errors.push(m.text().slice(0, 240))
+        if (m.type() === 'error') {
+          errors.push(m.text().slice(0, 240))
+        }
       })
     }
+
     monitor(page)
     monitor(peer)
+
     const ready = async (p: Page) => {
       await expect(
         p.getByRole('button', { name: 'Rectangle', exact: true })
       ).toBeVisible()
     }
+
     try {
       await page.goto('/?fileId=' + crypto.randomUUID())
       await ready(page)
@@ -219,8 +255,10 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
       await page.mouse.move(590, 400, { steps: 6 })
       await page.mouse.up()
       const created = await state(page)
+
       expect(created.ids).toHaveLength(1)
       const accepted = { ids: created.ids, history: 0 }
+
       await expect.poll(() => state(peer)).toEqual(accepted)
       await page.getByRole('button', { name: 'Undo', exact: true }).click()
       await expect.poll(() => state(peer)).toEqual({ ids: [], history: 0 })
@@ -240,8 +278,10 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
           new URL(r.url()).pathname === '/api/document-assets'
       )
       const buffer = await addImage(page)
+
       await expect(page.getByLabel('Width', { exact: true })).toHaveValue('80')
       const imageState = await state(page)
+
       expect(imageState.ids).toHaveLength(2)
       await expect
         .poll(() => state(peer))
@@ -249,6 +289,7 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
       const url = (await upload).url()
       const headers = { origin: new URL(page.url()).origin }
       const otherFile = new URL(url)
+
       otherFile.searchParams.set('fileId', 'whiteboard-' + crypto.randomUUID())
       expect(
         (await page.request.get(otherFile.href, { headers })).status()
@@ -264,12 +305,15 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
         headers: { ...headers, 'content-type': 'image/png' },
         data: Buffer.from('wrong digest')
       })
+
       expect(invalid.status()).toBe(400)
       const saved = await page.request.get(url, { headers })
+
       expect(await saved.body()).toEqual(buffer)
       const fresh = await browser.newPage({
         viewport: { width: 1440, height: 1000 }
       })
+
       try {
         monitor(fresh)
         await fresh.goto(page.url())
@@ -284,6 +328,7 @@ if (process.env.E2E_REFERENCE_DOCUMENT === '1') {
       } finally {
         await fresh.close()
       }
+
       await peer.goto(
         new URL('/?fileId=' + crypto.randomUUID(), page.url()).href
       )

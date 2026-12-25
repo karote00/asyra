@@ -63,6 +63,7 @@ test('records full Taipei area selection and real movement without substituting 
     page,
     info
   )
+
   await page.mouse.move(from.x, from.y)
   // Exercise independent elements inside the nested drawing.
   await page.keyboard.down('Meta')
@@ -394,6 +395,7 @@ test('records full Taipei area selection and real movement without substituting 
 
         return
       }
+
       resolve(stream)
     })
   )

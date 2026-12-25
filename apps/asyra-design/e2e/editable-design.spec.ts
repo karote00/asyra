@@ -144,14 +144,14 @@ test('the Agent applies editable text, hierarchy and curves in one durable Undo'
       const heading = core.getElementComputedData(ids.heading) as unknown as {
         text: string
       }
-      const card = core.getElementData(ids.card)
+      const card = core.getElementChildren(ids.card, 0, Number.MAX_SAFE_INTEGER)
       const leaf = core.getElementComputedData(ids.petal) as unknown as {
         points: Record<string, { kind: string }>
       }
 
       return {
         text: heading?.text,
-        children: card?.children,
+        children: card.elementIds,
         controlCount: Object.values(leaf?.points ?? {}).filter(
           (p) => p.kind === 'control'
         ).length

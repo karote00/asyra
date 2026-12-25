@@ -193,8 +193,8 @@
       "projectName": "chromium",
       "implementationPaths": [
         "apps/asyra-design/src/init/init-app.ts",
-        "apps/asyra-design/src/collaboration/websocket-provider.ts",
-        "apps/asyra-design/src/collaboration/collaboration-transport-worker.ts"
+        "packages/collaboration/src/document/websocket-provider.ts",
+        "packages/collaboration/src/document/collaboration-transport-worker.ts"
       ]
     },
     {
@@ -203,8 +203,8 @@
       "projectName": "chromium",
       "implementationPaths": [
         "apps/asyra-design/src/init/init-app.ts",
-        "apps/asyra-design/src/collaboration/websocket-provider.ts",
-        "apps/asyra-design/src/collaboration/collaboration-transport-worker.ts"
+        "packages/collaboration/src/document/websocket-provider.ts",
+        "packages/collaboration/src/document/collaboration-transport-worker.ts"
       ]
     },
     {
@@ -213,8 +213,8 @@
       "projectName": "chromium",
       "implementationPaths": [
         "apps/asyra-design/src/init/init-app.ts",
-        "apps/asyra-design/src/collaboration/websocket-provider.ts",
-        "apps/asyra-design/src/collaboration/collaboration-transport-worker.ts"
+        "packages/collaboration/src/document/websocket-provider.ts",
+        "packages/collaboration/src/document/collaboration-transport-worker.ts"
       ]
     },
     {
@@ -979,15 +979,6 @@
     {
       "id": "functional.element-creation.325005893f77",
       "testName": "Element Creation should allow creating multiple rectangles in sequence",
-      "projectName": "chromium",
-      "implementationPaths": [
-        "apps/asyra-design/src/features/create-element/feature.ts",
-        "apps/asyra-design/src/common-apis/element/apis.ts"
-      ]
-    },
-    {
-      "id": "functional.element-creation.0763fea59cb5",
-      "testName": "Element Creation should add created rectangle to Contents Panel",
       "projectName": "chromium",
       "implementationPaths": [
         "apps/asyra-design/src/features/create-element/feature.ts",

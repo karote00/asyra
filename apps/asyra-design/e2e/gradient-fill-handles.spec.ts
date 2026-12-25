@@ -3,9 +3,12 @@ import {
   createTestDocumentURL,
   createRectangle,
   getCanvasPosition,
-  getTransactionSnapshot,
+  startCommitObservation,
+  finishCommitObservation,
+  readCommitProgress,
   resetCanvas,
   setSelectedGradient,
+  redo,
   undo,
   waitForAppReady
 } from './test-utils'
@@ -58,7 +61,7 @@ test.describe('Gradient Fill Handles', () => {
     })
     await page.waitForTimeout(120)
 
-    const before = await getTransactionSnapshot(page)
+    await startCommitObservation(page)
     const beforeSnapshot = await getSelectedGradientSnapshot(page)
 
     expect(beforeSnapshot?.gradient?.gradientHandles[0]?.y).toBe(0)
@@ -91,9 +94,9 @@ test.describe('Gradient Fill Handles', () => {
       { position: 1, color: '#000000', opacity: 1 }
     ])
 
-    const duringTransaction = await getTransactionSnapshot(page)
+    const duringTransaction = await readCommitProgress(page)
 
-    expect(duringTransaction.undoCount).toBe(before.undoCount)
+    expect(duringTransaction.commitCount).toBe(0)
     expect(duringTransaction.isIdle).toBe(false)
     const previewDeliveries = await page.evaluate(async () => {
       const { readTestCapture } = await import('../src/testing/runtime-access')
@@ -124,13 +127,12 @@ test.describe('Gradient Fill Handles', () => {
     expect(afterMouseUp?.gradient?.gradientHandles[0]?.y).toBeCloseTo(0.25, 2)
     expect(afterMouseUp?.gradient?.gradientHandles[1]?.y).toBeCloseTo(1, 2)
 
-    const afterTransaction = await getTransactionSnapshot(page)
+    const afterTransaction = await finishCommitObservation(page)
 
-    expect(afterTransaction.undoCount).toBe(before.undoCount + 1)
+    expect(afterTransaction.commitCount).toBe(1)
     expect(afterTransaction.isIdle).toBe(true)
 
     await undo(page)
-    await page.waitForTimeout(180)
 
     const afterUndo = await getSelectedGradientSnapshot(page)
 
@@ -138,6 +140,10 @@ test.describe('Gradient Fill Handles', () => {
       { x: 0.5, y: 0 },
       { x: 0.5, y: 1 }
     ])
+    await redo(page)
+    await expect
+      .poll(() => getSelectedGradientSnapshot(page))
+      .toEqual(afterMouseUp)
   })
 
   test('dragging a gradient handle stays normalized under zoom', async ({

@@ -17,6 +17,7 @@ import {
   subscribeToBrowserDragPhases,
   subscribeToDiagnosticCounters
 } from '@asyra/utils'
+export { isRecord } from '@asyra/utils'
 
 const testState = new Map<string, unknown>()
 const testCaptureDisposers = new Map<string, () => void>()
@@ -190,5 +191,12 @@ export {
 export { historyApis } from '../common-apis/history'
 
 export { textCanvasApis } from '../common-apis/text-canvas'
+
+export {
+  readBounds,
+  readFills,
+  readRenderSnapshot,
+  readVector
+} from './scene-observation'
 
 export const getSessionManager = () => core.getSessionManager()

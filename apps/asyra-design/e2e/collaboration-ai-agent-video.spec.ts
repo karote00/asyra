@@ -4,6 +4,7 @@ import {
   expect,
   test,
   type BrowserContext,
+  type Locator,
   type Page,
   type TestInfo
 } from '@playwright/test'
@@ -15,9 +16,9 @@ import { fileURLToPath } from 'node:url'
 import { decodeProfiledWebSocketFrame } from '../src/collaboration/websocket-profile-frame'
 import {
   getPersistedDocumentCheckpoint,
+  readActionArguments,
   getUndoHistoryDepth,
-  redo,
-  undo
+  dispatchHistoryShortcut
 } from './test-utils'
 import { installGeneratedActionBatchInterceptor } from './action-batch-interceptor'
 
@@ -570,7 +571,7 @@ const captureCollaborationOutcomes = async (page: Page) => {
       outcomes.push({
         capturedAtMs: performance.timeOrigin + performance.now(),
         direction: outcome.direction,
-        ...(outcome.error instanceof Error
+        ...('error' in outcome && outcome.error instanceof Error
           ? {
               error: {
                 message: outcome.error.message,
@@ -887,78 +888,61 @@ const getCanonicalAndRenderedAiElementCounts = (
     const { core } = await import('../src/testing/runtime-access')
 
     return {
-      canonical:
-        core.deps.sceneTree.getAllElements().size -
-        core.deps.sceneTree.workspaceList.length,
-      rendered: core.deps.render.getProjectedElementCount()
+      canonical: core.getCanonicalElementCount(),
+      rendered: core.getProjectedElementCount()
     }
   })
 
-const installHistoryReplayPaintCapture = (page: Page): Promise<void> =>
-  page.evaluate(async () => {
-    const { core, testRuntimeState } =
-      await import('../src/testing/runtime-access')
-    const evidence = testRuntimeState.set<
-      HistoryReplayPaintSequence & {
-        active: 'redo' | 'undo' | null
-      }
-    >('ai-history-replay-paints', { active: null, redo: [], undo: [] })
-
-    const captureNextPaint = (direction: 'redo' | 'undo') => {
-      globalThis.requestAnimationFrame(() => {
-        evidence[direction].push({
-          atMs: globalThis.performance.now(),
-          canonicalCount:
-            core.deps.sceneTree.getAllElements().size -
-            core.deps.sceneTree.workspaceList.length,
-          renderedCount: core.deps.render.getProjectedElementCount()
-        })
-      })
-    }
-
-    core.deps.factory.subscribeToSharedPublication(
-      (publication: { origin: string }) => {
-        if (publication.origin !== 'undo' && publication.origin !== 'redo') {
-          return
-        }
-
-        captureNextPaint(publication.origin)
-      }
-    )
-    core.deps.factory.subscribeToTransactionStatus(
-      ({ origin, status }: { origin: string; status: string }) => {
-        if (origin === 'remote' && status === 'committed' && evidence.active) {
-          captureNextPaint(evidence.active)
-        }
-      }
-    )
-  })
-
+// A document transaction can publish after many projected frames. Observe the
+// animation frames themselves across the entire user gesture on both pages.
 const setHistoryReplayPaintDirection = (
   page: Page,
   direction: 'redo' | 'undo' | null
 ): Promise<void> =>
-  page.evaluate(async (nextDirection) => {
+  page.evaluate(async (direction) => {
     const { core, testRuntimeState } =
       await import('../src/testing/runtime-access')
-    const capture = testRuntimeState.get<{
-      active: 'redo' | 'undo' | null
-      redo: HistoryReplayPaintEvidence[]
-      undo: HistoryReplayPaintEvidence[]
-    }>('ai-history-replay-paints')
+    const key = 'ai-history-replay-paints'
+    const capture =
+      testRuntimeState.get<HistoryReplayPaintSequence>(key) ??
+      testRuntimeState.set<HistoryReplayPaintSequence>(key, {
+        redo: [],
+        undo: []
+      })
+    const stop = testRuntimeState.get<() => void>('ai-history-stop-frames')
 
-    if (capture) {
-      capture.active = nextDirection
-      if (nextDirection) {
-        capture[nextDirection].push({
-          atMs: globalThis.performance.now(),
-          canonicalCount:
-            core.deps.sceneTree.getAllElements().size -
-            core.deps.sceneTree.workspaceList.length,
-          renderedCount: core.deps.render.getProjectedElementCount()
+    if (stop) {
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          stop()
+          testRuntimeState.delete('ai-history-stop-frames')
+          resolve()
         })
-      }
+      )
     }
+
+    if (!direction) {
+      return
+    }
+
+    await new Promise<void>((ready) => {
+      let frame: number
+
+      const sample = () => {
+        capture[direction].push({
+          atMs: performance.now(),
+          canonicalCount: core.getCanonicalElementCount(),
+          renderedCount: core.getProjectedElementCount()
+        })
+        frame = requestAnimationFrame(sample)
+        ready()
+      }
+
+      frame = requestAnimationFrame(sample)
+      testRuntimeState.set('ai-history-stop-frames', () =>
+        cancelAnimationFrame(frame)
+      )
+    })
   }, direction)
 
 const getHistoryReplayPaintCapture = (
@@ -1086,88 +1070,83 @@ const getHistoryReplayPhaseCapture = (
     }
   })
 
-const getHistoryReplaySourceSummary = (
-  page: Page
-): Promise<HistoryReplaySourceSummary> =>
-  page.evaluate(async () => {
-    const { core } = await import('../src/testing/runtime-access')
-    const transact = core.deps.factory.transact as unknown as {
-      undoStack?: readonly {
-        entries?: readonly {
-          event?: { type?: string }
-          options?: { sharedDelivery?: string }
-          shared?: {
-            records?: readonly {
-              batch?: {
-                batchId?: string
-                deliveries?: readonly unknown[]
-              }
-              delivered?: boolean
-            }[]
-          }
-        }[]
-        progressiveDeliverySequence?: {
-          slices?: readonly unknown[]
-        }
-      }[]
-    }
-    const history = transact.undoStack?.[transact.undoStack.length - 1]
-    const entries = history?.entries ?? []
+// Capture the source once while the two actors are live. The transport
+// submits transactions, while Factory observers receive individual windows.
+const observeReplaySource = (page: Page) =>
+  page.evaluateHandle(async () => {
+    const { core, subscribeToEventBatches } =
+      await import('../src/testing/runtime-access')
     const eventTypeCounts: Record<string, number> = {}
-    const batchDeliveryCounts = new Map<string, number>()
-    let deliveredRecordCount = 0
+    const batchSizes: number[] = []
     let immediateEntryCount = 0
+    let entryCount = 0
+    let progressiveSliceCount = 0
+    let windows = 0
+    const changes = subscribeToEventBatches((batch) => {
+      for (const event of batch) {
+        if (
+          event.type !== 'updateTransaction' ||
+          !('eventName' in event) ||
+          event.options?.undoable === false
+        ) {
+          continue
+        }
 
-    entries.forEach((entry) => {
-      const eventType = entry.event?.type ?? 'unknown'
+        entryCount++
+        const key = event.eventName
 
-      eventTypeCounts[eventType] = (eventTypeCounts[eventType] ?? 0) + 1
-      if (entry.options?.sharedDelivery === 'immediate') {
-        immediateEntryCount += 1
+        eventTypeCounts[key] = (eventTypeCounts[key] ?? 0) + 1
+        if (event.options?.sharedDelivery === 'immediate') {
+          immediateEntryCount++
+        }
+      }
+    })
+    const release = core.subscribeToSharedPublication(({ slices, origin }) => {
+      windows++
+      if (origin !== 'action') {
+        return
       }
 
-      entry.shared?.records?.forEach((record) => {
-        if (record.delivered) {
-          deliveredRecordCount += 1
+      progressiveSliceCount += slices.length
+      for (const slice of slices) {
+        for (const batch of slice.batches) {
+          batchSizes.push(batch.deliveries.length)
         }
-
-        const batchId = record.batch?.batchId
-
-        if (batchId && !batchDeliveryCounts.has(batchId)) {
-          batchDeliveryCounts.set(
-            batchId,
-            record.batch?.deliveries?.length ?? 0
-          )
-        }
-      })
-    })
-    const sourceBatchDeliveryCounts = [...batchDeliveryCounts.values()]
-    const sourceBatchDeliveryCountDistribution: Record<string, number> = {}
-
-    sourceBatchDeliveryCounts.forEach((count) => {
-      const key = String(count)
-
-      sourceBatchDeliveryCountDistribution[key] =
-        (sourceBatchDeliveryCountDistribution[key] ?? 0) + 1
+      }
     })
 
     return {
-      deliveredRecordCount,
-      entryCount: entries.length,
-      eventTypeCounts,
-      immediateEntryCount,
-      progressiveSliceCount:
-        history?.progressiveDeliverySequence?.slices?.length ?? 0,
-      sourceBatchCount: batchDeliveryCounts.size,
-      sourceBatchDeliveryCountDistribution,
-      sourceBatchDeliveryMax:
-        sourceBatchDeliveryCounts.length > 0
-          ? Math.max(...sourceBatchDeliveryCounts)
-          : 0,
-      sourceBatchDeliveryMin:
-        sourceBatchDeliveryCounts.length > 0
-          ? Math.min(...sourceBatchDeliveryCounts)
-          : 0
+      count: () => windows,
+
+      summary: (): HistoryReplaySourceSummary => {
+        const sourceBatchDeliveryCountDistribution: Record<string, number> = {}
+
+        for (const size of batchSizes) {
+          sourceBatchDeliveryCountDistribution[size] =
+            (sourceBatchDeliveryCountDistribution[size] ?? 0) + 1
+        }
+
+        return {
+          deliveredRecordCount: batchSizes.reduce((sum, size) => sum + size, 0),
+          entryCount,
+          eventTypeCounts,
+          immediateEntryCount,
+          progressiveSliceCount,
+          sourceBatchCount: batchSizes.length,
+          sourceBatchDeliveryCountDistribution,
+          sourceBatchDeliveryMax: batchSizes.length
+            ? Math.max(...batchSizes)
+            : 0,
+          sourceBatchDeliveryMin: batchSizes.length
+            ? Math.min(...batchSizes)
+            : 0
+        }
+      },
+
+      stop: () => {
+        changes.unsubscribe()
+        release()
+      }
     }
   })
 
@@ -1643,16 +1622,17 @@ const summarizeCollaborationDiagnostics = (
 const getLiveHierarchyEvidence = (
   page: Page
 ): Promise<readonly LiveHierarchyEvidence[]> =>
-  page.evaluate(async () =>
-    Array.from(
-      (await import('../src/testing/runtime-access')).core.deps.sceneTree
-        .getAllElements()
-        .entries()
-    )
+  page.evaluate(async () => {
+    const { core } = await import('../src/testing/runtime-access')
+
+    return Array.from(core.deps.sceneTree.getAllElements().entries())
       .filter(([, element]) => element.get('type') !== 'workspace')
       .map(([id, element]) => {
         const type = String(element.get('type'))
-        const children = type === 'group' ? element.get('children') : undefined
+        const children =
+          type === 'group'
+            ? core.getElementChildren(id, 0, Number.MAX_SAFE_INTEGER).elementIds
+            : undefined
 
         return {
           id,
@@ -1662,7 +1642,7 @@ const getLiveHierarchyEvidence = (
         }
       })
       .sort((left, right) => left.id.localeCompare(right.id))
-  )
+  })
 
 const getAppliedRenderProjectionCount = (page: Page): Promise<number> =>
   page.evaluate(
@@ -2258,17 +2238,15 @@ const expectLivePeerEvidence = async (
 
 const resetPerformanceProfile = async (page: Page) => {
   await page.evaluate(async () => {
-    if (
-      !(
-        await import('../src/testing/runtime-access')
-      ).getActiveAiDrawingPerformanceProfile()
-    ) {
+    const profile = (
+      await import('../src/testing/runtime-access')
+    ).getActiveAiDrawingPerformanceProfile()
+
+    if (!profile) {
       throw new Error('AI drawing performance profile is unavailable')
     }
 
-    ;(await import('../src/testing/runtime-access'))
-      .getActiveAiDrawingPerformanceProfile()
-      .reset()
+    profile.reset()
   })
 }
 
@@ -2497,6 +2475,13 @@ const dropReferenceImage = async (page: Page) => {
   ).toBeVisible()
 }
 
+const expectSettledDuration = async (turn: Locator) => {
+  const duration = turn.getByLabel('Work history', { exact: true })
+
+  await expect(duration).toBeVisible()
+  await expect(duration).toHaveText(/^Worked for \d/)
+}
+
 const submitTurn = async (
   page: Page,
   intent: string,
@@ -2528,7 +2513,7 @@ const submitTurn = async (
     timeout: settledTimeoutMs
   })
   await expect(turn.getByText(/Updated \d+ editable elements?\./)).toBeVisible()
-  await expect(turn.getByText(/^Elapsed \d/)).toBeVisible()
+  await expectSettledDuration(turn)
 
   return turn
 }
@@ -3533,14 +3518,17 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     pageCrashed
   }
 
+  let source: Awaited<ReturnType<typeof observeReplaySource>> | undefined
+
   try {
     const fileId = `ai-high-detail-undo-${Date.now()}`
 
-    await installGeneratedActionBatchInterceptor(actorAContext, {
+    const record = await installGeneratedActionBatchInterceptor(actorAContext, {
       appUrl: collaborationUrl(fileId),
       fileId,
       itemCount: 7075
     })
+
     await Promise.all([
       actorA.goto(collaborationUrl(fileId)),
       actorB.goto(collaborationUrl(fileId))
@@ -3553,10 +3541,6 @@ test('keeps two connected Actors converged through one complete high-detail cat 
       captureCollaborationOutcomes(actorB),
       captureProgressiveRuntimeEvidence(actorA),
       captureProgressiveRuntimeEvidence(actorB)
-    ])
-    await Promise.all([
-      installHistoryReplayPaintCapture(actorA),
-      installHistoryReplayPaintCapture(actorB)
     ])
     await Promise.all([
       installHistoryReplayPhaseCapture(actorA),
@@ -3664,6 +3648,19 @@ test('keeps two connected Actors converged through one complete high-detail cat 
       getUndoHistoryDepth(actorB)
     ])
 
+    const { slices } = readActionArguments(record.batch.actions[0])
+
+    if (!Array.isArray(slices) || !slices.length) {
+      throw new Error('Missing prepared composition slices')
+    }
+
+    // The group and every prepared slice are independently committed members.
+    // Undo and Redo each settle one transaction, possibly in several windows.
+    const creationMembers = 1 + slices.length
+    const observer = await observeReplaySource(actorA)
+
+    source = observer
+
     const readPublicationCounts = async () => {
       const [actorADiagnostics, actorBDiagnostics] = await Promise.all([
         getCollaborationDiagnostics(actorA),
@@ -3671,35 +3668,47 @@ test('keeps two connected Actors converged through one complete high-detail cat 
       ])
 
       return {
-        processed: actorBDiagnostics.outcomes.filter(
-          ({ direction, status }) =>
-            direction === 'remote' && status === 'processed'
-        ).length,
-        sent: actorADiagnostics.outcomes.filter(
-          ({ direction, status }) => direction === 'local' && status === 'sent'
-        ).length
+        windows: await observer.evaluate((probe) => probe.count()),
+        processed: actorBDiagnostics.outcomes
+          .filter(
+            ({ direction, status }) =>
+              direction === 'remote' && status === 'processed'
+          )
+          .map(({ publicationId }) => publicationId),
+        sent: actorADiagnostics.outcomes
+          .filter(
+            ({ direction, status }) =>
+              direction === 'local' && status === 'sent'
+          )
+          .map(({ publicationId }) => publicationId)
       }
     }
 
     const waitForPublicationProcessing = async (
       baseline: Awaited<ReturnType<typeof readPublicationCounts>>,
+      members: number,
       timeout: number
     ) => {
-      const afterSourceSettlement = await readPublicationCounts()
-      const publicationWindows = afterSourceSettlement.sent - baseline.sent
-
       await expect
         .poll(
-          async () =>
-            (await readPublicationCounts()).processed - baseline.processed,
+          async () => {
+            const current = await readPublicationCounts()
+
+            return [
+              current.sent.length - baseline.sent.length,
+              current.processed.length - baseline.processed.length
+            ]
+          },
           { timeout }
         )
-        .toBe(publicationWindows)
+        .toEqual([members, members])
+      const counts = await readPublicationCounts()
+      const sent = counts.sent.slice(baseline.sent.length)
 
-      return {
-        counts: await readPublicationCounts(),
-        publicationWindows
-      }
+      expect(new Set(sent).size).toBe(members)
+      expect(counts.processed.slice(baseline.processed.length)).toEqual(sent)
+
+      return { counts, publicationWindows: counts.windows - baseline.windows }
     }
 
     const publicationBaseline = await readPublicationCounts()
@@ -3748,6 +3757,7 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     )
     const creationPublicationSettlement = await waitForPublicationProcessing(
       publicationBaseline,
+      creationMembers,
       Math.max(
         1,
         creationStartedAt + HIGH_DETAIL_ACTOR_B_CREATION_TIMEOUT_MS - Date.now()
@@ -3766,13 +3776,7 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     const creationPublicationWindows =
       creationPublicationSettlement.publicationWindows
 
-    expect(creationPublicationWindows).toBeGreaterThan(1)
-    expect(creationPublicationWindows).toBeLessThanOrEqual(
-      maxHighDetailPublicationWindows
-    )
-    expect(
-      afterCreationPublicationCounts.processed - publicationBaseline.processed
-    ).toBe(creationPublicationWindows)
+    expect(creationPublicationWindows).toBe(creationMembers)
     evidence.beforeUndo = await getCanonicalAiDrawingSnapshot(actorA)
     expect(evidence.beforeUndo).toMatchObject({
       groupCount: 1,
@@ -3781,7 +3785,9 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     })
     expect(await getUndoHistoryDepth(actorA)).toBe(actorAHistoryBefore + 1)
     expect(await getUndoHistoryDepth(actorB)).toBe(actorBHistoryBefore)
-    evidence.historyReplaySource = await getHistoryReplaySourceSummary(actorA)
+    evidence.historyReplaySource = await observer.evaluate((probe) =>
+      probe.summary()
+    )
     // eslint-disable-next-line no-console
     console.log(
       `AI_HIGH_DETAIL_HISTORY_SOURCE ${JSON.stringify(
@@ -3829,7 +3835,8 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     ])
     const undoStartedAt = Date.now()
 
-    await undo(actorA)
+    // The timed replay includes dispatch, canonical changes and peer settlement.
+    await dispatchHistoryShortcut(actorA, 'undo')
     await expect
       .poll(() => getCanonicalAiElementCount(actorA), {
         timeout: Math.max(
@@ -3849,6 +3856,7 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     )
     const undoPublicationSettlement = await waitForPublicationProcessing(
       afterCreationPublicationCounts,
+      1,
       Math.max(1, undoStartedAt + HIGH_DETAIL_HISTORY_TIMEOUT_MS - Date.now())
     )
 
@@ -3863,10 +3871,6 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     expect(undoPublicationWindows).toBeLessThanOrEqual(
       maxHighDetailPublicationWindows
     )
-    expect(
-      afterUndoPublicationCounts.processed -
-        afterCreationPublicationCounts.processed
-    ).toBe(undoPublicationWindows)
     await Promise.all([
       setHistoryReplayPaintDirection(actorA, null),
       setHistoryReplayPaintDirection(actorB, null),
@@ -3907,7 +3911,7 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     ])
     const redoStartedAt = Date.now()
 
-    await redo(actorA)
+    await dispatchHistoryShortcut(actorA, 'redo')
     await expect
       .poll(() => getCanonicalAiElementCount(actorA), {
         timeout: Math.max(
@@ -3927,6 +3931,7 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     )
     const redoPublicationSettlement = await waitForPublicationProcessing(
       afterUndoPublicationCounts,
+      1,
       Math.max(1, redoStartedAt + HIGH_DETAIL_HISTORY_TIMEOUT_MS - Date.now())
     )
 
@@ -3934,17 +3939,12 @@ test('keeps two connected Actors converged through one complete high-detail cat 
     expect(evidence.redoConvergenceMs).toBeLessThanOrEqual(
       HIGH_DETAIL_HISTORY_TIMEOUT_MS
     )
-    const afterRedoPublicationCounts = redoPublicationSettlement.counts
     const redoPublicationWindows = redoPublicationSettlement.publicationWindows
 
     expect(redoPublicationWindows).toBeGreaterThan(1)
     expect(redoPublicationWindows).toBeLessThanOrEqual(
       maxHighDetailPublicationWindows
     )
-    expect(
-      afterRedoPublicationCounts.processed -
-        afterUndoPublicationCounts.processed
-    ).toBe(redoPublicationWindows)
     evidence.publicationWindows = {
       creation: creationPublicationWindows,
       redo: redoPublicationWindows,
@@ -4100,6 +4100,11 @@ test('keeps two connected Actors converged through one complete high-detail cat 
       body: JSON.stringify(evidence, null, 2),
       contentType: 'application/json'
     })
+    if (source) {
+      await source.evaluate((probe) => probe.stop()).catch(() => undefined)
+      await source.dispose()
+    }
+
     await Promise.all([
       actorAContext.close().catch(() => undefined),
       actorBContext.close().catch(() => undefined)
@@ -4279,7 +4284,7 @@ test('records two live CRDT clients while Agent creates the same cat', async ({}
     expect(created.redFillIds).toEqual([])
     expect(await getUndoHistoryDepth(actorA)).toBe(actorABefore + 1)
     expect(await getUndoHistoryDepth(actorB)).toBe(actorBBefore)
-    await expect(createdTurn.getByText(/^Elapsed \d/)).toBeVisible()
+    await expectSettledDuration(createdTurn)
     await captureCheckpoint(actorA, actorB, testInfo, 'progressive-01-created')
   } finally {
     if (nativeRecording) {

@@ -6,6 +6,8 @@ import { createLocalDesignTools } from '../server/local-design-tools'
 import { createLocalOperationTools } from '../server/local-operation-tools'
 import type { AiActionBatch } from '@asyra/ai-agent-runtime'
 import {
+  readActionArguments,
+  executionActions,
   createTestDocumentIdentity,
   getCoreDocumentDigest,
   getPersistedDocumentDigest,
@@ -47,7 +49,7 @@ const materialHarness = async (page: Page) => {
   })
 
   const execute = async (batch: AiActionBatch) =>
-    (await page.evaluate(async (batch) => {
+    (await page.evaluate(async (actions) => {
       const { testRuntimeState } = await import('../src/testing/runtime-access')
 
       type Input = ReturnType<
@@ -64,7 +66,7 @@ const materialHarness = async (page: Page) => {
         .run('Material scenario', async (runMutation) => {
           const actionResults = []
 
-          for (const a of batch.actions) {
+          for (const a of actions) {
             const action = input.actionDefinitions.find(
               (d) => d.name === a.name
             )
@@ -94,7 +96,7 @@ const materialHarness = async (page: Page) => {
 
           throw cause
         })
-    }, batch)) as never
+    }, executionActions(batch))) as never
 
   return { actions, execute }
 }
@@ -167,7 +169,7 @@ test('recorded world material reaches real tools, local checks, history, peer an
       ]
     })
     const prepared = admitPreparedDesignDelivery(
-      batch.actions[0].arguments.design
+      readActionArguments(batch.actions[0]).design
     )
     const applied = (await execute(batch)) as {
       actionResults: { result: unknown }[]
@@ -235,7 +237,7 @@ test('recorded world material reaches real tools, local checks, history, peer an
         const bitmap = await createImageBitmap(
           await (await fetch(image.dataUrl)).blob()
         )
-        const canvas = document.createElement('canvas')
+        const canvas = globalThis.document.createElement('canvas')
 
         canvas.width = bitmap.width
         canvas.height = bitmap.height
@@ -477,17 +479,19 @@ test('recorded world material reaches real tools, local checks, history, peer an
 
     expect(whole).toMatchObject({ available: true })
     expect(
-      ops.settleOutcome({
-        batchId: 'verified',
-        actions: [
-          {
-            id: 'done',
-            name: 'report_outcome',
-            arguments: { outcome: 'completed', message: 'Verified pair' },
-            summary: 'Finish'
-          }
-        ]
-      }).actions[0].arguments.outcome
+      readActionArguments(
+        ops.settleOutcome({
+          batchId: 'verified',
+          actions: [
+            {
+              id: 'done',
+              name: 'report_outcome',
+              arguments: { outcome: 'completed', message: 'Verified pair' },
+              summary: 'Finish'
+            }
+          ]
+        }).actions[0]
+      ).outcome
     ).toBe('completed')
     await expect
       .poll(() => getPersistedDocumentDigest(document.fileId))
@@ -568,8 +572,16 @@ test('recorded world material reaches real tools, local checks, history, peer an
       )
       const beforeBindings = bindings()
 
+      const { readFills } = await import('../src/testing/runtime-access')
+
       transactionApis.runTransaction(() => {
-        const fill = core.getElementComputedData(ids[1], ['fills'])?.fills[0]
+        const fill = readFills(
+          core.getElementComputedData(ids[1], ['fills'])?.fills
+        )[0]
+
+        if (!fill.gradient) {
+          throw new Error('Missing material gradient')
+        }
 
         fillApis.updateFillsAtIndex([ids[1]], 0, {
           gradient: {
@@ -778,7 +790,7 @@ test('native field sampling stays continuous across the rendered join of transla
       const bitmap = await createImageBitmap(
         await (await fetch(capture.dataUrl)).blob()
       )
-      const canvas = document.createElement('canvas')
+      const canvas = globalThis.document.createElement('canvas')
 
       canvas.width = bitmap.width
       canvas.height = bitmap.height
@@ -877,7 +889,7 @@ test('source material revisions update original faces, extend coherently and sur
     ]
   })
   const design = admitPreparedDesignDelivery(
-    creation.actions[0].arguments.design
+    readActionArguments(creation.actions[0]).design
   )
   const createdReceipt = (await execute(creation)) as {
     actionResults: { result: unknown }[]
@@ -892,9 +904,28 @@ test('source material revisions update original faces, extend coherently and sur
     page.evaluate(async (ids) => {
       const { default: core } = await import('../src/contexts')
 
-      return ids.map((id) =>
-        core.getElementComputedData(id, ['fills', 'width', 'height', 'points'])
-      )
+      const { readFills } = await import('../src/testing/runtime-access')
+
+      return ids.map((id) => {
+        const data = core.getElementComputedData(id, [
+          'fills',
+          'width',
+          'height',
+          'points'
+        ])
+
+        if (!data) {
+          throw new Error('Missing material element')
+        }
+
+        return {
+          ...data,
+          width: data.width,
+          height: data.height,
+          points: data.points,
+          fills: readFills(data.fills)
+        }
+      })
     }, ids)
 
   const before = await read()
@@ -962,7 +993,7 @@ test('source material revisions update original faces, extend coherently and sur
         height: before[index]?.height,
         points: before[index]?.points
       })
-      const updates = packet.actions[0].arguments.updates as {
+      const updates = readActionArguments(packet.actions[0]).updates as {
         gradient: unknown
         color: string
       }[]
@@ -1017,11 +1048,11 @@ test('source material revisions update original faces, extend coherently and sur
       ]
     })
     const entries = (
-      extensionPacket.actions[0].arguments.design as {
+      readActionArguments(extensionPacket.actions[0]).design as {
         entries: { key: string; descriptor: { fills?: unknown[] } }[]
       }
     ).entries
-    const updates = packet.actions[0].arguments.updates as {
+    const updates = readActionArguments(packet.actions[0]).updates as {
       gradient: unknown
       color: string
     }[]

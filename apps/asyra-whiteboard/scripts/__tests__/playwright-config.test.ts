@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+beforeEach(() => {
+  vi.stubEnv('E2E_WHITEBOARD_PORT', undefined)
+})
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -50,4 +54,18 @@ it('owns an isolated server for local validation without relying on a review ses
     env: { APP_URL: address + '/' }
   })
   expect(browser.forbidOnly).toBe(true)
+})
+
+it('uses the isolated port for both navigation and the owned server', async () => {
+  vi.stubEnv('CI_SCOPE_REPOSITORY', 'local')
+  vi.stubEnv('APP_URL', 'http://127.0.0.1:5198')
+  vi.stubEnv('E2E_WHITEBOARD_PORT', '5298')
+  const { default: browser } = await import('../../playwright.config')
+
+  expect(browser.use?.baseURL).toBe('http://127.0.0.1:5298/')
+  expect(browser.webServer).toMatchObject({
+    url: 'http://127.0.0.1:5298/',
+    reuseExistingServer: false,
+    env: { APP_URL: 'http://127.0.0.1:5298/' }
+  })
 })

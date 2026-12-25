@@ -63,7 +63,11 @@ test('repeated segment drags past an ellipse never leave a retraced tail', async
   ).find(
     ({ props: refs }) => refs && props[refs['board-data']]?.kind === 'arrow'
   )
-  if (!element?.props) throw new Error('Missing arrow data')
+
+  if (!element?.props) {
+    throw new Error('Missing arrow data')
+  }
+
   const arrow = props[element.props['board-data']]
   const position = props[element.props.position]
 

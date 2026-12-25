@@ -148,6 +148,40 @@ test('Design collaboration discovers only scheduled cases unless a recording or 
   ])
 })
 
+test('isolated browser ports reject malformed values before opening a server', () => {
+  const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
+
+  for (const [app, config, file, key] of [
+    [
+      'asyra-whiteboard',
+      'playwright.config.ts',
+      'performance',
+      'E2E_WHITEBOARD_PORT'
+    ],
+    ['asyra-bim', 'playwright.ci.config.ts', 'move-preview', 'E2E_BIM_PORT']
+  ]) {
+    const spec = 'e2e/' + file + '.spec.ts'
+    const child = spawnSync(
+      process.execPath,
+      [cli, 'test', '--list', '--reporter=json', '--config', config, spec],
+      {
+        cwd: 'apps/' + app,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          CI_SCOPE_REPOSITORY: 'local',
+          APP_URL: 'http://127.0.0.1:5298',
+          BIM_BROWSER_FILES: JSON.stringify([spec]),
+          [key]: '1234broken'
+        }
+      }
+    )
+
+    assert.notEqual(child.status, 0, key)
+    assert.ok(child.stderr.includes(key), child.stderr.slice(0, 300))
+  }
+})
+
 test('Whiteboard discovers browser performance cases without a case deadline', () => {
   const app = 'apps/asyra-whiteboard'
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')

@@ -13,7 +13,6 @@ import {
   getCanvasPosition,
   getContentsPanel,
   getElementCount,
-  getUndoHistoryDepth,
   getPersistedDocumentCheckpoint,
   getPropertiesPanel,
   getSelectedElementClientCenter,
@@ -791,7 +790,8 @@ const getCanonicalHierarchyGeometry = (page: Page) =>
       .filter(({ type }) => type !== 'workspace')
       .map(({ computed: computedValue, id, raw, type }) => {
         const computed = computedValue as Record<string, unknown>
-        const children = type === 'group' ? raw.children : undefined
+        const children =
+          type === 'group' && 'children' in raw ? raw.children : undefined
 
         return {
           id,
@@ -936,9 +936,9 @@ const getUndoDepth = (page: Page) =>
       return performanceProfile.readHistoryDepth()
     }
 
-    const { core } = await import('../src/testing/runtime-access')
-
-    return core.getUndoHistoryDepth()
+    return (
+      await import('../src/testing/runtime-access')
+    ).core.getUndoHistoryDepth()
   })
 
 const captureTransactionStatuses = (page: Page) =>
@@ -992,7 +992,7 @@ const getTransactionStatuses = (page: Page) =>
 
     const { testRuntimeState } = await import('../src/testing/runtime-access')
 
-    return testRuntimeState.get('factory-transaction-statuses') ?? []
+    return testRuntimeState.get<unknown[]>('factory-transaction-statuses') ?? []
   })
 
 const captureFactoryPublicationShapes = (page: Page) =>
@@ -1080,7 +1080,7 @@ const getFactoryPublicationShapes = (page: Page) =>
 
     const { testRuntimeState } = await import('../src/testing/runtime-access')
 
-    return testRuntimeState.get('factory-publication-shapes') ?? []
+    return testRuntimeState.get<unknown[]>('factory-publication-shapes') ?? []
   })
 
 const captureFactoryPublicationSummaries = (page: Page) =>
@@ -1119,7 +1119,9 @@ const getFactoryPublicationSummaries = (page: Page) =>
   page.evaluate(async () => {
     const { testRuntimeState } = await import('../src/testing/runtime-access')
 
-    return testRuntimeState.get('factory-publication-summaries') ?? []
+    return (
+      testRuntimeState.get<unknown[]>('factory-publication-summaries') ?? []
+    )
   })
 
 const getFactoryUndoXChanges = (page: Page) =>
@@ -1211,7 +1213,7 @@ const capturePublicationOutcomes = (page: Page) =>
     handle?.observePublicationOutcomes((outcome) => {
       outcomes.push({
         ...outcome,
-        ...(outcome.error instanceof Error
+        ...('error' in outcome && outcome.error instanceof Error
           ? {
               error: {
                 name: outcome.error.name,
@@ -1228,7 +1230,7 @@ const getPublicationOutcomes = (page: Page) =>
   page.evaluate(async () => {
     const { testRuntimeState } = await import('../src/testing/runtime-access')
 
-    return testRuntimeState.get('remote-restore-outcomes') ?? []
+    return testRuntimeState.get<unknown[]>('remote-restore-outcomes') ?? []
   })
 
 const getPublicationOutcomeIds = (
@@ -1320,7 +1322,11 @@ const getVectorTopologySummary = (page: Page) =>
     const vector = Array.from(elements.values()).find(
       (element) => element.get?.('type') === 'vector'
     )
-    const computed = vector?.getAllComputedData?.()
+    const computed =
+      vector &&
+      (await import('../src/testing/runtime-access')).readVector(
+        vector.getAllComputedData()
+      )
 
     if (!computed) {
       return null
@@ -3056,11 +3062,11 @@ test('vector creation and anchor movement converge through the canonical collabo
     await first.keyboard.press('Enter')
     const before = await first.evaluate(async () => {
       const core = (await import('../src/testing/runtime-access')).core
-      const vectorId = core?.getSystemProperty?.('pathEditingVectorId')
+      const vectorId = core.getSystemProperty<string>('pathEditingVectorId')
       const computed = vectorId
-        ? core?.deps?.sceneTree
-            ?.getElementById?.(vectorId)
-            ?.getAllComputedData?.()
+        ? (await import('../src/testing/runtime-access')).readVector(
+            core.getElementComputedData(vectorId)
+          )
         : undefined
       const anchor = Object.values(computed?.points ?? {}).find(
         (point) =>
@@ -3074,8 +3080,10 @@ test('vector creation and anchor movement converge through the canonical collabo
         throw new Error('Created vector has no editable anchor')
       }
 
-      const zoom = core?.getSystemProperty?.('zoom') ?? 1
-      const viewport = core?.getSystemProperty?.('viewportPosition') ?? {
+      const zoom = core.getSystemProperty<number>('zoom') ?? 1
+      const viewport = core.getSystemProperty<{ x: number; y: number }>(
+        'viewportPosition'
+      ) ?? {
         x: 0,
         y: 0
       }
@@ -3112,11 +3120,10 @@ test('vector creation and anchor movement converge through the canonical collabo
     const readPoint = (page: Page, pointId: string) =>
       page.evaluate(
         async ({ vectorId, pointId }) => {
-          const point = (
+          const { core, readVector } =
             await import('../src/testing/runtime-access')
-          ).core.deps.sceneTree
-            .getElementById(vectorId)
-            ?.getAllComputedData()?.points?.[pointId]
+          const data = core.getElementComputedData(vectorId)
+          const point = data && readVector(data).points[pointId]
 
           return point ? { x: point.x, y: point.y } : null
         },
@@ -3182,17 +3189,19 @@ test('vector creation and anchor movement converge through the canonical collabo
 
     const handleBefore = await first.evaluate(async ({ vectorId, pointId }) => {
       const core = (await import('../src/testing/runtime-access')).core
-      const computed = core?.deps?.sceneTree
-        ?.getElementById?.(vectorId)
-        ?.getAllComputedData?.()
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readVector(core.getElementComputedData(vectorId))
       const handle = computed?.points?.[`${pointId}:out`]
 
       if (!handle || handle.kind !== 'control') {
         throw new Error('Created vector has no editable out-handle')
       }
 
-      const zoom = core?.getSystemProperty?.('zoom') ?? 1
-      const viewport = core?.getSystemProperty?.('viewportPosition') ?? {
+      const zoom = core.getSystemProperty<number>('zoom') ?? 1
+      const viewport = core.getSystemProperty<{ x: number; y: number }>(
+        'viewportPosition'
+      ) ?? {
         x: 0,
         y: 0
       }
@@ -3434,10 +3443,11 @@ test('pen drag-to-add commits topology and curve frames together on release', as
         anchorCount: 1,
         segmentCount: 0
       })
-    const undoDepthBeforeDrag = await getUndoHistoryDepth(first)
+    const undoDepthBeforeDrag = await getUndoDepth(first)
 
     await first.mouse.move(secondPoint.x, secondPoint.y)
     const beforeDrag = await getCanonicalSnapshot(second)
+
     await first.mouse.down()
     try {
       await expect
@@ -3491,7 +3501,7 @@ test('pen drag-to-add commits topology and curve frames together on release', as
       )
     }
 
-    const undoDepthAfterDrag = await getUndoHistoryDepth(first)
+    const undoDepthAfterDrag = await getUndoDepth(first)
 
     if (undoDepthAfterDrag !== undoDepthBeforeDrag + 1) {
       const firstOutcomes = await getPublicationOutcomes(first)
@@ -3535,12 +3545,10 @@ test('pen drag-to-add commits topology and curve frames together on release', as
       const undoXChanges = await getFactoryUndoXChanges(first)
       const firstHistoryState = await first.evaluate(async () => {
         const { core } = await import('../src/testing/runtime-access')
-        const transact = core.deps.factory.transact
 
         return {
-          inRedo: transact?.inRedo,
-          inUndo: transact?.inUndo,
-          redoDepth: transact?.redoStack?.length ?? 0,
+          replaying: core.isInUndoRedo(),
+          idle: core.isTransactionBoundaryIdle(),
           undoDepth: core.getUndoHistoryDepth()
         }
       })
@@ -3978,16 +3986,20 @@ test('recovers real edits and Undo Redo after preparation failure, reload and re
 
 const replayEditor = {
   owner: 'design' as const,
+
   ready: async (page: Page) => {
     await waitForAppReady(page)
     await waitForCollaboration(page)
   },
+
   create: (page: Page, index: number) =>
     createRectangle(page, index ? 0.62 : 0.36, 0.45),
+
   read: (page: Page) =>
     page.evaluate(async () => {
       const { core } = await import('../src/testing/runtime-access')
       const { sceneTree } = await core.save()
+
       return {
         ids: Object.keys(sceneTree.elements).filter(
           (id) => !sceneTree.workspaceList.includes(id)
@@ -4139,6 +4151,10 @@ test('explicit Reset completes its server barrier from a reopened isolated recov
   expect(await getElementCount(page)).toBe(0)
   const checkpoint = (await getPersistedDocumentCheckpoint(fileId)).checkpoint
 
+  if (!checkpoint?.sceneTree?.elements) {
+    throw new Error('Missing durable scene tree')
+  }
+
   expect(
     Object.values(checkpoint.sceneTree.elements).filter(
       (element) => element.type !== 'workspace'
@@ -4276,6 +4292,10 @@ test('recovers accepted-source cleanup failure and preserves live rejection hist
       }
     })
     const checkpoint = (await getPersistedDocumentCheckpoint(fileId)).checkpoint
+
+    if (!checkpoint?.sceneTree?.elements) {
+      throw new Error('Missing durable scene tree')
+    }
 
     expect(Object.keys(checkpoint.sceneTree.elements)).toEqual(
       expect.arrayContaining(savedIds)

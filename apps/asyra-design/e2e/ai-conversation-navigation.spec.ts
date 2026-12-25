@@ -278,18 +278,15 @@ test('ordinary selected-object and multi-object style revisions preserve history
 
   const read = () =>
     page.evaluate(async (ids) => {
-      const { core } = await import('../src/testing/runtime-access')
+      const { core, readRenderSnapshot, readFills } =
+        await import('../src/testing/runtime-access')
 
       return ids.map((id) => ({
         raw: core.getElementData(id),
-        fill: (
-          core.getElementComputedData(id) as { fills: { color: string }[] }
-        ).fills[0].color,
-        rendered: (
-          core.deps.render.getElementById(id)?.__renderDataSnapshot as {
-            fills: { color: string }[]
-          }
-        ).fills[0].color
+        fill: readFills(core.getElementComputedData(id)?.fills)[0].color,
+        rendered: readFills(
+          readRenderSnapshot(core.deps.render.getElementById(id))?.fills
+        )[0].color
       }))
     }, ids)
 

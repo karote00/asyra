@@ -1441,6 +1441,10 @@ for (const width of [360, 1280]) {
         message: string,
         completed = false
       ) => {
+        if (!response) {
+          throw new Error('Missing activity stream')
+        }
+
         response.write(
           JSON.stringify({
             type: 'activity',
@@ -2169,8 +2173,8 @@ for (const width of [360, 1280]) {
           kind,
           detail,
           at: performance.now(),
-          undoDepth: core.getUndoHistoryDepth(),
-          redoDepth: core.deps.factory.transact.redoStack.length
+          replaying: core.isInUndoRedo(),
+          idle: core.isTransactionBoundaryIdle()
         })
 
       testRuntimeState.set('frame-history-events', events)

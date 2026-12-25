@@ -152,6 +152,7 @@ async function afterWheel(
     }
 
     const camera = r.getCamera()
+
     const distance = (eye: readonly number[]) =>
       Math.hypot(...before.point.map((v, i) => v - eye[i]))
 
@@ -245,8 +246,10 @@ for (const modifier of ['ctrlKey', 'metaKey'] as const) {
     expect(after.y).toBeCloseTo(point.y, 1)
     expect(after.ratio).toBeCloseTo(Math.exp(-80 * 0.002), 4)
 
-    const pan = await afterWheel(page, { ...before, camera: after.camera }, () =>
-      canvas.dispatchEvent('wheel', { ...cursor, deltaY: 12 })
+    const pan = await afterWheel(
+      page,
+      { ...before, camera: after.camera },
+      () => canvas.dispatchEvent('wheel', { ...cursor, deltaY: 12 })
     )
 
     expect(pan.y).toBeCloseTo(point.y - 12, 1)

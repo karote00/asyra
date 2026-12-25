@@ -15,6 +15,7 @@ test('distinguishes delivered events, completions and unique presentations', () 
     id?: string,
     ph = 'i'
   ): TraceEvent => ({ name, ts, tid: 1, pid: 1, args: { id }, ph })
+
   const events = [
     event('marquee-input-1', 1000),
     event('marquee-input-2', 4000),
@@ -32,6 +33,7 @@ test('distinguishes delivered events, completions and unique presentations', () 
     event('marquee-done-5', 24000)
   ]
   const r = report(events, [0, 1, 3, 5, 7, 8])
+
   expect([
     r.sent.count,
     r.input.count,

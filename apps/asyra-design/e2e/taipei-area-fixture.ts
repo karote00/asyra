@@ -51,8 +51,10 @@ export async function openTaipeiArea(
       }
     })
   )
-  if (profile !== 'manual')
+  if (profile !== 'manual') {
     await page.setViewportSize({ width: 1728, height: profile ? 915 : 882 })
+  }
+
   await page.goto(identity.url)
   await waitForAppReady(page)
   await page.waitForFunction(
@@ -74,8 +76,12 @@ export async function openTaipeiArea(
     const { viewportApis } = await import('../src/common-apis/viewport')
     const { core } = await import('../src/testing/runtime-access')
 
-    if (fixed) viewportApis.zoomToCenter(0.0102, 860, 466)
-    else viewportApis.zoomFit()
+    if (fixed) {
+      viewportApis.zoomToCenter(0.0102, 860, 466)
+    } else {
+      viewportApis.zoomFit()
+    }
+
     await new Promise(requestAnimationFrame)
     await new Promise(requestAnimationFrame)
     const bounds = core.getCanvasBounds()
@@ -109,6 +115,7 @@ export async function openTaipeiArea(
       identity
     }
   }
+
   const from = {
     x: canvas.left + canvas.width * 0.309,
     y: canvas.top + canvas.height * 0.355

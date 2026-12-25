@@ -12,16 +12,19 @@ export function modelReader(page: Page) {
   return page.evaluateHandle(() => async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('building-model.documents', 1)
+
       request.onupgradeneeded = () => request.transaction?.abort()
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
     })
+
     try {
       return await new Promise<string | null>((resolve, reject) => {
         const tx = db.transaction('documents', 'readonly')
         const read = tx
           .objectStore('documents')
           .get('building-model.document.v1')
+
         tx.oncomplete = () => resolve(read.result ?? null)
         tx.onabort = () => reject(tx.error)
       })
@@ -38,6 +41,7 @@ export async function readStoredModel(page: Page) {
       open.onsuccess = () => resolve(open.result)
       open.onerror = () => reject(open.error)
     })
+
     try {
       const slot = 'building-model.document.v1'
       const tx = db.transaction('documents', 'readonly')
@@ -46,16 +50,23 @@ export async function readStoredModel(page: Page) {
       const increments = store.getAll(
         IDBKeyRange.bound([slot, 1], [slot, Number.MAX_SAFE_INTEGER])
       )
+
       await new Promise<void>((resolve, reject) => {
         tx.oncomplete = () => resolve()
         tx.onabort = () => reject(tx.error)
       })
+
       return { checkpoint: value.result ?? null, tail: increments.result }
     } finally {
       db.close()
     }
   })
-  if (!tail.length) return checkpoint as string | null
+
+  if (!tail.length) {
+    return checkpoint as string | null
+  }
+
   const model = { preparation: new GeometryPreparation() } as MemberGeometry
+
   return serializeDocument(admitDocument(checkpoint, model, tail).core)
 }

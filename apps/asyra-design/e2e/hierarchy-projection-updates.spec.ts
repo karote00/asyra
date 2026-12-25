@@ -418,6 +418,7 @@ test('records accepted hierarchy and coordinate batches at immediate read barrie
       if (events.some(isProjectionEvent)) {
         projected.push(events.map((event) => event.type))
       }
+
       if (
         events.some((event) => event.type === EventTypes.UPDATE_TRANSACTION)
       ) {

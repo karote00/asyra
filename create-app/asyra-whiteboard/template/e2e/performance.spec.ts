@@ -29,6 +29,7 @@ for (const count of [100, 1000, 10000]) {
     const workspace = tree.elements[tree.workspace]
     const source = tree.elements[workspace.children[0]]
     const writeNode = createFixtureWriter(fixture.core, source)
+
     tree.elements = { [workspace.id]: { ...workspace, children: [] } }
     for (let i = 0; i < count; i++) {
       const id = `fixture-node-${i}`,

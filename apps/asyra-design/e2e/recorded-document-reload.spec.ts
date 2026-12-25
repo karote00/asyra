@@ -407,71 +407,10 @@ test('profiles the recorded checkpoint at the real transport worker boundary', a
   await waitForAppReady(page)
   const evidence = await page.evaluate(
     async ({ fileId, endpoint }) => {
-      const started = performance.now()
-      const worker = new Worker('/e2e/fixtures/__tests__/transport-worker.ts', {
-        type: 'module'
-      })
-      const timings: unknown[] = []
+      const { profileRecordedTransport } =
+        await import('../e2e/recorded-transport-probe')
 
-      try {
-        return await new Promise<{
-          elapsedMs: number
-          timings: unknown[]
-          elements: number
-        }>((resolve, reject) => {
-          const timeout = setTimeout(
-            () => reject(new Error('Bootstrap transport did not settle')),
-            30000
-          )
-
-          worker.onerror = (error) => {
-            clearTimeout(timeout)
-            reject(new Error(error.message))
-          }
-
-          worker.onmessage = (event) => {
-            const message = event.data
-
-            if (
-              message.type === 'timing' ||
-              message.type === 'diagnostic-counter' ||
-              message.type === 'bootstrap-progress'
-            ) {
-              timings.push({ ...message, atMs: performance.now() - started })
-            }
-
-            if (message.type === 'failure') {
-              clearTimeout(timeout)
-              reject(new Error(message.message))
-            }
-
-            if (message.type === 'connected') {
-              clearTimeout(timeout)
-              resolve({
-                elapsedMs: performance.now() - started,
-                timings,
-                elements: Object.keys(
-                  message.bootstrap.checkpoint.sceneTree.elements
-                ).length
-              })
-            }
-          }
-
-          worker.postMessage({
-            type: 'connect',
-            generation: 1,
-            endpoint,
-            identity: {
-              documentId: 'profile-document',
-              roomId: 'profile-room',
-              actorId: 'profile-actor',
-              connectionMetadata: { fileId }
-            }
-          })
-        })
-      } finally {
-        worker.terminate()
-      }
+      return profileRecordedTransport(fileId, endpoint)
     },
     {
       fileId: identity.fileId,
@@ -609,6 +548,7 @@ test('reuses saved Taipei101 mechanical coverage without per-target canonical re
         .slice(0, 128)
         .map((check) => check.elementId)
       const before = { ...counts }
+
       type Measurement = Awaited<
         ReturnType<typeof reviewer.reconcile>
       >['measurements'][number]

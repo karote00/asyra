@@ -240,6 +240,7 @@ test('overview navigation keeps the glyphs drawn when text is created', async ({
     const parent = core.getCurrentWorkspaceId()
     const strings = Array.from({ length: 32 }, (_, i) => 'Caption' + i)
     const drawn: string[] = []
+
     const frame = () =>
       new Promise<void>((resolve) => {
         const off = core.subscribeToFrameComplete(() => {
@@ -259,6 +260,7 @@ test('overview navigation keeps the glyphs drawn when text is created', async ({
       if (strings.includes(args[0])) {
         drawn.push(args[0])
       }
+
       original.apply(this, args)
     }
 

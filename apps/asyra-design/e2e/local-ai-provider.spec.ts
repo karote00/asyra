@@ -22,6 +22,27 @@ import {
   waitForAppReady
 } from './test-utils'
 
+function readComposition(drawing: unknown) {
+  if (
+    !drawing ||
+    typeof drawing !== 'object' ||
+    !('slices' in drawing) ||
+    !Array.isArray(drawing.slices) ||
+    !('groupDescriptor' in drawing) ||
+    !drawing.groupDescriptor ||
+    typeof drawing.groupDescriptor !== 'object' ||
+    !('id' in drawing.groupDescriptor) ||
+    typeof drawing.groupDescriptor.id !== 'string'
+  ) {
+    throw new Error('Invalid prepared vector composition')
+  }
+
+  return {
+    slices: drawing.slices,
+    groupDescriptor: { id: drawing.groupDescriptor.id }
+  }
+}
+
 test.beforeEach(({ page }) => {
   page.setDefaultTimeout(30_000)
   captureBrowserErrors(page)
@@ -166,19 +187,13 @@ test('reference spline contours improve rendered fidelity and remain editable th
           throw new Error('App runtime unavailable')
         }
 
+        const { readVector } = await import('../src/testing/runtime-access')
         const elements = childIds.map((id) => {
-          const element = core.deps.sceneTree.getAllElements().get(id)
+          const { points, segments, networks } = readVector(
+            core.getElementComputedData(id)
+          )
 
-          if (!element) {
-            throw new Error('Missing reference element')
-          }
-
-          return {
-            id,
-            points: element.get('points'),
-            segments: element.get('segments'),
-            networks: element.get('networks')
-          }
+          return { id, points, segments, networks }
         })
 
         return {
@@ -196,9 +211,9 @@ test('reference spline contours improve rendered fidelity and remain editable th
     const expected = drawing.slices.flatMap((s) =>
       s.descriptors.map((d) => ({
         id: d.id,
-        points: d.points,
-        segments: d.segments,
-        networks: d.networks
+        points: 'points' in d ? d.points : undefined,
+        segments: 'segments' in d ? d.segments : undefined,
+        networks: 'networks' in d ? d.networks : undefined
       }))
     )
 
@@ -215,9 +230,7 @@ test('reference spline contours improve rendered fidelity and remain editable th
     expect(state.snapshot.width).toBeGreaterThan(0)
     expect(state.snapshot.width).toBeLessThanOrEqual(1000)
     const controls = state.elements
-      .flatMap((e) =>
-        Object.values(e.points as Record<string, { kind: string }>)
-      )
+      .flatMap((e) => Object.values(e.points))
       .filter((p) => p.kind === 'control').length
 
     if (index === 1) {
@@ -870,18 +883,34 @@ test('pre-trace decomposition renders an editable oval below reference vectors i
       }
     ]
   })
-  const drawing = prepared.actions[0].arguments
-  const descriptors = drawing.slices.flatMap(
-    (slice: {
-      descriptors: {
-        id: string
-        type: string
-        width: number
-        height: number
-        fills: { color: string }[]
-      }[]
-    }) => slice.descriptors
-  )
+  const drawing = readComposition(prepared.actions[0].arguments)
+  const descriptors = drawing.slices.flatMap((slice) => {
+    if (!Array.isArray(slice.descriptors)) {
+      throw new Error('Missing vector descriptors')
+    }
+
+    return slice.descriptors.map((descriptor: unknown) => {
+      if (
+        !descriptor ||
+        typeof descriptor !== 'object' ||
+        !('id' in descriptor) ||
+        typeof descriptor.id !== 'string' ||
+        !('type' in descriptor) ||
+        typeof descriptor.type !== 'string' ||
+        !('fills' in descriptor) ||
+        !Array.isArray(descriptor.fills)
+      ) {
+        throw new Error('Invalid vector descriptor')
+      }
+
+      return {
+        ...descriptor,
+        id: descriptor.id,
+        type: descriptor.type,
+        fills: descriptor.fills
+      }
+    })
+  })
 
   expect(descriptors[0]).toMatchObject({
     type: 'oval',
@@ -1074,7 +1103,7 @@ test('backend contour refinement renders the measured straight edge with one Und
     'success'
   )
   await page.getByRole('button', { name: 'Close Agent panel' }).click()
-  const drawing = prepared.actions[0].arguments
+  const drawing = readComposition(prepared.actions[0].arguments)
   const capture = await page.evaluate(async (id) => {
     const core = (await import('../src/testing/runtime-access')).core
 
@@ -1157,8 +1186,12 @@ for (const mode of ['explicit IDs', 'aligned rows'] as const) {
           }))
         )
 
+        const { readFills } = await import('../src/testing/runtime-access')
+
         const read = () =>
-          ids.map((id) => core.getElementComputedData(id, ['fills'])?.fills)
+          ids.map((id) =>
+            readFills(core.getElementComputedData(id, ['fills'])?.fills)
+          )
 
         const before = read()
         const actions = createBasicApiActions()
@@ -1200,7 +1233,7 @@ for (const mode of ['explicit IDs', 'aligned rows'] as const) {
       { firstId, mode }
     )
 
-    expect(state.result.status).toBe('complete')
+    expect(state.result).toMatchObject({ status: 'complete' })
     expect(state.after).toEqual(
       state.before.map((fills, index) =>
         fills.map((fill) => ({
@@ -1236,7 +1269,8 @@ test('canonical fill reference edits and plural record patches have distinct con
     const { core } = await import('../src/testing/runtime-access')
     const elementId = core.getSelectedElementIds()[0]
     const before = core.getElementComputedData(elementId, ['fills'])
-    const fill = (before.fills as { id: string; color: string }[])[0]
+    const { readFills } = await import('../src/testing/runtime-access')
+    const fill = readFills(before?.fills)[0]
 
     if (!fill) {
       throw new Error('Missing rectangle fill')
@@ -1299,7 +1333,7 @@ test('canonical fill reference edits and plural record patches have distinct con
     acceptedIds: [evidence.elementId],
     changed: true
   })
-  expect(evidence.after.fills).toEqual([
+  expect(evidence.after?.fills).toEqual([
     expect.objectContaining({
       id: evidence.fillId,
       kind: 'gradient',
@@ -1440,6 +1474,15 @@ test('ready design parts continue in an existing container with one undo entry',
             { design: deliverPreparedDesign(first) },
             context as never
           )
+
+          if (
+            !receipt ||
+            typeof receipt !== 'object' ||
+            !('compositionId' in receipt) ||
+            typeof receipt.compositionId !== 'string'
+          ) {
+            throw new Error('Missing prepared composition')
+          }
 
           initialSurface = core.getElementComputedData(first.keyToId.surface, [
             'x',

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { log } from 'node:console'
 import { writeFile } from 'node:fs/promises'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { measureAreaComputation } from './area-computation'
@@ -7,28 +8,34 @@ import { openTaipeiArea } from './taipei-area-fixture'
 import type { Rate } from './area-input'
 
 const rates: Rate[] = [60, 120, 240, 500, 1000, 'sustained']
+
 const digest = (ids: string[]) =>
   createHash('sha256').update(JSON.stringify(ids)).digest('hex')
+
 const save = (info: TestInfo, name: string, data: unknown) =>
   writeFile(info.outputPath(name + '.json'), JSON.stringify(data))
 
 // Share only the document. Keep each protocol recording in its own test.
-if (process.env.DESIGN_AREA_PROFILE === '1')
+if (process.env.DESIGN_AREA_PROFILE === '1') {
   test.describe.serial('Taipei area profile', () => {
     let page: Page
     const errors: string[] = []
     const start = { x: 415, y: 148 }
     const end = { x: 1286, y: 829 }
+
     const getIds = () =>
       page.evaluate(async () => {
         const { core } = await import('../src/testing/runtime-access')
+
         return core.getSelectedElementIds()
       })
+
     const reset = async () => {
       await page.keyboard.press('Escape')
       await idleFrames(page)
       expect((await getIds()).length).toBe(0)
     }
+
     test.beforeAll(async ({ browser }, info) => {
       page = await browser.newPage({
         baseURL: info.project.use.baseURL,
@@ -46,13 +53,14 @@ if (process.env.DESIGN_AREA_PROFILE === '1')
         await page.goto('about:blank')
         await page.setContent('<body style="margin:0"></body>')
         const control = await idleFrames(page, 121)
+
         await save(info, stage + '-idle', {
           control,
           version: browser.version()
         })
       })
-      for (const rate of rates)
-        test(stage + ' control ' + rate, async ({}, info) => {
+      for (const rate of rates) {
+        test(stage + ' control ' + rate, async () => {
           const trace = await measureAreaCadence(
             page,
             start,
@@ -61,10 +69,11 @@ if (process.env.DESIGN_AREA_PROFILE === '1')
             true,
             true
           )
-          await save(info, stage + '-control-' + rate, trace)
+
+          await save(test.info(), stage + '-control-' + rate, trace)
           expect(trace.presentation.count).toBeGreaterThan(1)
           expect(trace.observed.completed).toBe(trace.input.count)
-          console.log(
+          log(
             stage,
             rate,
             trace.sent.count,
@@ -73,7 +82,9 @@ if (process.env.DESIGN_AREA_PROFILE === '1')
             trace.driver.peak
           )
         })
+      }
     }
+
     controls('before')
     test('load all scene members', async ({ browser }, info) => {
       const { from, to, canvas, manifest } = await openTaipeiArea(
@@ -81,9 +92,11 @@ if (process.env.DESIGN_AREA_PROFILE === '1')
         info,
         '40k'
       )
+
       expect(from).toEqual(start)
       expect(to).toEqual(end)
       const idle = await idleFrames(page, 121)
+
       await save(info, 'editor-idle', {
         manifest,
         canvas,
@@ -98,7 +111,8 @@ if (process.env.DESIGN_AREA_PROFILE === '1')
       const mode = deep ? 'deep' : 'ordinary'
       let reference: string | undefined
       const count = deep ? 40303 : 3
-      test(mode + ' unpaced computation', async ({}, info) => {
+
+      test(mode + ' unpaced computation', async () => {
         await reset()
         for (let i = 0; i < 3; i++) {
           const { ids, ...metrics } = await measureAreaComputation(
@@ -109,7 +123,8 @@ if (process.env.DESIGN_AREA_PROFILE === '1')
             241
           )
           const hash = digest(ids)
-          await save(info, mode + '-compute-' + i, { hash, ...metrics })
+
+          await save(test.info(), mode + '-compute-' + i, { hash, ...metrics })
           expect(ids.length).toBe(count)
           expect(new Set(ids).size).toBe(count)
           reference ??= hash
@@ -123,13 +138,18 @@ if (process.env.DESIGN_AREA_PROFILE === '1')
           i === 1
             ? [...rates].reverse()
             : [...rates.slice(i), ...rates.slice(0, i)]
-        for (const rate of round)
-          test(mode + ' ' + rate + ' pass ' + i, async ({}, info) => {
+
+        for (const rate of round) {
+          test(mode + ' ' + rate + ' pass ' + i, async () => {
             await reset()
             const trace = await measureAreaCadence(page, start, end, rate, deep)
             const hash = digest(await getIds())
-            await save(info, mode + '-' + rate + '-' + i, { hash, ...trace })
-            console.log(
+
+            await save(test.info(), mode + '-' + rate + '-' + i, {
+              hash,
+              ...trace
+            })
+            log(
               mode,
               i,
               rate,
@@ -149,7 +169,10 @@ if (process.env.DESIGN_AREA_PROFILE === '1')
             ).toBeGreaterThan(0)
             expect(errors).toEqual([])
           })
+        }
       }
     }
+
     controls('after')
   })
+}

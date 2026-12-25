@@ -353,13 +353,16 @@ test('invalid files and quota errors preserve the live and saved documents', asy
   // attempted tail entry must roll back with it before the document reopens.
   const restoreStorage = await page.evaluateHandle(() => {
     const original = IDBObjectStore.prototype.put
+
     IDBObjectStore.prototype.put = function () {
       throw new DOMException('Quota exceeded', 'QuotaExceededError')
     }
+
     return () => {
       IDBObjectStore.prototype.put = original
     }
   })
+
   try {
     await page.locator('[name="geometry-height"]').fill('7')
     await page.keyboard.press('Enter')
@@ -369,7 +372,9 @@ test('invalid files and quota errors preserve the live and saved documents', asy
     await restoreStorage.evaluate((restore) => restore())
     await restoreStorage.dispose()
   }
+
   const live = (await state(page)).members
+
   expect(live[0].geometry).toHaveProperty('height', 7)
   await page.click('#reopen')
   await expect(page.locator('#status')).toHaveText(

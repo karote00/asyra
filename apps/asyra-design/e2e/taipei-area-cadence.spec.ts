@@ -13,21 +13,29 @@ test('measures trusted marquee inputs, completed frames and Chromium presentatio
   test.setTimeout(0)
   const { from, to, manifest } = await openTaipeiArea(page, info)
   let reference: string[] | undefined
+
   for (const hz of [60, 120] as const) {
     await page.keyboard.press('Escape')
     const result = await measureAreaCadence(page, from, to, hz)
+
     await writeFile(
       info.outputPath('area-' + hz + '.json'),
       JSON.stringify({ fixture: manifest.sha256, hz, ...result }, null, 2)
     )
     const ids = await page.evaluate(async () => {
       const { core } = await import('../src/testing/runtime-access')
+
       return core.getSelectedElementIds()
     })
+
     expect(ids.length).toBe(8407)
     expect(new Set(ids).size).toBe(ids.length)
-    if (reference) expect(ids).toEqual(reference)
-    else reference = ids
+    if (reference) {
+      expect(ids).toEqual(reference)
+    } else {
+      reference = ids
+    }
+
     expect(result.sent.count + (result.driver.skipped ?? 0)).toBe(2 * hz + 1)
     expect(result.driver.slots.at(-1)).toBe(2 * hz)
     expect(result.observed.selected).toBe(ids.length)

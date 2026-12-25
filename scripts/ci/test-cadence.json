@@ -671,6 +671,13 @@
         }
       },
       {
+        "reason": "whiteboard-fixture-types",
+        "pattern": "apps/asyra-whiteboard/scripts/board-fixture\\.d\\.mts",
+        "proofs": {
+          "apps/asyra-whiteboard": ["e2e/performance.spec.ts"]
+        }
+      },
+      {
         "reason": "whiteboard-performance",
         "pattern": "apps/asyra-whiteboard/scripts/(board-fixture|drag-history|drag-performance|drag-workspace|drag-phases|interaction-performance|release-profile)\\.mjs",
         "proofs": {
@@ -759,8 +766,57 @@
         }
       },
       {
+        "reason": "design-history-helpers",
+        "pattern": "apps/asyra-design/e2e/(execution-evidence|test-utils)\\.ts",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/app.spec.ts",
+            "e2e/history-foreground.spec.ts",
+            "e2e/undo-redo.spec.ts"
+          ]
+        },
+        "designSuites": ["collaboration"]
+      },
+      {
+        "reason": "design-edit-observation",
+        "pattern": "apps/asyra-design/src/testing/edit-observation\\.ts",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/undo-redo.spec.ts",
+            "e2e/text-canvas.spec.ts",
+            "e2e/text-properties.spec.ts",
+            "e2e/gradient-fill-handles.spec.ts",
+            "e2e/properties.spec.ts",
+            "e2e/fill-patch.spec.ts",
+            "e2e/vector-render-invariants.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "design-scene-observation",
+        "pattern": "apps/asyra-design/src/testing/scene-observation\\.ts",
+        "proofs": {
+          "apps/asyra-design": [
+            "e2e/element-creation.spec.ts",
+            "e2e/group-hierarchy.spec.ts",
+            "e2e/vector-render-invariants.spec.ts",
+            "e2e/fill-patch.spec.ts"
+          ]
+        }
+      },
+      {
+        "reason": "sim-download",
+        "pattern": "apps/asyra-sim/e2e/download\\.ts",
+        "proofs": {
+          "apps/asyra-sim": [
+            "e2e/__tests__/field-observations.spec.ts",
+            "e2e/__tests__/pilot-recovery.spec.ts"
+          ]
+        }
+      },
+      {
         "reason": "design-shell-support",
-        "pattern": "apps/asyra-design/(src/((constants|hooks|contents|properties)/.+|tailwind-size\\.ts|types\\.d\\.ts|utils/vector-icon-path\\.ts)|tailwind\\.config\\.js|public/(_headers|favicon\\.ico|logo192\\.png|robots\\.txt)|tsconfig\\.(ai-server|document-backend)\\.json|vite\\.(document-backend|execution-report)\\.config\\.ts|vtracer-tool-server\\.(d\\.mts|mjs)|e2e/(vite-document-database\\.config\\.ts|document-database-middleware\\.mjs|execution-evidence\\.ts|test-utils\\.ts))",
+        "pattern": "apps/asyra-design/(src/((constants|hooks|contents|properties)/.+|tailwind-size\\.ts|types\\.d\\.ts|utils/vector-icon-path\\.ts)|tailwind\\.config\\.js|public/(_headers|favicon\\.ico|logo192\\.png|robots\\.txt)|tsconfig\\.(ai-server|document-backend)\\.json|vite\\.(document-backend|execution-report)\\.config\\.ts|vtracer-tool-server\\.(d\\.mts|mjs)|e2e/(vite-document-database\\.config\\.ts|document-database-middleware\\.mjs))",
         "proofs": {
           "apps/asyra-design": ["e2e/app.spec.ts"]
         }
@@ -837,6 +893,13 @@
           "apps/asyra-design": []
         },
         "designSuites": ["render-contracts"]
+      },
+      {
+        "reason": "recorded-transport",
+        "pattern": "apps/asyra-design/e2e/recorded-transport-probe\\.ts",
+        "proofs": {
+          "apps/asyra-design": ["e2e/recorded-document-reload.spec.ts"]
+        }
       },
       {
         "reason": "hierarchy-observation",

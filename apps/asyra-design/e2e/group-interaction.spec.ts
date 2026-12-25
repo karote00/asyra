@@ -96,7 +96,9 @@ const getWorldPositions = (
           break
         }
 
-        const computed = element.getAllComputedData()
+        const computed = (
+          await import('../src/testing/runtime-access')
+        ).readBounds(element.getAllComputedData())
 
         x += Number(computed.x)
         y += Number(computed.y)
@@ -130,7 +132,9 @@ const getCanonicalGeometries = (
         throw new Error(`Missing hierarchy element "${elementId}"`)
       }
 
-      const computed = element.getAllComputedData()
+      const computed = (
+        await import('../src/testing/runtime-access')
+      ).readBounds(element.getAllComputedData())
 
       geometries[elementId] = {
         x: Number(computed.x),
@@ -162,13 +166,13 @@ test.describe('Asyra Design Group interaction MVP', () => {
       const sceneTree = (await import('../src/testing/runtime-access')).core
         .deps.sceneTree
       const workspaceId = String(sceneTree.workspace)
-      const workspace = sceneTree.getElementById(workspaceId)
+      const workspace = (
+        await import('../src/testing/runtime-access')
+      ).core.getElementChildren(workspaceId, 0, Number.MAX_SAFE_INTEGER)
 
       return {
         workspaceId,
-        workspaceChildren: [
-          ...((workspace?.get('children') as string[] | undefined) ?? [])
-        ],
+        workspaceChildren: [...workspace.elementIds],
         parentIds: elementIds.map((elementId) =>
           String(sceneTree.getElementById(elementId)?.get('parentId') ?? '')
         )
@@ -214,7 +218,13 @@ test.describe('Asyra Design Group interaction MVP', () => {
             return {
               groupExists: Boolean(group),
               groupChildren: [
-                ...((group?.get('children') as string[] | undefined) ?? [])
+                ...(
+                  await import('../src/testing/runtime-access')
+                ).core.getElementChildren(
+                  createdGroupId,
+                  0,
+                  Number.MAX_SAFE_INTEGER
+                ).elementIds
               ],
               childParentIds: childIds.map((childId) =>
                 String(sceneTree.getElementById(childId)?.get('parentId') ?? '')
@@ -238,16 +248,16 @@ test.describe('Asyra Design Group interaction MVP', () => {
       async ({ createdGroupId, elementIds, workspaceId }) => {
         const sceneTree = (await import('../src/testing/runtime-access')).core
           .deps.sceneTree
-        const workspace = sceneTree.getElementById(workspaceId)
+        const workspace = (
+          await import('../src/testing/runtime-access')
+        ).core.getElementChildren(workspaceId, 0, Number.MAX_SAFE_INTEGER)
 
         return {
           groupExists: Boolean(sceneTree.getElementById(createdGroupId)),
           elementExists: elementIds.map((elementId) =>
             Boolean(sceneTree.getElementById(elementId))
           ),
-          workspaceChildren: [
-            ...((workspace?.get('children') as string[] | undefined) ?? [])
-          ],
+          workspaceChildren: [...workspace.elementIds],
           parentIds: elementIds.map((elementId) =>
             String(sceneTree.getElementById(elementId)?.get('parentId') ?? '')
           )
@@ -399,10 +409,8 @@ test.describe('Asyra Design Group interaction MVP', () => {
     expect(nestedWorldPosition.x).toBeCloseTo(nestedCreateWorkspacePosition.x)
     expect(nestedWorldPosition.y).toBeCloseTo(nestedCreateWorkspacePosition.y)
     const nestedCreatedBounds = await page.evaluate(async (elementId) => {
-      const computed =
-        (await import('../src/testing/runtime-access')).core.deps.sceneTree
-          .getElementById(elementId)
-          ?.getAllComputedData() ?? {}
+      const { core, readBounds } = await import('../src/testing/runtime-access')
+      const computed = readBounds(core.getElementComputedData(elementId))
 
       return {
         width: Number(computed.width),

@@ -4,7 +4,21 @@ import { softwareOptions } from './playwright-display'
 import { selectedBrowserFiles } from './playwright-selection'
 import base from './playwright.config'
 
-const { url, host, port } = resolveAppEnvironment()
+const address = new URL(resolveAppEnvironment().url)
+const requestedPort = process.env.E2E_BIM_PORT
+
+if (requestedPort !== undefined) {
+  address.port = requestedPort
+  if (
+    !requestedPort ||
+    requestedPort === '0' ||
+    address.port !== requestedPort
+  ) {
+    throw new Error('Invalid E2E_BIM_PORT')
+  }
+}
+
+const { origin: url, hostname: host, port } = address
 
 const software =
   (process.platform === 'linux' || process.env.MODEL_HARDWARE_RENDER === '0') &&
@@ -36,7 +50,8 @@ export default defineConfig(base, {
         ? `yarn vite preview --host ${host} --port ${port} --strictPort`
         : 'yarn dev',
     url,
+    env: { APP_URL: url },
     reuseExistingServer: false
   },
-  use: { headless, launchOptions: { args } }
+  use: { baseURL: url, headless, launchOptions: { args } }
 })

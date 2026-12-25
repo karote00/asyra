@@ -15,6 +15,8 @@ import type { FillAttrs } from '@asyra/utils'
 import type { AiActionBatch, AiProvider } from '@asyra/ai-agent-runtime'
 import type { FillPatch } from '../src/common-apis/fills'
 import {
+  readActionArguments,
+  executionActions,
   createRectangle,
   createTestDocumentIdentity,
   getElementCount,
@@ -201,14 +203,13 @@ test('manual edits, Undo, Redo and isolated Core load invalidate canonical inspe
             .evaluate(async () => {
               const { core, getActiveCollaborationHandle, readTestCapture } =
                 await import('../src/testing/runtime-access')
-              const transaction = core.deps.factory.transact
 
               return {
                 document: await core.save(),
                 status: getActiveCollaborationHandle()?.getStatus(),
                 history: {
-                  undo: core.getUndoHistoryDepth(),
-                  redo: transaction.redoStack.length
+                  replaying: core.isInUndoRedo(),
+                  idle: core.isTransactionBoundaryIdle()
                 },
                 publications: readTestCapture(
                   'inspection-lifecycle-publications'
@@ -351,7 +352,8 @@ test('recorded action stream preserves drawable targets during incremental const
   await page.goto(createTestDocumentIdentity().url)
   await waitForAppReady(page)
   const result = await page.evaluate(
-    async ({ batches, groupResults, traceHierarchy }) => {
+    async ({ recordedBatches, groupResults, traceHierarchy }) => {
+      const batches: AiActionBatch[] = JSON.parse(recordedBatches)
       const { createAiStartup } = await import('../src/ai/startup')
       const { createAiConfirmationBroker } =
         await import('../src/ai/confirmation')
@@ -539,14 +541,19 @@ test('recorded action stream preserves drawable targets during incremental const
             ) {
               const workspace = hierarchyApis.getWorkspaceId()
               const roots = workspace
-                ? (core.getElementData(workspace)?.children ?? [])
+                ? core.getElementChildren(workspace, 0, Number.MAX_SAFE_INTEGER)
+                    .elementIds
                 : []
 
               await record({
                 phase: 'hierarchy-projection',
                 roots: roots.map((id) => ({
                   id,
-                  children: core.getElementData(id)?.children ?? [],
+                  children: core.getElementChildren(
+                    id,
+                    0,
+                    Number.MAX_SAFE_INTEGER
+                  ).elementIds,
                   native: core.measureElementContentBounds([id])
                 }))
               })
@@ -611,7 +618,8 @@ test('recorded action stream preserves drawable targets during incremental const
         })
         const workspace = hierarchyApis.getWorkspaceId()
         const roots = workspace
-          ? (core.getElementData(workspace)?.children ?? [])
+          ? core.getElementChildren(workspace, 0, Number.MAX_SAFE_INTEGER)
+              .elementIds
           : []
         const captures = roots.map((id) => {
           try {
@@ -625,7 +633,7 @@ test('recorded action stream preserves drawable targets during incremental const
         })
         const targetIds = roots.flatMap((id) => [
           id,
-          ...(core.getElementData(id)?.children ?? [])
+          ...core.getElementChildren(id, 0, Number.MAX_SAFE_INTEGER).elementIds
         ])
         const targetState = targetIds.map((id) => ({
           id,
@@ -666,7 +674,7 @@ test('recorded action stream preserves drawable targets during incremental const
       }
     },
     {
-      batches,
+      recordedBatches: JSON.stringify(batches),
       groupResults: manifest?.groupResults ?? {},
       traceHierarchy: manifest?.traceHierarchy
     }
@@ -760,7 +768,11 @@ test('canonical coverage follows ungrouped details into their current drawing', 
       throw new Error('Missing workspace')
     }
 
-    const ids = core.getElementData(workspace)?.children ?? []
+    const ids = core.getElementChildren(
+      workspace,
+      0,
+      Number.MAX_SAFE_INTEGER
+    ).elementIds
 
     if (ids.length !== 2) {
       throw new Error('Expected the two test rectangles')
@@ -794,7 +806,7 @@ test('canonical coverage follows ungrouped details into their current drawing', 
         }),
         detailOnly: owner.validate(after.evidence, {
           requiredIds: [tower.groupId],
-          overviewIds: members
+          overviewIds: [...members]
         })
       }
     } finally {
@@ -833,7 +845,10 @@ test('inspection sees hierarchy edits before a long-running AI request settles',
       throw new Error('Missing workspace')
     }
 
-    const ids = [...(core.getElementData(workspace)?.children ?? [])]
+    const ids = [
+      ...core.getElementChildren(workspace, 0, Number.MAX_SAFE_INTEGER)
+        .elementIds
+    ]
 
     if (ids.length !== 2) {
       throw new Error('Expected two rectangles')
@@ -914,7 +929,10 @@ test('rendered inspection survives moving a detail group and regrouping the whol
       throw new Error('Missing workspace')
     }
 
-    const ids = [...(core.getElementData(workspace)?.children ?? [])]
+    const ids = [
+      ...core.getElementChildren(workspace, 0, Number.MAX_SAFE_INTEGER)
+        .elementIds
+    ]
 
     if (ids.length !== 3) {
       throw new Error('Expected three rectangles')
@@ -1047,7 +1065,11 @@ test('saved drawing keeps a complete snapshot after public regrouping', async ({
         throw new Error('Missing fixture workspace')
       }
 
-      const ids = core.getElementData(workspace)?.children ?? []
+      const ids = core.getElementChildren(
+        workspace,
+        0,
+        Number.MAX_SAFE_INTEGER
+      ).elementIds
 
       if (ids.length !== 3) {
         throw new Error('Expected three authored fixture rectangles')
@@ -1103,7 +1125,11 @@ test('saved drawing keeps a complete snapshot after public regrouping', async ({
         throw new Error('Missing workspace')
       }
 
-      const roots = core.getElementData(workspace)?.children ?? []
+      const roots = core.getElementChildren(
+        workspace,
+        0,
+        Number.MAX_SAFE_INTEGER
+      ).elementIds
 
       if (roots.length !== 1) {
         throw new Error('Replay requires one whole-drawing root')
@@ -1591,130 +1617,137 @@ test('mechanical receipts preserve checked inputs across recorded grouping and s
   )
   await page.goto(createTestDocumentIdentity().url)
   await waitForAppReady(page)
-  const result = await page.evaluate(
-    async (placement: 'before' | 'after') => {
-      const { core } = await import('../src/testing/runtime-access')
-      const { transactionApis, hierarchyApis, fillApis } =
-        await import('../src/common-apis')
-      const { createAiRuntimeInput } = await import('../src/ai/runtime-input')
-      const input = createAiRuntimeInput({
-        permissionRules: {},
-        provider: {
-          requestActionBatch: async () => {
-            throw new Error('Model execution is forbidden in this proof')
-          }
+  const recorded = recordedMechanics.structuralCalls[1].operations[0].arguments
+  const placement =
+    'request' in recorded ? recorded.request?.placement : undefined
+
+  if (placement !== 'before' && placement !== 'after') {
+    throw new Error('Missing recorded placement')
+  }
+
+  const result = await page.evaluate(async (placement) => {
+    if (placement !== 'before' && placement !== 'after') {
+      throw new Error('Missing placement')
+    }
+
+    const { core } = await import('../src/testing/runtime-access')
+    const { transactionApis, hierarchyApis, fillApis } =
+      await import('../src/common-apis')
+    const { createAiRuntimeInput } = await import('../src/ai/runtime-input')
+    const input = createAiRuntimeInput({
+      permissionRules: {},
+      provider: {
+        requestActionBatch: async () => {
+          throw new Error('Model execution is forbidden in this proof')
         }
+      }
+    })
+    const signal = new AbortController().signal
+
+    const invoke = async (name: string, args: Record<string, unknown>) => {
+      const action = input.actionDefinitions?.find(
+        (action) => action.name === name
+      )
+
+      if (!action) {
+        throw new Error(`Missing action ${name}`)
+      }
+
+      return (await action.execute(args, { signal } as never)) as Record<
+        string,
+        unknown
+      >
+    }
+
+    try {
+      const ids = transactionApis.runTransaction(() =>
+        core.createElementsInParent(
+          [
+            { type: 'rect', x: 0, y: 0, width: 40, height: 40 },
+            { type: 'rect', x: 60, y: 0, width: 40, height: 40 },
+            { type: 'rect', x: 120, y: 0, width: 40, height: 40 }
+          ],
+          core.getCurrentWorkspaceId()
+        )
+      )
+      const { groupId } = transactionApis.runTransaction(() =>
+        hierarchyApis.groupElements(ids.slice(0, 2))
+      )
+
+      transactionApis.runTransaction(() =>
+        hierarchyApis.moveElementsRelative({
+          elementIds: [groupId],
+          anchorId: ids[2],
+          placement: placement === 'before' ? 'after' : 'before'
+        })
+      )
+      const captured = await invoke('review_design', { elementId: ids[0] })
+
+      const validate = () =>
+        invoke('validate_inspection_evidence', {
+          evidence: captured.evidence
+        })
+
+      const before = await validate()
+
+      // The saved run grouped targets, changed stacking and deleted siblings.
+      // Use real canonical operations with fresh IDs, not saved actor identity.
+      transactionApis.runTransaction(() =>
+        hierarchyApis.moveElementsRelative({
+          elementIds: [groupId],
+          anchorId: ids[2],
+          placement
+        })
+      )
+      const reordered = await validate()
+
+      transactionApis.runTransaction(() => {
+        fillApis.addFills([ids[0]])
+        fillApis.updateFillsAtIndex([ids[0]], 0, { color: '#112233' })
       })
-      const signal = new AbortController().signal
+      const painted = await validate()
 
-      const invoke = async (name: string, args: Record<string, unknown>) => {
-        const action = input.actionDefinitions?.find(
-          (action) => action.name === name
-        )
+      transactionApis.runTransaction(() =>
+        hierarchyApis.groupElements([groupId, ids[2]])
+      )
+      const regrouped = await validate()
 
-        if (!action) {
-          throw new Error(`Missing action ${name}`)
-        }
+      transactionApis.runTransaction(() => core.removeSubtrees([ids[2]]))
+      const deletedSibling = await validate()
+      const groupEvidence = await invoke('review_design', {
+        elementId: groupId
+      })
 
-        return (await action.execute(args, { signal } as never)) as Record<
-          string,
-          unknown
-        >
+      transactionApis.runTransaction(() => core.removeSubtrees([ids[1]]))
+      const groupAfterDeletion = await invoke('validate_inspection_evidence', {
+        evidence: groupEvidence.evidence
+      })
+      const retainedChild = await validate()
+
+      transactionApis.runTransaction(() =>
+        core.updateElementProperties([
+          { elementId: ids[0], values: { width: 45 } }
+        ])
+      )
+      const resized = await validate()
+
+      return {
+        captured,
+        before,
+        reordered,
+        painted,
+        regrouped,
+        deletedSibling,
+        groupAfterDeletion,
+        retainedChild,
+        resized
       }
-
-      try {
-        const ids = transactionApis.runTransaction(() =>
-          core.createElementsInParent(
-            [
-              { type: 'rect', x: 0, y: 0, width: 40, height: 40 },
-              { type: 'rect', x: 60, y: 0, width: 40, height: 40 },
-              { type: 'rect', x: 120, y: 0, width: 40, height: 40 }
-            ],
-            core.getCurrentWorkspaceId()
-          )
-        )
-        const { groupId } = transactionApis.runTransaction(() =>
-          hierarchyApis.groupElements(ids.slice(0, 2))
-        )
-
-        transactionApis.runTransaction(() =>
-          hierarchyApis.moveElementsRelative({
-            elementIds: [groupId],
-            anchorId: ids[2],
-            placement: placement === 'before' ? 'after' : 'before'
-          })
-        )
-        const captured = await invoke('review_design', { elementId: ids[0] })
-
-        const validate = () =>
-          invoke('validate_inspection_evidence', {
-            evidence: captured.evidence
-          })
-
-        const before = await validate()
-
-        // The saved run grouped targets, changed stacking and deleted siblings.
-        // Use real canonical operations with fresh IDs, not saved actor identity.
-        transactionApis.runTransaction(() =>
-          hierarchyApis.moveElementsRelative({
-            elementIds: [groupId],
-            anchorId: ids[2],
-            placement
-          })
-        )
-        const reordered = await validate()
-
-        transactionApis.runTransaction(() => {
-          fillApis.addFills([ids[0]])
-          fillApis.updateFillsAtIndex([ids[0]], 0, { color: '#112233' })
-        })
-        const painted = await validate()
-
-        transactionApis.runTransaction(() =>
-          hierarchyApis.groupElements([groupId, ids[2]])
-        )
-        const regrouped = await validate()
-
-        transactionApis.runTransaction(() => core.removeSubtrees([ids[2]]))
-        const deletedSibling = await validate()
-        const groupEvidence = await invoke('review_design', {
-          elementId: groupId
-        })
-
-        transactionApis.runTransaction(() => core.removeSubtrees([ids[1]]))
-        const groupAfterDeletion = await invoke(
-          'validate_inspection_evidence',
-          { evidence: groupEvidence.evidence }
-        )
-        const retainedChild = await validate()
-
-        transactionApis.runTransaction(() =>
-          core.updateElementProperties([
-            { elementId: ids[0], values: { width: 45 } }
-          ])
-        )
-        const resized = await validate()
-
-        return {
-          captured,
-          before,
-          reordered,
-          painted,
-          regrouped,
-          deletedSibling,
-          groupAfterDeletion,
-          retainedChild,
-          resized
-        }
-      } finally {
-        for (const owner of input.ownedResources ?? []) {
-          await owner.dispose()
-        }
+    } finally {
+      for (const owner of input.ownedResources ?? []) {
+        await owner.dispose()
       }
-    },
-    recordedMechanics.structuralCalls[1].operations[0].arguments.request
-      ?.placement as 'before' | 'after'
-  )
+    }
+  }, placement)
 
   expect(result.captured).toMatchObject({ complete: true, findings: [] })
   expect(result.before.current).toBe(true)
@@ -1790,10 +1823,10 @@ test('server measurement freshness uses the browser mechanical owner through edi
       measured.push(
         ...batch.actions
           .filter((action) => action.name === 'review_design')
-          .map((action) => String(action.arguments.elementId))
+          .map((action) => String(readActionArguments(action).elementId))
       )
 
-      return (await page.evaluate(async (batch) => {
+      return (await page.evaluate(async (actions) => {
         const { testRuntimeState } =
           await import('../src/testing/runtime-access')
 
@@ -1806,13 +1839,9 @@ test('server measurement freshness uses the browser mechanical owner through edi
           throw new Error('Missing mechanical runtime')
         }
 
-        if (!input) {
-          throw new Error('Missing runtime')
-        }
-
         const actionResults = []
 
-        for (const entry of batch.actions) {
+        for (const entry of actions) {
           const action = input.actionDefinitions.find(
             (action) => action.name === entry.name
           )
@@ -1831,7 +1860,7 @@ test('server measurement freshness uses the browser mechanical owner through edi
         }
 
         return { context: {}, actionResults }
-      }, batch)) as never
+      }, executionActions(batch))) as never
     }
   )
 
@@ -2036,13 +2065,16 @@ for (const rootType of ['frame', 'group'] as const) {
             batch.actions.some(
               (a) =>
                 a.name === 'validate_inspection_evidence' &&
+                typeof a.arguments === 'object' &&
+                a.arguments !== null &&
+                'measurementTargets' in a.arguments &&
                 a.arguments.measurementTargets
             )
           ) {
             throw new Error('Interrupted coverage delivery')
           }
 
-          return (await page.evaluate(async (batch) => {
+          return (await page.evaluate(async (actions) => {
             const { testRuntimeState } =
               await import('../src/testing/runtime-access')
 
@@ -2057,7 +2089,7 @@ for (const rootType of ['frame', 'group'] as const) {
 
             const actionResults = []
 
-            for (const entry of batch.actions) {
+            for (const entry of actions) {
               const action = input.actionDefinitions.find(
                 (a) => a.name === entry.name
               )
@@ -2076,7 +2108,7 @@ for (const rootType of ['frame', 'group'] as const) {
             }
 
             return { context: {}, actionResults }
-          }, batch)) as never
+          }, executionActions(batch))) as never
         }
 
         const operations = createLocalOperationTools(
@@ -2457,7 +2489,7 @@ test('published optional material guidance reaches real capture without approval
     async (batch) => {
       dispatched.push(...batch.actions.map((action) => action.name))
 
-      return (await page.evaluate(async (batch) => {
+      return (await page.evaluate(async (actions) => {
         const { testRuntimeState } =
           await import('../src/testing/runtime-access')
 
@@ -2472,7 +2504,7 @@ test('published optional material guidance reaches real capture without approval
 
         const actionResults = []
 
-        for (const entry of batch.actions) {
+        for (const entry of actions) {
           const action = input.actionDefinitions.find(
             (action) => action.name === entry.name
           )
@@ -2491,7 +2523,7 @@ test('published optional material guidance reaches real capture without approval
         }
 
         return { context: {}, actionResults }
-      }, batch)) as never
+      }, executionActions(batch))) as never
     }
   )
 

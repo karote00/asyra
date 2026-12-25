@@ -160,6 +160,7 @@ for (const scenario of [
 
     await page.mouse.move(point.x, point.y)
     const down = performance.now()
+
     await page.mouse.down()
     const downMs = performance.now() - down
     const result = await page.evaluate(

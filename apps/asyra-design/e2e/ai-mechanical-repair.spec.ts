@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises'
 import {
   createTestDocumentIdentity,
   getCoreDocumentDigest,
-  getTransactionSnapshot,
+  getHistorySnapshot,
   getPersistedDocumentDigest,
   redo,
   undo,
@@ -217,6 +217,14 @@ for (const mode of [
                       )
                       for (const action of batch.actions) {
                         if (action.name === 'review_design') {
+                          if (
+                            !action.arguments ||
+                            typeof action.arguments !== 'object' ||
+                            !('elementId' in action.arguments)
+                          ) {
+                            throw new Error('Missing measured element')
+                          }
+
                           measured.push(String(action.arguments.elementId))
                         }
                       }
@@ -281,6 +289,7 @@ for (const mode of [
                           throw new BrowserBatchExecutionError(
                             {
                               batchId: batch.batchId,
+                              actionName: 'apply_prescribed_positions',
                               code: 'BROWSER_BATCH_EXECUTION_FAILED',
                               message:
                                 'Injected delivery interruption after acknowledged write',
@@ -319,7 +328,7 @@ for (const mode of [
             JSON.parse((await invokeReply(name, input)).text)
 
           try {
-            const selection = []
+            const selection: { checkId: string }[] = []
 
             for (const root of ids.roots) {
               const reply = await invokeReply(
@@ -524,7 +533,7 @@ for (const mode of [
                   receiptId: expect.any(String)
                 })
                 const beforeSave = await getCoreDocumentDigest(page)
-                const historyBeforeSave = await getTransactionSnapshot(page)
+                const historyBeforeSave = await getHistorySnapshot(page)
                 const beforeChecks = checks.read({ includePassed: true })
                 const beforeCalls = [...dispatched]
 
@@ -537,7 +546,7 @@ for (const mode of [
                   })
                 ).toMatchObject({ status: 'saved', availability: 'eligible' })
                 expect(await getCoreDocumentDigest(page)).toEqual(beforeSave)
-                expect(await getTransactionSnapshot(page)).toEqual(
+                expect(await getHistorySnapshot(page)).toEqual(
                   historyBeforeSave
                 )
                 expect(checks.read({ includePassed: true })).toEqual(
@@ -730,7 +739,7 @@ for (const mode of [
             ).toEqual(independent)
             if (mode === 'library-reuse') {
               const beforeReuse = await getCoreDocumentDigest(page)
-              const historyBeforeReuse = await getTransactionSnapshot(page)
+              const historyBeforeReuse = await getHistorySnapshot(page)
 
               await host.dispose()
               database.close()
@@ -800,9 +809,7 @@ for (const mode of [
                 storage: { status: 'saved' }
               })
               expect(await getCoreDocumentDigest(page)).toEqual(beforeReuse)
-              expect(await getTransactionSnapshot(page)).toEqual(
-                historyBeforeReuse
-              )
+              expect(await getHistorySnapshot(page)).toEqual(historyBeforeReuse)
             }
 
             expect(
@@ -961,7 +968,7 @@ for (const mode of [
           document: await page.evaluate(async () =>
             (await import('../src/testing/runtime-access')).core.save()
           ),
-          history: await getTransactionSnapshot(page)
+          history: await getHistorySnapshot(page)
         })
       )
       await expect.poll(() => getCoreDocumentDigest(page)).toEqual(after)

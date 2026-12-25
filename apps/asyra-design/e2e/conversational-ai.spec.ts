@@ -103,7 +103,9 @@ const readElementFillProjection = async (
     const renderElement = core?.deps.render.getElementById(targetElementId)
     const computed = element?.getAllComputedData() as
       { fills?: readonly { readonly color?: unknown }[] } | undefined
-    const rendered = renderElement?.__renderDataSnapshot as
+    const rendered = (
+      await import('../src/testing/runtime-access')
+    ).readRenderSnapshot(renderElement) as
       { fills?: readonly { readonly color?: unknown }[] } | undefined
     const computedColor = computed?.fills?.[0]?.color
     const renderedColor = rendered?.fills?.[0]?.color
