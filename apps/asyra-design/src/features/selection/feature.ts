@@ -1,10 +1,11 @@
+import core from '@asyra/core'
 import {
   type PositionData,
   type SystemContextSnapshot,
   type SystemContextSnapshotWithDetail,
   rectFromPoints
 } from '@asyra/utils'
-import { defineFeature } from '@asyra/core'
+
 import { SessionCancelPolicies } from '@asyra/utils'
 import {
   cursorApis,
@@ -103,7 +104,7 @@ const clearPathEditingIfSelectionChanged = () => {
   systemContextApis.exitPathEditingMode()
 }
 
-export const selectionFeature = defineFeature<
+export const selectionFeature = core.defineFeature<
   SelectionAPI,
   SelectionSessionState
 >(FeatureNames.SELECTION, InputSystemEvents.INPUT_DRAG, {
@@ -270,7 +271,7 @@ export const selectionFeature = defineFeature<
 
 export default selectionFeature
 
-export const selectContainerChildFeature = defineFeature(
+export const selectContainerChildFeature = core.defineFeature(
   FeatureNames.SELECT_CONTAINER_CHILD,
   InputSystemEvents.INPUT_DOUBLE_CLICK,
   {
@@ -321,7 +322,7 @@ export const selectContainerChildFeature = defineFeature(
   }
 )
 
-export const clearElementSelectionFeature = defineFeature(
+export const clearElementSelectionFeature = core.defineFeature(
   FeatureNames.CLEAR_ELEMENT_SELECTION,
   InputSystemEvents.INPUT_SHORTCUT_CANCEL,
   {

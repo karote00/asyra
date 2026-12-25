@@ -1,6 +1,6 @@
 import { keyboardCommand } from './commands.js'
 import { CreationTools, creationTool, type ModelTool } from '../domain/tools.js'
-import { keyMap } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import { InputType, PointerKey, type RawInputEvent } from '@asyra/utils'
 import { InputSystemEvents } from '@asyra/preset'
 import {

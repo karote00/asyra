@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { BaseSelection, type SelectionPreview } from '@asyra/core'
+import type { SelectionPreview } from '@asyra/core'
+import { BaseSelection } from '@asyra/selection'
 import { EntityTypes } from '@asyra/utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -39,9 +40,9 @@ const mocks = vi.hoisted(() => ({
   selectElements: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-  defineFeature: mocks.defineFeature
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  default: { defineFeature: mocks.defineFeature }
 }))
 
 vi.mock('../../../contexts', () => ({

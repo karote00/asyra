@@ -519,7 +519,23 @@ Workspace native-resolution/region capture and an empty scene are unsupported;
 explicit element snapshots retain their existing detail behavior. Target resolution
 is local to snapshot and does not add the workspace to ordinary element lookup.
 
+## Strategy changes
+
+On successful strategy registration or removal, the active scene projection
+queues matching retained elements for the existing frame flush. Repeated
+changes to the same element coalesce. The mirror supplies current computed
+data without rereading Scene Tree or rewriting the document.
+
 ## Layer registration
+
+`Render.setLayerOrder(name, zIndex)` updates the cached evaluation order and
+the attached visual roots together. A finite order applies to a registered
+`RenderContainer`. Missing names and callback-only registrations reject the
+request. Equal values keep registration order. A repeated value schedules no
+work. A changed value requests a frame and preserves the existing handles.
+The registry takes the initial order from `registration.zIndex` and retains the
+original registration as the receiver for `shouldUpdate` and `update`. The same
+effective order drives updates, root attachment and frame diagnostics.
 
 Identify the App or builtin owner and register through Core's
 `registerRenderLayer`. Keep engine-specific primitives inside the render adapter.

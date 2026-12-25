@@ -8,7 +8,7 @@ import type {
   FieldUpdateBatch,
   EngineNeutralRenderStrategy,
   RenderGraphics
-} from '@asyra/core'
+} from '@asyra/render'
 import {
   presentSpatialMesh,
   updateSpatialMesh,

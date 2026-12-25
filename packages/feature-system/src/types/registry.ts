@@ -5,6 +5,11 @@
 
 import type { FeatureDefinition, FeatureAPI } from './feature.js'
 
+export interface FeatureInteraction {
+  readonly priority: number
+  readonly exclusive: boolean
+}
+
 /**
  * Feature entry stored in registry
  */

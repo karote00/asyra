@@ -28,11 +28,12 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@asyra/core', async (original) => ({
   ...(await original<typeof import('@asyra/core')>()),
+  default: {
+    defineFeature: (name: string, _event: string, definition: unknown) => {
+      mocks.definitions.set(name, definition as FixtureDefinition)
 
-  defineFeature: (name: string, _event: string, definition: unknown) => {
-    mocks.definitions.set(name, definition as FixtureDefinition)
-
-    return definition
+      return definition
+    }
   }
 }))
 vi.mock('../../../common-apis', () => ({

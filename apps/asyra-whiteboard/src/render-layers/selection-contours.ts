@@ -1,9 +1,9 @@
 import { createSelectionView } from '../projections/selection'
 import {
   createOverlayLayerRegistration,
-  type OverlayCanvas,
-  type Core
-} from '@asyra/core'
+  type OverlayCanvas
+} from '@asyra/render'
+import { type Core } from '@asyra/core'
 import type { BoardGeometry } from '../projections/board'
 import type { Bounds } from '@asyra/utils'
 import { worldBounds } from '../domain/bounds'

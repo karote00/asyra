@@ -113,3 +113,8 @@ export type {
 } from './manager/property-intents.js'
 
 export type { OwnerPropertyMutation } from './manager/property-intents.js'
+
+export {
+  PropertyRegistries,
+  defaultPropertyRegistries
+} from './registries/property-registries.js'

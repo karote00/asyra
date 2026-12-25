@@ -1,6 +1,10 @@
 import { SessionCancelPolicies } from '@asyra/utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RawInputEvent, SystemContextSnapshot } from '@asyra/utils'
+import type {
+  RawInputEvent,
+  SystemContextSnapshot,
+  SystemContextSnapshotWithDetail
+} from '@asyra/utils'
 import type { InputSystemLike } from '../src/types/core-packages'
 
 const snapshot = () => ({}) as SystemContextSnapshot
@@ -40,6 +44,49 @@ describe('complete Feature runtime disposal', { concurrent: false }, () => {
     runtime = await import('../src')
     expect(runtime.disposeFeatureSystem).toBeTypeOf('function')
     expect(runtime.beginFeatureSystemRuntime).toBeTypeOf('function')
+  })
+
+  it('reports deferred binding failure and releases only the failed registration', async () => {
+    const input = new InputHost()
+    const bind = input.on.bind(input)
+
+    input.on = (event, listener) => {
+      bind(event, listener)
+      if (event === 'pending.update') {
+        throw new Error('pending input failed')
+      }
+
+      return input
+    }
+
+    const failed = runtime.defineFeature('broken', 'pending', {
+      session: {
+        onStart: () => ({}),
+
+        onEnd: vi.fn()
+      }
+    })
+    const sibling = runtime.defineFeature('sibling', 'valid', {
+      execution: vi.fn()
+    })
+
+    expect(() =>
+      runtime.setCorePackages({
+        inputSystem: input,
+        systemContext: { getSystemContextSnapshot: snapshot }
+      })
+    ).toThrow('pending input failed')
+    expect(runtime.getFeatureRegistry().has('broken')).toBe(false)
+    expect(runtime.getSessionManager().hasSessionHandlers('pending')).toBe(
+      false
+    )
+    expect([...input.listeners.keys()]).toEqual(['valid'])
+    const replacement = runtime.defineFeature('broken', undefined, { api: {} })
+
+    expect(failed.dispose()).toBe(false)
+    expect(replacement.dispose()).toBe(true)
+    expect(sibling.dispose()).toBe(true)
+    await runtime.disposeFeatureSystem(snapshot)
   })
 
   it('joins repeated disposal and keeps admission closed until explicit restart', async () => {
@@ -158,6 +205,50 @@ describe('complete Feature runtime disposal', { concurrent: false }, () => {
     subscription.unsubscribe()
   })
 
+  it('rolls back with the last input and preserves the disposal snapshot failure', async () => {
+    const events = await import('@asyra/reactive-events')
+    const closed = vi.fn()
+    const subscription = events.subscribeToEndTransaction(closed)
+    const failure = new Error('snapshot unavailable')
+    const cancel = vi.fn<(input: SystemContextSnapshot) => never>(() => {
+      throw new Error('cleanup also failed')
+    })
+    const manager = runtime.getSessionManager()
+
+    try {
+      closed.mockClear()
+      runtime.setCorePackages({})
+      runtime.defineFeature('move', 'drag', {
+        session: {
+          onStart: () => ({}),
+
+          onCancel: cancel
+        }
+      })
+      await manager.handleStart('drag', snapshot())
+      await manager.handleUpdate('drag', {
+        ...snapshot(),
+        mousePosition: { x: 23, y: 9 }
+      })
+      await expect(
+        runtime.disposeFeatureSystem(() => {
+          throw failure
+        })
+      ).rejects.toBe(failure)
+      expect(cancel).toHaveBeenCalledOnce()
+      expect(cancel.mock.calls[0][0]).toMatchObject({
+        mousePosition: { x: 23, y: 9 },
+        detail: { cancelled: true, cancelledBy: 'runtime-disposal' }
+      })
+      expect(closed).toHaveBeenCalledOnce()
+      expect(closed.mock.calls[0][0].payload.outcome).toBe('rollback')
+      expect(manager.getActiveSession('drag')).toBeUndefined()
+      expect(runtime.getFeatureRegistry().size()).toBe(0)
+    } finally {
+      subscription.unsubscribe()
+    }
+  })
+
   it('waits for the actual handler after its timeout already rolled back', async () => {
     const release = deferred()
     const manager = runtime.getSessionManager()
@@ -201,7 +292,8 @@ describe('complete Feature runtime disposal', { concurrent: false }, () => {
 
     manager.registerSession('starting', 'starting', 10, true, {
       onStart: async (context) => {
-        signal = (context as { detail: { signal: AbortSignal } }).detail.signal
+        signal = (context as SystemContextSnapshotWithDetail).detail
+          ?.signal as AbortSignal
         started.resolve()
         await release.promise
 
@@ -294,14 +386,14 @@ describe('complete Feature runtime disposal', { concurrent: false }, () => {
       systemContext: { getSystemContextSnapshot: snapshot }
     })
     expect(input.listeners.size).toBe(0)
-    runtime.defineFeature('render', 'render.test.reset', {
+    runtime.defineFeature('render', events.EventTypes.POINTER_HOVER, {
       priority: 10,
       exclusive: true,
       execution: operation
     })
     await runtime.disposeFeatureSystem(snapshot)
     await Promise.resolve()
-    events.publishEventToObservers({ type: 'render.test.reset' })
+    events.renderPointerHover('item')
     await Promise.resolve()
     expect(operation).not.toHaveBeenCalled()
   })

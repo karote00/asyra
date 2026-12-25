@@ -1,5 +1,5 @@
 import { migrateLegacyTransform } from './legacy-transform.js'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import { readDocumentPublicationSlices } from '@asyra/collaboration/document/document-publication'
 import { applyCanonicalChangesToDocument } from '@asyra/collaboration/document/document-canonical-reducer'
 import type { AppDocumentData } from '@asyra/collaboration/document/app-protocol-types'

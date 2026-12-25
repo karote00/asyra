@@ -1,4 +1,4 @@
-import { RenderGraphics } from '@asyra/core'
+import { RenderGraphics } from '@asyra/render'
 import { SpatialFieldKeys } from '@asyra/preset/spatial'
 import { expect, it, vi } from 'vitest'
 import { memberFixture } from './member-fixture.js'

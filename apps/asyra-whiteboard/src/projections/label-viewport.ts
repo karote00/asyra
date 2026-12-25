@@ -1,4 +1,5 @@
-import { type RenderLayerRegistration, type Core } from '@asyra/core'
+import { type RenderLayerRegistration } from '@asyra/render'
+import { type Core } from '@asyra/core'
 import type { Rect } from '@asyra/utils'
 import { BoundsIndex, expandBounds } from '../domain/bounds-index'
 import { worldBounds } from '../domain/bounds'

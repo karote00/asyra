@@ -51,7 +51,6 @@ const createCoreForTest = () => {
   })
 
   core.setupInputSystem = vi.fn()
-  core.initFeatureSystem = vi.fn()
   core.renderIsReady = vi.fn()
 
   return { core, props }
@@ -374,6 +373,61 @@ describe('Core declarative property type redefinition', () => {
       () => core.redefinePropertyType(STYLE, (current) => current),
       'COMPOSITION_CLOSED'
     )
+  })
+
+  it('rejects a broken alias before a live definition or relation changes', async () => {
+    const { core } = createCoreForTest()
+
+    setSuccessfulRenderer(core)
+    await core.start(document.createElement('div'), { width: 1, height: 1 })
+    defineDeclarativeType(core, {
+      type: STYLE,
+      fields: [{ key: 'legacy', kind: 'number', defaultValue: 1 }]
+    })
+    const property = { name: 'style', type: STYLE, alias: ['legacy'] }
+
+    core.defineComponent({
+      type: SHAPE,
+      idPrefix: SHAPE,
+      namePrefix: 'Shape',
+      properties: [property]
+    })
+
+    const replace = () =>
+      core.redefinePropertyType(STYLE, (current) => ({
+        ...current,
+        fields: [createField('current', 2)]
+      }))
+
+    const original = core.getPropertyComponent(STYLE)
+
+    expectRelationError(replace, 'DANGLING_RELATION')
+    expect(core.getPropertyComponent(STYLE)).toBe(original)
+    core.removeComponentPropertyRelation(SHAPE, 'style')
+    replace()
+    expectRelationError(
+      () => core.defineComponentPropertyRelation(SHAPE, property),
+      'DANGLING_RELATION'
+    )
+    expectRelationError(
+      () =>
+        core.defineComponent({
+          type: SECOND_SHAPE,
+          idPrefix: SECOND_SHAPE,
+          namePrefix: 'Shape',
+          properties: [property]
+        }),
+      'DANGLING_RELATION'
+    )
+    expect(core.getComponentPropertyRelations(SHAPE)).toEqual([])
+    expect(
+      core.getRegistration({ kind: 'component', key: SECOND_SHAPE })
+    ).toBeUndefined()
+    core.defineComponentPropertyRelation(SHAPE, {
+      ...property,
+      alias: ['current']
+    })
+    expect(core.getComponentPropertyRelations(SHAPE)).toHaveLength(1)
   })
 
   it('blocks startup when a redefinition leaves a stale fixed component alias', async () => {

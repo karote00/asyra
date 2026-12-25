@@ -1,4 +1,5 @@
-import { defineFeature, EventTypes } from '@asyra/core'
+import core from '@asyra/core'
+import { EventTypes } from '@asyra/reactive-events'
 import type { RenderPointerPayload, SystemContextSnapshot } from '@asyra/utils'
 import { systemContextApis } from '../../common-apis'
 import { FeatureNames, InputSystemEvents } from '../../constants'
@@ -14,7 +15,7 @@ import {
  * This feature now relies exclusively on renderer feedback (render.* events)
  * for precise, geometry-aware hover detection.
  */
-export const hoverElementFeature = defineFeature(
+export const hoverElementFeature = core.defineFeature(
   FeatureNames.HOVER_ELEMENT,
   InputSystemEvents.INPUT_MOUSE_MOVE,
   {
@@ -46,7 +47,7 @@ export const hoverElementFeature = defineFeature(
  * Passive Render Hover - Precise hit testing from Pixi.js
  * Triggered automatically by the feature system for 'render.*' events.
  */
-export const hoverElementRenderHoverFeature = defineFeature(
+export const hoverElementRenderHoverFeature = core.defineFeature(
   FeatureNames.HOVER_ELEMENT + '.render.hover',
   EventTypes.POINTER_HOVER,
   {
@@ -76,7 +77,7 @@ export const hoverElementRenderHoverFeature = defineFeature(
  * Passive Render Leave - Precise hit testing from Pixi.js
  * Triggered automatically by the feature system for 'render.*' events.
  */
-export const hoverElementRenderLeaveFeature = defineFeature(
+export const hoverElementRenderLeaveFeature = core.defineFeature(
   FeatureNames.HOVER_ELEMENT + '.render.leave',
   EventTypes.POINTER_LEAVE,
   {

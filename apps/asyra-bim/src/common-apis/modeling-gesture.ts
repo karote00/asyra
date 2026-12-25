@@ -1,4 +1,5 @@
-import type { Core, ComputedUpdateBatch } from '@asyra/core'
+import type { Core } from '@asyra/core'
+import type { ComputedUpdateBatch } from '@asyra/scene-tree'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import type { createMemberCommands } from './members.js'
 import {

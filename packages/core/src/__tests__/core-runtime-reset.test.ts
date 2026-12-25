@@ -90,7 +90,6 @@ const createFixture = () => {
   })
 
   core.setupInputSystem = vi.fn()
-  core.initFeatureSystem = vi.fn()
   core.renderIsReady = vi.fn()
   lifecycle.disposeFeature.mockImplementation(async () => {
     calls.push('feature')
@@ -162,6 +161,11 @@ describe('Core complete runtime handoff', () => {
     const reset = core.resetRuntime()
 
     expect(core.getRuntimeState()).toBe('quiescing')
+    expect(core.isCompositionOpen()).toBe(false)
+    expect(core.isStartupOpen()).toBe(false)
+    expect(() => core.defineFeature('late', undefined, {})).toThrow(
+      expect.objectContaining({ code: 'COMPOSITION_CLOSED' })
+    )
     expect(input.resetRuntime).not.toHaveBeenCalled()
     feature.resolve()
     await Promise.resolve()

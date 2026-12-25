@@ -36,7 +36,7 @@
 - component exists but is hidden in current UI
 
 4. Keyboard mapping source
-- key map should be consumed from the `@asyra/core` facade (`keyMap` re-export)
+- Import `keyMap` from `@asyra/input-system`.
 
 ## Testing Limitations
 

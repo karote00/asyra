@@ -139,8 +139,6 @@ export function designArgs(files, cases) {
     throw new Error('Missing Design case selection')
   }
 
-  const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
   const ids = new Set()
   const named = new Set()
   const patterns = []
@@ -161,12 +159,14 @@ export function designArgs(files, cases) {
 
     ids.add(id)
     named.add(file)
-    patterns.push(escape([project, path.basename(file), title].join(' ')) + '$')
+    patterns.push(
+      RegExp.escape([project, path.basename(file), title].join(' ')) + '$'
+    )
   }
 
   for (const file of files) {
     if (!named.has(file)) {
-      patterns.push('[^ ]+ ' + escape(path.basename(file)) + ' ')
+      patterns.push('[^ ]+ ' + RegExp.escape(path.basename(file)) + ' ')
     }
   }
 
@@ -177,7 +177,7 @@ export function designArgs(files, cases) {
     named.has(file)
       ? []
       : (manualTitles[file] ?? []).map(
-          (title) => escape(path.basename(file) + ' ' + title) + '$'
+          (title) => RegExp.escape(path.basename(file) + ' ' + title) + '$'
         )
   )
 

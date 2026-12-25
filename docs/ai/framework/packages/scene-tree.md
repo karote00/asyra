@@ -336,7 +336,8 @@ The supported cases and release-gate ownership are defined by
   indexes before swapping registry state
 - relation mutation preserves component identity, counters, unrelated slots,
   render registrations, and the property target
-- active component instances block mutation with a structured
+- `getElementIdsByType(type)` includes live and replay-retained elements.
+  Either blocks structural changes with a structured
   `REGISTRATION_IN_USE` failure
 
 ## Canonical batch projection

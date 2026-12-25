@@ -23,11 +23,6 @@ const mocks = vi.hoisted(() => ({
   setVectorElementPosition: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (original) => ({
-  ...(await original<typeof import('@asyra/core')>()),
-  runTransaction: mocks.runTransaction
-}))
-
 vi.mock('@asyra/preset', async (original) => ({
   ...(await original<typeof import('@asyra/preset')>()),
   InputSystemEvents: {},
@@ -72,6 +67,7 @@ vi.mock('../../../contexts', () => {
 
   return {
     default: {
+      runTransaction: mocks.runTransaction,
       elementLocalToWorkspace: mocks.elementLocalToWorkspace,
       workspaceToElementLocal: mocks.workspaceToElementLocal,
       getCanvasBounds: vi.fn(() => ({

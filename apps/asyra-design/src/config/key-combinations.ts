@@ -4,7 +4,7 @@ import {
   PointerKey,
   type RawInputEvent
 } from '@asyra/utils'
-import { keyMap } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import core from '../contexts'
 import { workspaceRoot } from '../workspace/dom'
 import {

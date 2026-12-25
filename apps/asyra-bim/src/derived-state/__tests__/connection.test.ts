@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
-import { EventTypes, type Core, type AllEvent } from '@asyra/core'
+import { EventTypes, type AllEvent } from '@asyra/reactive-events'
+import { type Core } from '@asyra/core'
 import { SCENE_TREE_ACTIONS, type SceneTreeChange } from '@asyra/utils'
 import { HierarchyProjection } from '../hierarchy.js'
 
@@ -10,8 +11,8 @@ const events = vi.hoisted(() => ({
   retire: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (original) => ({
-  ...(await original<typeof import('@asyra/core')>()),
+vi.mock('@asyra/reactive-events', async (original) => ({
+  ...(await original<typeof import('@asyra/reactive-events')>()),
 
   subscribeToEventBatches: (receive: (events: readonly AllEvent[]) => void) => {
     events.receive = receive

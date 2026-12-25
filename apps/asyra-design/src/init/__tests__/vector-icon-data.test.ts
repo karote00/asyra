@@ -25,8 +25,8 @@ vi.mock('../../common-apis', () => ({ hierarchyApis: api }))
 vi.mock('../../constants', () => ({
   UI_PROPERTIES: { VECTOR_ICON_PATH_MAP: 'icons' }
 }))
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
+vi.mock('@asyra/reactive-events', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@asyra/reactive-events')>()),
   subscribeToFileLoadComplete: api.file,
   subscribeToSceneTreeLoadComplete: api.scene,
   subscribeToRemoveElement: api.remove,

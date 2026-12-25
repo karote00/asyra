@@ -1,14 +1,21 @@
 import { SessionCancelPolicies } from '@asyra/utils'
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect } from 'vitest'
 import * as featureExports from '../src'
 import {
   defineFeature,
   getFeature,
   getFeatureRegistry,
-  getSessionManager
+  getSessionManager,
+  unregisterFeature
 } from '../src'
 
 describe('Feature System', () => {
+  afterEach(() => {
+    for (const name of getFeatureRegistry().getFeatureNames()) {
+      unregisterFeature(name)
+    }
+  })
+
   it('consumes session policies without re-exporting the Utils contract', () => {
     expect(featureExports).not.toHaveProperty('SessionCancelPolicies')
   })
@@ -45,14 +52,21 @@ describe('Feature System', () => {
     )
   })
 
-  it('should get feature registry', () => {
+  it('reports registrations and removals through the feature registry', () => {
     const registry = getFeatureRegistry()
 
-    expect(registry).toBeDefined()
-    expect(registry.size()).toBeGreaterThan(0)
+    expect(registry.size()).toBe(0)
+    const registration = defineFeature('registry-entry', undefined, { api: {} })
+
+    expect(registry.has('registry-entry')).toBe(true)
+    expect(registry.size()).toBe(1)
+    registration.dispose()
+    expect(registry.has('registry-entry')).toBe(false)
+    expect(registry.size()).toBe(0)
   })
 
   it('should throw error when registering duplicate feature', () => {
+    defineFeature('test-feature', undefined, { api: {} })
     expect(() => {
       defineFeature('test-feature', undefined, { api: {} })
     }).toThrow('Feature "test-feature" is already registered')

@@ -1,4 +1,4 @@
-import { defineFeature, getSessionManager, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import {
   SessionCancelPolicies,
   type SystemContextSnapshotWithDetail
@@ -40,12 +40,12 @@ export function registerBoardInteraction(
   core: Core,
   operations: ReturnType<typeof createInteractionOperations>
 ) {
-  const manager = getSessionManager()
+  const manager = core.getSessionManager()
 
   const input = (snapshot: SystemContextSnapshotWithDetail) =>
     snapshot.detail?.pointerIntent as PointerIntent
 
-  defineFeature<Record<string, never>, InteractionState>(
+  core.defineFeature<Record<string, never>, InteractionState>(
     INTERACTION_FEATURE,
     INTERACTION_INPUT,
     {

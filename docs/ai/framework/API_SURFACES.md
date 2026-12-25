@@ -15,7 +15,8 @@ Authority:
 Primary import:
 
 - `import core from '@asyra/core'`
-- `import { defineFeature, getFeature, unregisterFeature, keyMap } from '@asyra/core'`
+- Use `core.defineFeature`, `core.getFeature` and `core.unregisterFeature`.
+- Import `keyMap` from `@asyra/input-system`.
 
 Core API tier types (explicit ownership contract):
 
@@ -50,7 +51,10 @@ Lifecycle and integration:
   `local-content-bounds` capability. This is read-only content evidence, not
   canonical layout geometry or a screenshot; results are detached.
 
-- `setRenderer(renderer: IRenderer): void`
+- `isStartupOpen(): boolean` reports whether startup configuration is still available.
+- `isCompositionOpen(): boolean` reports whether ordinary registrations are admitted.
+  Individual owners still enforce duplicate, relation and active-use checks.
+- `setRenderer(renderer: IRenderer): void` requires an unstarted Core.
 - `resizeRenderer(width: number, height: number): void`
   - validates finite positive CSS dimensions and forwards to the active
     `IRenderer`; does not change canonical data, camera policy, or composition
@@ -96,8 +100,8 @@ Lifecycle and integration:
   - rejects constructor mode, active/replay-retained instances, pending cleanup,
     closed composition, schema/runtime drift, and invalid definitions without
     changing the prior definition, owner, or relations
-  - startup rejects stale fixed component aliases and property-child keys;
-    explicitly allowed dynamic aliases retain their dynamic-key policy
+  - startup and live changes reject stale fixed aliases and property-child keys.
+    Explicitly allowed dynamic aliases retain their dynamic-key policy
   - this is not a general registry replace path and does not rewrite relations,
     render strategies, UI properties, commands, or migrations
   - authority: `plans/completed/property-type-redefinition-plan.md`
@@ -125,15 +129,28 @@ Lifecycle and integration:
   - package definitions may declare optional `registration.owner` and
     `registration.relations`; ordinary app definitions may omit both and use
     `{ packageName: 'app', name: registrationKey }`
-- all relation mutations and `unregisterPropertyType` are startup composition
-  operations. The first `start()` call closes them permanently at method entry.
+- Relation changes and `unregisterPropertyType` are available before startup
+  and after successful initialization. Startup, failed startup and retirement
+  block registration changes. Use `isStartupOpen()` for startup configuration.
 - relation definition rejects pending source or target cleanup before mutating
   a package runtime owner. Relation removal rejects a pending source but remains
   available to detach from a pending target for deterministic cleanup retry.
 - `defineFeature(name, keyConfig, definition): { api: FeatureAPI; dispose: () => boolean }`
 - `getFeature(name: string): FeatureAPI`
+- `getFeatureInteraction(name: string): FeatureInteraction | undefined` reads
+  the current priority and exclusivity of one input-bound Feature.
+- `updateFeatureInteraction(name: string, patch: Partial<FeatureInteraction>): FeatureInteraction`
+  updates those fields together for subsequent dispatches and session starts.
+  Import `FeatureInteraction` from `@asyra/feature-system`.
+- `setFeatureInteractionEnabled(name: string, enabled: boolean): void` delegates
+  to the receiving Feature Registry's interaction gate. Disabling a Feature
+  prevents new participation and preserves the callbacks of an admitted
+  session. Programmatic task cancellation remains explicit.
+- `subscribeToRegistrationChanges(listener: () => void): () => void` coalesces
+  graph updates into a microtask. Read current metadata through `getRegistrations()`
+  and `getRegistrationRelations()`. Unsubscribe to stop notifications.
 - `unregisterFeature(name: string): boolean`
-  - unregister rejects an active feature with `FeatureUnregisterError` and
+  - graph removal rejects an active Feature with `REGISTRATION_IN_USE` and
     otherwise removes its pending execution/session handlers plus owned input or
     reactive-event subscriptions
 - `registerSaveHook(hook: SaveHook): void`
@@ -184,7 +201,8 @@ Lifecycle and integration:
 
 Feature/runtime wiring:
 
-- `initFeatureSystem(packages: CorePackages): void`
+- `core.start(...)` supplies the Core instance's Input System, System Context
+  and Render to its Feature System after loading data and before readiness.
 - `getSessionManager()` resolves the owning Feature System.
 - `invokeFeatureTask<Input, Result>(featureName: string, input: Input, options?: InvokeFeatureTaskOptions): Promise<Result>`
 - `cancelFeatureTask(featureName: string, reason?: unknown): boolean`
@@ -200,6 +218,8 @@ Render bridge:
 
 - `registerRenderLayer(registration: RenderLayerRegistration, options?: RegisterRenderLayerOptions): void`
 - `unregisterRenderLayer(name: string): boolean`
+- `setRenderLayerOrder(name: string, zIndex: number): void` changes the finite
+  stacking order of a registered visual layer on the receiving Render instance.
 - `createRenderGradientFillStyle(options: CreateRenderGradientFillOptions): RenderFillStyle`
 - `registerRenderInteractionTargets(targets: RenderInteractionTarget | RenderInteractionTarget[], options?: { override?: boolean }): void`
 - `updateRenderInteractionTarget(targetId: string, patch: Partial<RenderInteractionTarget> | ((current: RenderInteractionTarget) => Partial<RenderInteractionTarget>)): void`
@@ -353,7 +373,9 @@ reverses and Redo restores that settlement policy. A committed local undo emits
 ordered inverse publication windows and redo emits forward windows for channels
 delivered by the original action. Remote-origin replay remains excluded.
 
-Transaction facade exports:
+`core.runTransaction(callback, options?)` uses the transaction owner of the
+receiving Factory. For low-level event and transaction operations, declare
+`@asyra/reactive-events` as a direct dependency. Its exports include
 
 - `startTransaction(): void`
 - `updateTransaction(eventName: string, payload: unknown, options?: EVENT_OPTIONS): void`
@@ -399,10 +421,9 @@ Managed property bridges:
     (update/reset/detach/share) and updateSharedPropertySources, with property/source
     IDs for source operations and element IDs for owner operations. Empty input and
     accepted operations with no canonical evidence return changed=false.
-- `defineSystemProperty<T>(key: string, defaultValue: T): BehaviorSubject<T>` (primary declaration API)
-- `defineSystemProperty<T>(key: string, defaultValue: T, options?: { runtime?: boolean; silent?: boolean; validate?: (value: unknown) => value is T }): BehaviorSubject<T>`
-- `registerSystemProperty<T>(key: string, defaultValue: T): BehaviorSubject<T>` (compatibility alias of `defineSystemProperty`)
-- `registerSystemProperty<T>(key: string, defaultValue: T, options?: { runtime?: boolean; silent?: boolean; validate?: (value: unknown) => value is T }): BehaviorSubject<T>` (compatibility alias)
+- `defineSystemProperty<T>(key: string, defaultValue: T, options?: { runtime?: boolean; validate?: (value: unknown) => value is T }): BehaviorSubject<T>`
+- `registerSystemProperty` is an alias of `defineSystemProperty`. Both throw
+  when the injected System Context already owns the key.
 - `getSystemProperty<T>(key: string): T | undefined`
 - `setSystemProperty<T>(key: string, value: T): void`
   - after a successful managed-state update, requests one ordinary frame from
@@ -489,29 +510,14 @@ See `packages/collaboration.md` and
 `@asyra/core`
 
 - default `core` singleton, `Core` class
-- `defineComponent`, `unregisterComponent`
-- `definePropertyComponent`, `unregisterPropertyComponent`
-- property registration lifecycle helpers: `unregisterPropertySchema`,
-  `unregisterPropertyRegistration`, `PropertyRegistrationError`
-- declarative property definition contract: `PropertyTypeDefinition`,
-  `PropertyTypeFieldDefinition`, `PropertyTypeDefinitionError`, and
-  `PROPERTY_TYPE_DEFINITION_ERROR_CODES`
-- registration composition types: `RegistrationDefinitionMetadata`,
-  `RegistrationRef`, `RegistrationNodeMetadata`,
-  `RegistrationRelationDeclaration`, `RegistrationRelationMetadata`,
-  `RelationOperationSuccess`, `UnregisterRegistrationSuccess`, and
-  `RegistrationRelationError`
-- props-manager registry re-export: `elementPropertyRegistry`
-- feature-system bridge exports: `initFeatureSystem`, `getFeatureRegistry`, `getSessionManager`
-- feature authoring helpers: `defineFeature`, `getFeature`, `unregisterFeature`
-- feature lifecycle error: `FeatureUnregisterError`
-- input mapping helper re-export: `keyMap`
-- vector types: `VectorAnchorPoint`, `VectorPathStyle`
-- render layer types: `RenderLayerRegistration`, `RegisterRenderLayerOptions`
-- data-channel observer helpers:
-  - `defineDataChannelObserver(...)`
-  - `registerDataChannelObserver(...)`
-  - `unregisterDataChannelObserver(...)`
+- Core-owned declarations and runtime errors, including `ComponentDefinition`,
+  `PropertyComponentDefinition`, `CoreRuntimeClosedError` and `CoreRuntimeResetError`
+- vector types including `VectorAnchorPoint` and `VectorPathStyle`
+- `RegisterRenderLayerOptions` and `defineDataChannelObserver`
+- Use instance methods for registration, lookup and removal. Import additional
+  types and utilities directly from their owners. For example, use
+  `@asyra/input-system` for `keyMap`, `@asyra/render` for `RenderLayerRegistration`
+  and `@asyra/utils` for `RegistrationRef` and `RegistrationRelationError`.
 - load validation types: `LoadValidationDiagnostic`, `LoadValidationScope`, `LoadDiagnosticsHook`
 - load-hook failure contract: `LoadHookExecutionError`,
   `LoadHookExecutionErrorCode`, and `LOAD_HOOK_EXECUTION_ERROR_CODES`
@@ -606,8 +612,8 @@ See `packages/collaboration.md` and
   into an engine-neutral resource descriptor
 - `createRenderImageFillStyle(source, width, height)` creates a normalized,
   engine-neutral raster fill and an idempotent disposal handle. The caller owns
-  the decoded canvas and releases it after disposing the fill. Exported by
-  Render and re-exported by Core; no renderer-specific texture enters App code.
+  the decoded canvas and releases it after disposing the fill. Import the
+  helper from `@asyra/render`.
 - overlay helper: `createOverlayLayerRegistration(...)`
 - overlay interaction helpers:
   - `createRenderInteractionPointTarget(...)`
@@ -871,7 +877,7 @@ See `packages/collaboration.md` and
   `applyPreset(core)`, including bounded declarative property redefinition;
   preset exposes no app extension object, target manifest, or replace strategy
 - preset completion does not start Core or publish runtime readiness; the first
-  `core.start()` remains the permanent composition closure/runtime owner
+  `core.start()` owns startup validation and the transition to live registration
 - default render wiring lives here:
   - register default shared-data observers for canonical scene-tree structure
     and selection
@@ -901,6 +907,9 @@ See `packages/collaboration.md` and
 
 - default `inputSystem` singleton
 - `InputSystem`, `InputSystemRegistry`, `InputEventCombo`
+- During a press, `RawInputEvent.onPointerCancel?.(listener)` subscribes to
+  that press and returns a disposer. The listener receives `'pointercancel'`.
+  Feature System binds session starts automatically.
 - `InputSystem.attachBrowserHost(host: Window, pointerTarget?: Window | HTMLElement): void`
 - `InputSystem.detachBrowserHost(): void`
 - `InputSystem.switchWatchedElement(element: HTMLElement): void`
@@ -918,6 +927,7 @@ See `packages/collaboration.md` and
 - `keyConfig: string | undefined`
 - `definition.api?: API`
 - `definition.execution?: (snapshot) => unknown`
+- `definition.executionMode?: 'queued' | 'immediate'`
 - `definition.session?: { onStart?, onUpdate?, onEnd?, onCancel? }`
 - `definition.task?: (input, { signal }) => unknown | Promise<unknown>`
 - `definition.priority?: number`
@@ -926,7 +936,27 @@ See `packages/collaboration.md` and
 
 Execution mode:
 
-- registers one-shot handlers for `keyConfig`
+- A one-shot execution binds to `keyConfig`. A definition that also declares
+  a session binds its execution to the three phase events. Execution handlers
+  on each actual event must agree on mode. The default is `queued`.
+- Only a one-shot input Feature can request `immediate`. An eligible immediate
+  execution bound to `drag.start` schedules the shared start for a session
+  bound to `drag` through the immediate runner. In either mode, enabled
+  executions and session starts share priority, registration order,
+  exclusivity and one transaction. A handler that declines the input
+  leaves subsequent candidates eligible.
+- The input retains the candidates and ordering present at receipt. Removing
+  or disabling a candidate before invocation disqualifies it for that input.
+  Reusing the name or enabling it again affects future inputs.
+- For bound input, `SystemContextSnapshot.inputEvent?: Omit<RawInputEvent, 'detail' | 'onPointerCancel'>`
+  carries the normalized event. The callback's command data remains in
+  `snapshot.detail`. Mapped mouse and modifier values are captured at
+  receipt through System Context's `getManagedProperty`. Other context
+  values are read once at dispatch after previous session cleanup.
+- A matching update or end belongs to the session's admitted participants.
+  A phase received during start follows its outcome. A command may handle
+  an unclaimed phase or a declined start's phase in its own mode and transaction.
+  A late phase from a closed operation cannot open another transaction.
 
 Session mode:
 
@@ -1012,6 +1042,10 @@ Feature runtime lifecycle (`@asyra/feature-system`, not yet Core facade):
 
 ## System Context Runtime Lifecycle
 
+- `SystemContext.getSystemContextSnapshot()` and the Core facade return a
+  complete snapshot. The direct System Context overload
+  `getSystemContextSnapshot(exclude: ReadonlySet<string>): Partial<SystemContextSnapshot>`
+  omits the specified keys before property reads and cloning.
 - `SystemContext.resetRuntime(): void` (`@asyra/system-context`) retires managed
   registrations and validated artifacts and completes all owned observables.
   Cleanup attempts continue after failure and report it to Core. Independently
@@ -1089,7 +1123,7 @@ Only a fresh Core may reapply after complete reset.
 ## API Usage Rules
 
 - App-level code should prefer `core.xxx` when surface exists.
-- Prefer framework helper imports from `@asyra/core` when equivalent re-exports exist.
+- Use Core instance methods and declare direct dependencies on other package APIs.
 - Framework defaults are preset-owned; call `applyPreset(core)` explicitly when default builtins are required.
 - Only `@asyra/render-engine-pixi` may import Pixi. Framework and app consumers
   use render/engine abstractions.

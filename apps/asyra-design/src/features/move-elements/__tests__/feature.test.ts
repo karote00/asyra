@@ -1,5 +1,5 @@
 // @vitest-environment node
-import type { ComputedUpdateBatch } from '@asyra/core'
+import type { ComputedUpdateBatch } from '@asyra/scene-tree'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -38,9 +38,9 @@ const mocks = vi.hoisted(() => ({
   selectElements: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-  defineFeature: mocks.defineFeature
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  default: { defineFeature: mocks.defineFeature }
 }))
 
 vi.mock('@asyra/preset', async (importOriginal) => ({

@@ -1,10 +1,7 @@
 import propsManager, {
   createPropertyComponentFromConfig as createPropertyComponentFromConfigOwner,
   clonePropertyComponentConfigRegistration,
-  getPropertyComponent,
-  getPropertyComponentConfigDefinition,
   propertyComponentRegistry,
-  registerPropertyComponent,
   type PropertyChildRelationDefinition,
   type PropertyComponentConfigRegistration,
   type PropertyComponentConstructor,
@@ -46,7 +43,7 @@ const assertPropertyRelationMutationAllowed = (
   operation: 'define-relation' | 'remove-relation',
   manager: PropsManager
 ): PropertyComponentConfigDefinition => {
-  if (!getPropertyComponent(parentPropertyType)) {
+  if (!manager.registries.components.get(parentPropertyType)) {
     return relationFailure(
       'REGISTRATION_NOT_FOUND',
       operation,
@@ -69,7 +66,8 @@ const assertPropertyRelationMutationAllowed = (
     )
   }
 
-  const definition = getPropertyComponentConfigDefinition(parentPropertyType)
+  const definition =
+    manager.registries.components.getConfigDefinition(parentPropertyType)
 
   if (!definition) {
     return relationFailure(
@@ -86,12 +84,14 @@ const assertPropertyRelationMutationAllowed = (
 }
 
 const commitPropertyComponentRegistration = (
+  manager: PropsManager,
   type: string,
   component: PropertyComponentConstructor,
   configDefinition: PropertyComponentConfigRegistration
 ): void => {
-  const currentComponent = getPropertyComponent(type)
-  const currentDefinition = getPropertyComponentConfigDefinition(type)
+  const currentComponent = manager.registries.components.get(type)
+  const currentDefinition =
+    manager.registries.components.getConfigDefinition(type)
 
   if (!currentComponent) {
     return relationFailure(
@@ -102,16 +102,16 @@ const commitPropertyComponentRegistration = (
     )
   }
 
-  propertyComponentRegistry.unregister(type)
+  manager.registries.components.unregister(type)
   try {
-    propertyComponentRegistry.register(
+    manager.registries.components.register(
       type,
       component,
       undefined,
       configDefinition
     )
   } catch (error) {
-    propertyComponentRegistry.register(
+    manager.registries.components.register(
       type,
       currentComponent,
       undefined,
@@ -122,9 +122,10 @@ const commitPropertyComponentRegistration = (
 }
 
 export const getPropertyChildRelations = (
-  parentPropertyType: string
+  parentPropertyType: string,
+  manager: PropsManager = propsManager
 ): readonly PropertyChildRelationMetadata[] => {
-  if (!getPropertyComponent(parentPropertyType)) {
+  if (!manager.registries.components.get(parentPropertyType)) {
     return relationFailure(
       'REGISTRATION_NOT_FOUND',
       'define-relation',
@@ -134,7 +135,9 @@ export const getPropertyChildRelations = (
   }
 
   const children =
-    getPropertyComponentConfigDefinition(parentPropertyType)?.children
+    manager.registries.components.getConfigDefinition(
+      parentPropertyType
+    )?.children
 
   if (!children) {
     return []
@@ -180,6 +183,7 @@ export const removePropertyChildRelation = (
   const Constructor = createPropertyComponentFromConfig(nextDefinition)
 
   commitPropertyComponentRegistration(
+    manager,
     parentPropertyType,
     Constructor,
     nextDefinition
@@ -223,7 +227,7 @@ export const definePropertyChildRelation = (
     )
   }
 
-  if (!getPropertyComponent(relationDefinition.childType)) {
+  if (!manager.registries.components.get(relationDefinition.childType)) {
     return relationFailure(
       'RELATION_TARGET_NOT_FOUND',
       'define-relation',
@@ -243,6 +247,7 @@ export const definePropertyChildRelation = (
   const Constructor = createPropertyComponentFromConfig(nextDefinition)
 
   commitPropertyComponentRegistration(
+    manager,
     parentPropertyType,
     Constructor,
     nextDefinition
@@ -267,7 +272,8 @@ export const definePropertyChildRelation = (
  * Define a property component constructor for a property type.
  */
 export function definePropertyComponent(
-  definition: PropertyComponentDefinition
+  definition: PropertyComponentDefinition,
+  manager: PropsManager = propsManager
 ): PropertyComponentConstructor {
   const hasConstructor =
     Object.prototype.hasOwnProperty.call(definition, 'constructor') &&
@@ -278,7 +284,7 @@ export function definePropertyComponent(
     ? (definition as PropertyComponentConstructorDefinition).constructor
     : createPropertyComponentFromConfig(definition)
 
-  registerPropertyComponent(
+  manager.registries.components.register(
     definition.type,
     constructor,
     definition.options,

@@ -51,6 +51,7 @@
     "@asyra/core": "workspace:*",
     "@asyra/persistence": "workspace:*",
     "@asyra/preset": "workspace:*",
+    "@asyra/reactive-events": "workspace:*",
     "@types/react": "^19.2.18",
     "typescript": "^5.7.2",
     "vite": "8.4.3"

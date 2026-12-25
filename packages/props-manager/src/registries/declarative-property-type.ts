@@ -1,3 +1,4 @@
+import { defaultPropertyRegistries } from './property-registries.js'
 import {
   isRecord,
   type DataTypes,
@@ -16,11 +17,7 @@ import propsManager, { PropsManager } from '../manager/props-manager.js'
 import type { PropertyComponentAccessor } from '../manager/component-accessor.js'
 import {
   clonePropertyComponentConfigRegistration,
-  getPropertyComponent,
-  getPropertyComponentConfigDefinition,
   markPropertyComponentBatchRebindable,
-  propertyComponentRegistry,
-  registerPropertyComponent,
   resolvePropertyComponentConfigRoles,
   restorePropertyComponentAfterFailedDeclarativeCommit,
   type PropertyComponentConfigRegistration
@@ -30,12 +27,7 @@ import {
   clonePropertyDefinitionValue
 } from './property-definition-value.js'
 import { PropertyRegistrationError } from './property-registration.js'
-import {
-  getPropertySchema,
-  propertySchemaRegistry,
-  registerPropertySchema,
-  restorePropertySchemaAfterFailedDeclarativeCommit
-} from './property-schema.js'
+import { restorePropertySchemaAfterFailedDeclarativeCommit } from './property-schema.js'
 import { matchesPropertyValueKind } from './property-value-kind.js'
 import { readPropertyInheritance } from './property-inheritance.js'
 
@@ -466,11 +458,12 @@ const projectRegisteredDefinition = <TFields extends object>(
 export const getDeclarativePropertyTypeDefinition = <
   TFields extends object = Record<string, unknown>
 >(
-  type: string
+  type: string,
+  registries = defaultPropertyRegistries
 ): Readonly<PropertyTypeDefinition<TFields>> | undefined => {
-  const schema = getPropertySchema(type)
-  const component = getPropertyComponent(type)
-  const config = getPropertyComponentConfigDefinition(type)
+  const schema = registries.schemas.get(type)
+  const component = registries.components.get(type)
+  const config = registries.components.getConfigDefinition(type)
 
   if (!schema && !component && !config) {
     return
@@ -988,13 +981,19 @@ export const createPropertyComponentFromConfig = (
 }
 
 const restoreRegistrations = (
+  registries: typeof defaultPropertyRegistries,
   type: string,
   schema: PropertySchema,
   component: PropertyComponentConstructor,
   config: PropertyComponentConfigRegistration
 ): void => {
-  restorePropertySchemaAfterFailedDeclarativeCommit(schema)
-  restorePropertyComponentAfterFailedDeclarativeCommit(type, component, config)
+  restorePropertySchemaAfterFailedDeclarativeCommit(registries.schemas, schema)
+  restorePropertyComponentAfterFailedDeclarativeCommit(
+    registries.components,
+    type,
+    component,
+    config
+  )
 }
 
 const assertPropertyTypeUnused = (
@@ -1022,9 +1021,16 @@ export const commitDeclarativePropertyTypeDefinition = <
 >(
   type: string,
   definition: PropertyTypeDefinition<TFields>,
-  manager: PropsManager = propsManager
+  manager: PropsManager = propsManager,
+  validateRelations?: (
+    candidate: Readonly<PropertyTypeDefinition<TFields>>
+  ) => void
 ): Readonly<PropertyTypeDefinition<TFields>> => {
-  const current = getDeclarativePropertyTypeDefinition<TFields>(type)
+  const { registries } = manager
+  const current = getDeclarativePropertyTypeDefinition<TFields>(
+    type,
+    registries
+  )
 
   if (!current) {
     return failDefinition(
@@ -1036,9 +1042,9 @@ export const commitDeclarativePropertyTypeDefinition = <
 
   assertPropertyTypeUnused(type, manager)
 
-  const currentSchema = getPropertySchema(type)
-  const currentComponent = getPropertyComponent(type)
-  const currentConfig = getPropertyComponentConfigDefinition(type)
+  const currentSchema = registries.schemas.get(type)
+  const currentComponent = registries.components.get(type)
+  const currentConfig = registries.components.getConfigDefinition(type)
 
   if (!currentSchema || !currentComponent || !currentConfig) {
     return failDefinition(
@@ -1049,6 +1055,8 @@ export const commitDeclarativePropertyTypeDefinition = <
   }
 
   const normalized = normalizeDefinition<TFields>(type, definition)
+
+  validateRelations?.(normalized)
   const nextSchema = toPropertySchema(normalized)
   const nextConfig = toConfigRegistration(normalized, currentConfig)
   const nextComponent = createPropertyComponentFromConfig(nextConfig)
@@ -1058,12 +1066,18 @@ export const commitDeclarativePropertyTypeDefinition = <
   assertPropertyTypeUnused(type, manager)
 
   try {
-    propertySchemaRegistry.unregister(type)
-    propertyComponentRegistry.unregister(type)
-    registerPropertySchema(nextSchema)
-    registerPropertyComponent(type, nextComponent, undefined, nextConfig)
+    registries.schemas.unregister(type)
+    registries.components.unregister(type)
+    registries.schemas.register(nextSchema)
+    registries.components.register(type, nextComponent, undefined, nextConfig)
   } catch (error) {
-    restoreRegistrations(type, currentSchema, currentComponent, currentConfig)
+    restoreRegistrations(
+      registries,
+      type,
+      currentSchema,
+      currentComponent,
+      currentConfig
+    )
 
     return failDefinition(
       'PROPERTY_TYPE_DEFINITION_COMMIT_FAILED',

@@ -11,11 +11,6 @@ const mocks = vi.hoisted(() => ({
   runTransaction: vi.fn((operation: () => unknown) => operation())
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-  runTransaction: mocks.runTransaction
-}))
-
 vi.mock('@asyra/preset', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@asyra/preset')>()),
   moveElementsWithGroupGeometry: mocks.moveElementsWithGroupGeometry,
@@ -24,6 +19,7 @@ vi.mock('@asyra/preset', async (importOriginal) => ({
 
 vi.mock('../../../contexts', () => ({
   default: {
+    runTransaction: mocks.runTransaction,
     getElementMetadata: vi.fn((elementId: string) => {
       const element = mocks.getElementById(elementId)
 

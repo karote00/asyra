@@ -1,10 +1,9 @@
-import core, {
-  getPropertyComponentAccessor,
-  getSessionManager,
-  runTransaction,
+import core from '@asyra/core'
+import { getPropertyComponentAccessor } from '@asyra/props-manager'
+import {
   undoWithRenderPolicy,
   redoWithRenderPolicy
-} from '@asyra/core'
+} from '@asyra/reactive-events'
 import {
   restore,
   updatePlan,
@@ -86,11 +85,13 @@ export function registerPlans(onChange: () => void) {
   }
 
   const serialized = (act: () => Promise<void>) =>
-    getSessionManager().runAfterCancellingActiveSessions(
-      () => core.getSystemContextSnapshot(),
-      act,
-      'family.edit'
-    )
+    core
+      .getSessionManager()
+      .runAfterCancellingActiveSessions(
+        () => core.getSystemContextSnapshot(),
+        act,
+        'family.edit'
+      )
 
   const { api } = core.defineFeature('family.edit', undefined, {
     priority: 40,
@@ -100,7 +101,7 @@ export function registerPlans(onChange: () => void) {
         return serialized(async () => {
           const records = updatePlan(read(), index, patch)
 
-          runTransaction(() =>
+          core.runTransaction(() =>
             core.updateElementProperties([
               { elementId: id, values: { records } }
             ])
@@ -137,7 +138,7 @@ export function registerPlans(onChange: () => void) {
 
     initialize() {
       core.sceneTreeInit()
-      runTransaction(() => {
+      core.runTransaction(() => {
         id = core.createElement(
           { type, records: initial, x: 0, y: 0, visible: false },
           undefined,

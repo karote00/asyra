@@ -16,8 +16,7 @@ import {
   VECTOR_TOKENS,
   getVectorControlId as getControlId,
   isVectorAnchorNode as isAnchorNode,
-  isVectorControlNode as isControlNode,
-  runTransaction
+  isVectorControlNode as isControlNode
 } from '@asyra/core'
 import type {
   ComputedDataPatch,
@@ -1216,7 +1215,7 @@ const commitVectorTopologyOperation = (
       if (transientVectorPointDrag) {
         applyVectorPreview(elementId, commitPatch, options?.transientPreview)
       } else {
-        changed = runTransaction(() => {
+        changed = core.runTransaction(() => {
           reconcileVectorSelectionAfterTopologyChange(
             elementId,
             previousTopology,
@@ -1315,7 +1314,7 @@ const commitVectorPointMutation = (
     if (transientVectorPointDrag) {
       applyVectorPreview(elementId, commitPatch, options?.transientPreview)
     } else {
-      changed = runTransaction(() => {
+      changed = core.runTransaction(() => {
         return commitCanonicalVectorPropertyPatch(
           elementId,
           commitPatch,
@@ -1443,7 +1442,7 @@ const createVectorElementAtWorkspacePos = (
   data: CreateElementData,
   options?: EVENT_OPTIONS
 ): string => {
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.createElement(
       {
         ...data,
@@ -2280,7 +2279,7 @@ export const vectorApis = {
       )
     }
 
-    const evidence = runTransaction(() =>
+    const evidence = core.runTransaction(() =>
       core.updateElementProperties(propertyUpdates, options)
     )
 

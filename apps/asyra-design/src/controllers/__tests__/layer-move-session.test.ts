@@ -13,15 +13,16 @@ const mocks = vi.hoisted(() => ({
   getSnapshot: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-
-  getSessionManager: () => ({
-    handleStart: mocks.handleStart,
-    handleUpdate: mocks.handleUpdate,
-    handleEnd: mocks.handleEnd,
-    cancelActiveSessions: mocks.cancelActiveSessions
-  })
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  default: {
+    getSessionManager: () => ({
+      handleStart: mocks.handleStart,
+      handleUpdate: mocks.handleUpdate,
+      handleEnd: mocks.handleEnd,
+      cancelActiveSessions: mocks.cancelActiveSessions
+    })
+  }
 }))
 
 vi.mock('../../common-apis', () => ({

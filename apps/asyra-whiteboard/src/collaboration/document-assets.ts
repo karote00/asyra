@@ -1,4 +1,4 @@
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import type { CoreRawData } from '@asyra/utils'
 import { assetIdentity, referencedAssets, type Assets } from '../assets/store'
 import { publicationAssets } from './publication-assets'

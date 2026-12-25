@@ -5,7 +5,7 @@ import {
   subscribeToFileLoadComplete,
   subscribeToRemoveElement,
   subscribeToSceneTreeLoadComplete
-} from '@asyra/core'
+} from '@asyra/reactive-events'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import { readVectorChangeId } from '../vector-change'
 import core from '../../contexts'

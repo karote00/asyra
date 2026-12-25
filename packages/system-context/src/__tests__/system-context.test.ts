@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { SystemContext } from '../system-context.js'
 import { ManagedPropertyState } from '../states/managed-property-state.js'
 import {
@@ -14,6 +14,27 @@ import {
 describe('SystemContext', () => {
   let systemContext: SystemContext
   let managedPropertyState: ManagedPropertyState
+
+  it('omits captured fields before reading or cloning managed values and keeps ordinary snapshots complete', () => {
+    const read = vi.spyOn(managedPropertyState, 'get')
+    const saved = new Set(['mousePosition', 'mouseDown'])
+    const rest = systemContext.getSystemContextSnapshot(saved)
+
+    expect(rest).not.toHaveProperty('mousePosition')
+    expect(rest).not.toHaveProperty('mouseDown')
+    expect(read).not.toHaveBeenCalledWith('mousePosition')
+    expect(read).not.toHaveBeenCalledWith('mouseDown')
+    expect(
+      read.mock.calls.filter(([key]) => key === 'primaryTool')
+    ).toHaveLength(1)
+    const complete = systemContext.getSystemContextSnapshot()
+
+    expect(complete).toHaveProperty('mousePosition')
+    expect(complete).toHaveProperty('mouseDown')
+    expect(
+      read.mock.calls.filter(([key]) => key === 'mousePosition')
+    ).toHaveLength(1)
+  })
 
   beforeEach(() => {
     managedPropertyState = new ManagedPropertyState()
@@ -338,6 +359,29 @@ describe('SystemContext', () => {
         message: 'Ignored runtime-only managed property during load'
       }
     ])
+  })
+
+  it('rejects duplicate keys without replacing the property or its subscribers', () => {
+    const state = systemContext.registerProperty('zoom', 100, {
+      runtime: false
+    })
+    const next = vi.fn()
+    const subscription = state.subscribe(next)
+
+    try {
+      expect(() => systemContext.registerProperty('zoom', 100)).toThrow(
+        /zoom.*already registered/
+      )
+      expect(() => systemContext.registerProperty('zoom', 'auto')).toThrow(
+        /zoom.*already registered/
+      )
+      expect(systemContext.getManagedPropertyObservable('zoom')).toBe(state)
+      expect(systemContext.saveManagedProperties()).toEqual({ zoom: 100 })
+      systemContext.setManagedProperty('zoom', 120)
+      expect(next.mock.calls).toEqual([[100], [120]])
+    } finally {
+      subscription.unsubscribe()
+    }
   })
 
   it('unregisters only the target managed property and completes its observable', () => {

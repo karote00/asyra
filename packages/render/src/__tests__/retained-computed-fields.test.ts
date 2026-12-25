@@ -8,7 +8,11 @@ import { RenderSceneTree } from '../stores/scene-tree.js'
 
 afterEach(() => vi.restoreAllMocks())
 
-const fixture = () => {
+const fixture = (
+  strategies: Pick<RenderStrategyRegistry, 'supportsDirectProperty'> = {
+    supportsDirectProperty: () => true
+  }
+) => {
   const position = [0, 0, 0]
   const samples = [{ magnitude: 1 }, { magnitude: 2 }]
   const element = {
@@ -23,7 +27,7 @@ const fixture = () => {
     getAllComputedData: vi.fn(() => ({ x: 0, y: 0, position, samples }))
   }
   const renderer = {
-    strategies: { supportsDirectProperty: () => true },
+    strategies,
     addElement: vi.fn(() => ({})),
     getElementById: vi.fn(() => ({})),
     updateElement: vi.fn(),
@@ -49,6 +53,35 @@ const fixture = () => {
 
   return { store, mirror, renderer, scene, element, position, samples }
 }
+
+it('invalidates matching projections once per frame when strategies change', () => {
+  const registry = new RenderStrategyRegistry()
+  const { store, renderer, scene, element } = fixture(registry)
+
+  store.flushPendingChangesForFrame()
+  renderer.requestRender.mockClear()
+  scene.getElementById.mockClear()
+  element.getAllComputedData.mockClear()
+  registry.register('other', vi.fn())
+  expect(store.needsFrameFlush()).toBe(false)
+  registry.register('vector', vi.fn())
+  expect(store.flushPendingChangesForFrame()).toBe(true)
+  expect(renderer.updateElement).toHaveBeenCalledOnce()
+  expect(renderer.updateElement).toHaveBeenCalledWith(
+    'member',
+    'computed',
+    undefined,
+    undefined,
+    expect.objectContaining({ type: 'vector', x: 0 })
+  )
+  registry.unregister('vector')
+  registry.register('vector', vi.fn())
+  expect(store.flushPendingChangesForFrame()).toBe(true)
+  expect(renderer.updateElement).toHaveBeenCalledTimes(2)
+  expect(renderer.requestRender).toHaveBeenCalledTimes(2)
+  expect(scene.getElementById).not.toHaveBeenCalled()
+  expect(element.getAllComputedData).not.toHaveBeenCalled()
+})
 
 it('keeps the same retained records through fractional movement and reversal', () => {
   const { store, mirror, element } = fixture()

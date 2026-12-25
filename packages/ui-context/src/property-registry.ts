@@ -115,6 +115,14 @@ export class PropertyRegistry {
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous property types */
   private registrations = new Map<string, PropertyRegistration<any, any>>()
 
+  private readonly selectionRegistrations = new Set<(key: string) => void>()
+
+  onSelectionPropertyRegistered(listener: (key: string) => void): () => void {
+    this.selectionRegistrations.add(listener)
+
+    return () => this.selectionRegistrations.delete(listener)
+  }
+
   private subscriptions = new Map<string, import('rxjs').Subscription>()
 
   private yjsFilters = new Map<
@@ -151,6 +159,15 @@ export class PropertyRegistry {
       })
 
       this.subscriptions.set(key, subscription)
+    }
+
+    if (config.triggers?.onSelectionChange) {
+      try {
+        this.selectionRegistrations.forEach((listener) => listener(key))
+      } catch (error) {
+        this.unregister(key)
+        throw error
+      }
     }
   }
 
@@ -267,6 +284,7 @@ export class PropertyRegistry {
   }
 
   unregister(key: string): void {
+    const subject = this.properties.get(key)
     const subscription = this.subscriptions.get(key)
 
     subscription?.unsubscribe()
@@ -274,6 +292,7 @@ export class PropertyRegistry {
     this.properties.delete(key)
     this.registrations.delete(key)
     this.yjsFilters.delete(key)
+    subject?.complete()
   }
 
   clear(): void {
@@ -285,6 +304,7 @@ export class PropertyRegistry {
   }
 
   resetRuntime(): void {
+    this.selectionRegistrations.clear()
     const subscriptions = [...this.subscriptions.values()]
     const subjects = [...this.properties.values()]
 

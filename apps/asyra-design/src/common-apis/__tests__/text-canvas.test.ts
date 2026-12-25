@@ -23,10 +23,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../contexts', () => ({ default: mocks }))
 vi.mock('../selection', () => ({ selectionApis: mocks }))
 vi.mock('../system-context', () => ({ systemContextApis: mocks }))
-vi.mock('@asyra/core', async (original) => ({
-  ...(await original<typeof import('@asyra/core')>()),
-  runTransaction: mocks.runTransaction
-}))
+
 import { projectTextLayoutUpdate } from '../text-layout'
 import { textCanvasApis } from '../text-canvas'
 

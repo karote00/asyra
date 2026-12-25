@@ -17,7 +17,7 @@ import {
 } from '../config/system-properties'
 import type { ViewState } from '../controllers/board'
 import { createNodeRegistry, type NodeDefinition } from '../domain/extensions'
-import { EventTypes } from '@asyra/core/contracts'
+import { EventTypes } from '@asyra/reactive-events'
 import { admittedChanges } from '../collaboration/apply'
 import { idCounter, SharedDataChannelNames } from '@asyra/utils'
 import { referencedAssets, type Assets } from '../assets/store'
@@ -35,11 +35,10 @@ import {
 import { createBoardStrategy } from '../render-app/strategy'
 import { BoardGeometry } from '../projections/board'
 import {
-  getSessionManager,
   undoWithRenderPolicy,
-  redoWithRenderPolicy,
-  type SharedPublication
-} from '@asyra/core'
+  redoWithRenderPolicy
+} from '@asyra/reactive-events'
+import { type SharedPublication } from '@asyra/factory'
 import { applyPreset, PresetDefaults } from '@asyra/preset'
 import type { CoreRawData } from '@asyra/utils'
 import { BOARD_COMPONENT, BOARD_FRAME } from '../domain/model'
@@ -132,6 +131,7 @@ export function createSession(
 
   core.registerRenderLayer(projection.labelViewport.layer())
   const feature = registerBoardFeatures(
+    core,
     createBoardCommands(
       core,
       () => !disposed && !readOnly,
@@ -242,7 +242,7 @@ export function createSession(
 
       readOnly = value
       if (value) {
-        return getSessionManager().cancelActiveSessions({
+        return core.getSessionManager().cancelActiveSessions({
           ...core.getSystemContextSnapshot(),
           detail: { cancelled: true, cancelledBy: 'board-read-only' }
         })
@@ -259,7 +259,7 @@ export function createSession(
             throw new Error('Board is disposed')
           }
 
-          if (getSessionManager().getAllActiveSessions().size) {
+          if (core.getSessionManager().getAllActiveSessions().size) {
             throw new Error('Board is busy with an active gesture')
           }
 
@@ -442,7 +442,7 @@ export function createSession(
         throw new Error('Board is read-only or disposed')
       }
 
-      await getSessionManager().runAfterCancellingActiveSessions(
+      await core.getSessionManager().runAfterCancellingActiveSessions(
         () => core.getSystemContextSnapshot(),
         () => undoWithRenderPolicy({ mode: 'atomic' }),
         'board-undo'
@@ -454,7 +454,7 @@ export function createSession(
         throw new Error('Board is read-only or disposed')
       }
 
-      await getSessionManager().runAfterCancellingActiveSessions(
+      await core.getSessionManager().runAfterCancellingActiveSessions(
         () => core.getSystemContextSnapshot(),
         () => redoWithRenderPolicy({ mode: 'atomic' }),
         'board-redo'

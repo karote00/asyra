@@ -55,7 +55,6 @@ it('observes Core selection and camera writes without a second editable snapshot
 })
 
 it('owns a drag in Feature session arbitration and cancels before history', async () => {
-  const { getSessionManager } = await import('@asyra/core')
   const session = createSession()
 
   await session.start(document.createElement('div'))
@@ -66,12 +65,12 @@ it('owns a drag in Feature session arbitration and cancels before history', asyn
 
     controller.hover({ x: 120, y: 120 })
     await controller.begin({ x: 120, y: 120 })
-    expect(getSessionManager().getAllActiveSessions().size).toBe(1)
+    expect(session.core.getSessionManager().getAllActiveSessions().size).toBe(1)
     await controller.move({ x: 220, y: 120 })
     expect(session.projection.get(id)?.x).toBe(200)
     expect(() => session.commands.create('note')).toThrow(/gesture|busy/i)
     await session.undo()
-    expect(getSessionManager().getAllActiveSessions().size).toBe(0)
+    expect(session.core.getSessionManager().getAllActiveSessions().size).toBe(0)
     expect(session.projection.get(id)).toBeUndefined()
     await controller.end({ x: 220, y: 120 })
     expect(session.projection.get(id)).toBeUndefined()
@@ -152,7 +151,6 @@ it('uses indexed live marquee hits without moving the initial selection', async 
 })
 
 it('restores computed previews when a Feature handler fails', async () => {
-  const { getSessionManager } = await import('@asyra/core')
   const session = createSession()
 
   await session.start(document.createElement('div'))
@@ -174,7 +172,7 @@ it('restores computed previews when a Feature handler fails', async () => {
     )
     expect(session.projection.get(id)?.x).toBe(100)
     expect(session.core.getUndoHistoryDepth()).toBe(1)
-    expect(getSessionManager().getAllActiveSessions().size).toBe(0)
+    expect(session.core.getSessionManager().getAllActiveSessions().size).toBe(0)
   } finally {
     await controller.dispose()
     await session.dispose()
@@ -182,7 +180,6 @@ it('restores computed previews when a Feature handler fails', async () => {
 })
 
 it('allows a higher priority Feature to own the same pointer session exclusively', async () => {
-  const { defineFeature, getSessionManager } = await import('@asyra/core')
   const { INTERACTION_INPUT } = await import('../../features/interaction')
   const session = createSession()
 
@@ -190,7 +187,7 @@ it('allows a higher priority Feature to own the same pointer session exclusively
   const controller = createBoardController(session)
   const update = vi.fn()
 
-  defineFeature('board-test-exclusive-tool', INTERACTION_INPUT, {
+  session.core.defineFeature('board-test-exclusive-tool', INTERACTION_INPUT, {
     priority: 100,
     exclusive: true,
     session: {
@@ -204,7 +201,9 @@ it('allows a higher priority Feature to own the same pointer session exclusively
     controller.hover({ x: 100, y: 100 })
     await controller.begin({ x: 100, y: 100 })
     expect(
-      getSessionManager().isFeatureActive('board-test-exclusive-tool')
+      session.core
+        .getSessionManager()
+        .isFeatureActive('board-test-exclusive-tool')
     ).toBe(true)
     await controller.move({ x: 200, y: 200 })
     await controller.end({ x: 200, y: 200 })
@@ -245,7 +244,7 @@ it('records edit-result selection in the same history entry and restores the pri
 
 it('observes remote membership removal without an echoed local publication', async () => {
   const { documentPublication } = await import('../../persistence/publication')
-  const publications: import('@asyra/core').SharedPublication[] = []
+  const publications: import('@asyra/factory').SharedPublication[] = []
   const session = createSession({
     onPublication: (value) => {
       const publication = documentPublication(value)

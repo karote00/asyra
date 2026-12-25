@@ -56,6 +56,8 @@ function finishPress() {
 
 export function startDrag(raw: RawInputEvent) {
   const { clientX, clientY, button } = workspacePointer(raw)
+
+  raw.onPointerCancel?.(finishPress)
   const position = core.getSystemProperty<PositionData>(Keys.MOUSE_POSITION)
   const moved = position?.x !== clientX || position.y !== clientY
   const ctrl = core.getSystemProperty<boolean>(Keys.KEY_CTRL)

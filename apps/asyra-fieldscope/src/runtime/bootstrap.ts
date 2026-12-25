@@ -7,14 +7,12 @@ import {
   validateConfiguration,
   type FarmConfiguration
 } from '@asyra/fieldscope/farm-configuration'
-import core, {
-  getSessionManager,
-  runTransaction,
+import core from '@asyra/core'
+import {
   undoWithRenderPolicy,
-  redoWithRenderPolicy,
-  getPropertyComponentAccessor,
-  unregisterPropertyComponent
-} from '@asyra/core'
+  redoWithRenderPolicy
+} from '@asyra/reactive-events'
+import { getPropertyComponentAccessor } from '@asyra/props-manager'
 import { applyPreset, PresetProfiles } from '@asyra/preset'
 import type { RenderEngineProvider } from '@asyra/render-engine'
 import { ThreeEngine } from '@asyra/fieldscope/three-engine'
@@ -88,12 +86,10 @@ export async function bootstrap(
   applyPreset(core, { profile: PresetProfiles.CUSTOM, defaults: [] })
   core.setRenderEngineProvider(provider)
   core.defineSystemProperty(RuntimeKeys.VIEW, INITIAL_VIEW, {
-    runtime: true,
-    silent: true
+    runtime: true
   })
   core.defineSystemProperty(RuntimeKeys.FRAME, 0, {
-    runtime: true,
-    silent: true
+    runtime: true
   })
 
   let referenceCamera = cameraPreset(view.camera, config)
@@ -198,7 +194,7 @@ export async function bootstrap(
           // Detach the request before it enters the session queue.
           const next = validateConfiguration(draft)
 
-          return getSessionManager().runAfterCancellingActiveSessions(
+          return core.getSessionManager().runAfterCancellingActiveSessions(
             () => core.getSystemContextSnapshot(),
             () => {
               assertLive()
@@ -208,7 +204,7 @@ export async function bootstrap(
 
               const prepared = buildSiteMeshes(next, geometry)
 
-              runTransaction(() =>
+              core.runTransaction(() =>
                 core.updateElementProperties([
                   {
                     elementId: configurationId,
@@ -236,7 +232,7 @@ export async function bootstrap(
       replay: (redo: boolean) => {
         assertLive()
 
-        return getSessionManager().runAfterCancellingActiveSessions(
+        return core.getSessionManager().runAfterCancellingActiveSessions(
           () => core.getSystemContextSnapshot(),
           async () => {
             assertLive()
@@ -266,7 +262,7 @@ export async function bootstrap(
       ) => {
         assertLive()
 
-        return getSessionManager().runAfterCancellingActiveSessions(
+        return core.getSessionManager().runAfterCancellingActiveSessions(
           () => core.getSystemContextSnapshot(),
           () => {
             assertLive()
@@ -487,8 +483,6 @@ export async function bootstrap(
         layer.dispose()
       } finally {
         await core.resetRuntime()
-        core.unregisterComponent(configurationType)
-        unregisterPropertyComponent(configurationType)
       }
     })
 
@@ -504,7 +498,7 @@ export async function bootstrap(
       backgroundColor: 0xe8ede4
     })
     core.sceneTreeInit()
-    runTransaction(() => {
+    core.runTransaction(() => {
       configurationId = core.createElement(
         {
           type: configurationType,

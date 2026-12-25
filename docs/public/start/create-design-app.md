@@ -59,7 +59,7 @@ This small queue is app-owned information. It uses the public Feature boundary
 for registration and disposal while keeping review meaning inside the app:
 
 ```ts
-import { defineFeature } from '@asyra/core'
+import core from '@asyra/core'
 
 type ReviewRecord = Readonly<{
   id: string
@@ -74,7 +74,7 @@ type ReviewInput = Readonly<{
 
 const records = new Map<string, ReviewRecord>()
 
-export const reviewQueue = defineFeature('app.reviewQueue', undefined, {
+export const reviewQueue = core.defineFeature('app.reviewQueue', undefined, {
   priority: 20,
   exclusive: true,
   api: {

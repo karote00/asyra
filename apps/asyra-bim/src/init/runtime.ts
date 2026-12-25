@@ -56,7 +56,7 @@ import {
   needsRecovery,
   retrySaving
 } from '@asyra/collaboration/document/recovery'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import type {
   CollaborationDebugHandle,
   CollaborationSessionState
@@ -677,7 +677,7 @@ export async function startModel(
       })
     })
 
-    // Core reset retires registered Features; composition is sealed after start.
+    // Core reset retires the remaining registered Features.
     core.setLoadSource({
       name: 'model-empty-document',
 

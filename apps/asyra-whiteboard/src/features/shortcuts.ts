@@ -1,4 +1,4 @@
-import { getSessionManager, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { INTERACTION_FEATURE } from './interaction'
 import type { SystemContextSnapshotWithDetail } from '@asyra/utils'
 import type { BoardController } from '../controllers/board'
@@ -66,7 +66,7 @@ export function registerBoardShortcuts(
   // Stop admitting input before controllers and providers begin teardown.
   return core.registerInputKeyCombinations(
     shortcutCombinations(scope, () =>
-      getSessionManager().isFeatureActive(INTERACTION_FEATURE)
+      core.getSessionManager().isFeatureActive(INTERACTION_FEATURE)
     )
   )
 }

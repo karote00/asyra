@@ -1,6 +1,6 @@
 import { subscribeToDiagnosticCounters } from '@asyra/utils'
 
-export { subscribeToEventBatches } from '@asyra/core'
+export { subscribeToEventBatches } from '@asyra/reactive-events'
 
 declare global {
   interface Window {

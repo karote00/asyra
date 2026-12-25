@@ -574,7 +574,7 @@ applyPreset(core, { profile?, defaults? })
 -> core.start()
 ```
 
-- Core owns one `RegistrationGraph` and the permanent composition lock.
+- Core owns one `RegistrationGraph` and the admission state for its runtime.
 - Preset owns deterministic pre-start composition and rollback coordination,
   but does not execute app customization or declare Core ready.
 - Profile selects engine policy only; defaults select official modules only.
@@ -600,14 +600,17 @@ applyPreset(core, { profile?, defaults? })
 - There is no semantic-equivalence or replace operation. A full implementation
   change is `unregister default -> define custom`; a non-equivalent structural
   change is `remove old relation -> define new relation`.
-- The bounded pre-start declarative property-type redefinition API defined in
+- The bounded declarative property-type redefinition API defined in
   `plans/completed/property-type-redefinition-plan.md` atomically rebuilds one
   config-mode schema/runtime definition without inferring semantic equivalence
   or adding a general registry replace operation. Constructor-mode types keep
   the existing unregister-then-define contract.
-- The first `core.start()` closes composition permanently before renderer side
-  effects and validates declared relations. Registration composition is not a
-  runtime mutation or migration mechanism.
+- `core.start()` suspends graph mutations before validation. It admits ordinary
+  registrations again when the runtime is ready, before publishing readiness.
+  A failed start leaves registration closed. Retirement closes the old instance.
+  Renderer and provider selection and Preset installation require an unstarted Core.
+- Live registration uses the same identities, graph and owner checks. Changes
+  to registrations leave document state and Undo history intact.
 
 ## Persistence and Loading
 

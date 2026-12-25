@@ -1,9 +1,8 @@
 import {
-  VECTOR_TOKENS,
   createOverlayLayerRegistration,
-  sortVectorItemsById,
   type OverlayCanvas
-} from '@asyra/core'
+} from '@asyra/render'
+import { VECTOR_TOKENS, sortVectorItemsById } from '@asyra/core'
 import type {
   RegisterRenderLayer,
   VectorNetwork,

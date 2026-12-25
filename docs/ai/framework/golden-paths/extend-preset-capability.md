@@ -2,7 +2,7 @@
 
 ## Preconditions
 
-- Customization is completed before the first `core.start()`.
+- Install Preset before the first `core.start()`. Customize through Core while registration is open.
 - The app knows the public component type, property type, feature name, render
   strategy key, or UI-property key it wants to change.
 - Persisted-data migration, when needed, remains app-owned and is registered
@@ -109,8 +109,8 @@ registrations that differ from the preset.
 
 ## Redefine Declarative Fixed Fields
 
-Use the public Core facade after preset composition and before the first
-`core.start()`. The getter returns a deeply detached, normalized, complete
+Use the public Core facade after preset composition when
+`core.isCompositionOpen()` is true. The getter returns a deeply detached, normalized, complete
 config-mode definition. The updater is synchronous and replaces the complete
 top-level field list; adding C and removing B does not tell the framework that
 their meanings are equivalent.
@@ -206,8 +206,8 @@ fall back to `CUSTOM`.
   `code` and structured `result`
 - cleanup failure leaves pending retry state; do not define a conflicting
   registration until cleanup succeeds
-- the first `core.start()` closes composition permanently, including when later
-  renderer initialization fails
+- Core admits ordinary registrations before startup and at readiness. Failed
+  initialization leaves registration closed.
 
 ## Verification Checklist
 

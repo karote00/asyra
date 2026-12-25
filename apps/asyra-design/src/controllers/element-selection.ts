@@ -1,4 +1,3 @@
-import { getFeatureRegistry } from '@asyra/core'
 import type { EVENT_OPTIONS, Rect } from '@asyra/utils'
 import { SelectionChannels } from '@asyra/preset'
 import core from '../contexts'
@@ -11,7 +10,7 @@ export const selectedElements = (): ReadonlySet<string> =>
   new Set<string>()
 
 function selectionCommands() {
-  return getFeatureRegistry().getAPI(FeatureNames.SELECTION) as Partial<
+  return core.getFeature(FeatureNames.SELECTION) as Partial<
     typeof selectionFeature.api
   >
 }

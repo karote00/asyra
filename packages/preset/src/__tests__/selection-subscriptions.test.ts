@@ -1,12 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import {
-  BaseSelection,
-  propertyRegistry,
-  renderSceneTreeStore,
-  renderSelectionStore,
-  uiContext
-} from '@asyra/core'
+import { BaseSelection } from '@asyra/selection'
+import { propertyRegistry, default as uiContext } from '@asyra/ui-context'
+import { renderSceneTreeStore, renderSelectionStore } from '@asyra/render'
 import {
   EntityTypes,
   PROPS_ACTIONS,

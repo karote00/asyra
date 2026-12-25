@@ -12,7 +12,7 @@ export function installCustomRenderer(
 ): { layer: SpatialLayer; dispose: () => void } {
   applyPreset(core, { profile: PresetProfiles.CUSTOM, defaults: [] })
   core.setRenderEngineProvider(provider)
-  core.defineSystemProperty(FRAME_REVISION, 0, { runtime: true, silent: true })
+  core.defineSystemProperty(FRAME_REVISION, 0, { runtime: true })
   let revision = 0
   let disposed = false
   const layer = new SpatialLayer(() => {

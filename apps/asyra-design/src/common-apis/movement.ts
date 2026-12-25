@@ -1,5 +1,5 @@
 import { PropertyTypes, type PositionData } from '@asyra/utils'
-import type { ComputedUpdateBatch } from '@asyra/core'
+import type { ComputedUpdateBatch } from '@asyra/scene-tree'
 import core from '../contexts'
 
 interface PositionUpdate {

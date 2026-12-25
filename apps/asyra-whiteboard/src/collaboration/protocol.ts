@@ -1,4 +1,4 @@
-import type { SharedPublication } from '@asyra/core/contracts'
+import type { SharedPublication } from '@asyra/factory'
 import type { PortableDocument } from '../persistence/document'
 import { readPortableDocument } from '../persistence/document'
 import { publicationChanges } from '../persistence/publication'

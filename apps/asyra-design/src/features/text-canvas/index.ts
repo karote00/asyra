@@ -1,5 +1,6 @@
+import core from '@asyra/core'
 import { defaultPrimaryTool } from '../../workspace-features'
-import { defineFeature } from '@asyra/core'
+
 import {
   rectFromPoints,
   type SystemContextSnapshot,
@@ -20,7 +21,7 @@ import {
   FEATURE_MOVEMENT_THRESHOLD
 } from '../../constants'
 
-export const textCanvasFeature = defineFeature(
+export const textCanvasFeature = core.defineFeature(
   FeatureNames.EDIT_TEXT,
   InputSystemEvents.INPUT_DOUBLE_CLICK,
   {
@@ -78,7 +79,7 @@ export const textCanvasFeature = defineFeature(
   }
 )
 
-export const createTextFeature = defineFeature(
+export const createTextFeature = core.defineFeature(
   FeatureNames.CREATE_TEXT,
   InputSystemEvents.INPUT_DRAG,
   {
@@ -145,7 +146,7 @@ export const createTextFeature = defineFeature(
   }
 )
 
-export const cancelTextToolFeature = defineFeature(
+export const cancelTextToolFeature = core.defineFeature(
   FeatureNames.CANCEL_TEXT,
   InputSystemEvents.INPUT_SHORTCUT_CANCEL,
   {

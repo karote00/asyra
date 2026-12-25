@@ -1,5 +1,4 @@
 import { expect, it, vi } from 'vitest'
-import { runTransaction } from '@asyra/core'
 import { createBoardController } from '../../controllers/board'
 import { createSession } from '../../init/session'
 import { createSelectionUpdate } from '../../render-layers/selection-contours'
@@ -123,7 +122,7 @@ it('keeps the visible label set, inspector and history consistent across a whole
   try {
     core.getCanvasBounds = () => ({ width: 800, height: 600 }) as DOMRect
     // A single setup transaction leaves room to observe the drag's history entry.
-    const ids = runTransaction(() =>
+    const ids = core.runTransaction(() =>
       Array.from({ length: 260 }, (_, i) =>
         commands.create('note', { x: 100 + 200 * i, y: 100, text: 'Note' })
       )

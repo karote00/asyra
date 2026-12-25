@@ -10,6 +10,14 @@ export class RenderStrategyRegistry {
 
   private strategies = new MapRegistry<string, RenderStrategy>()
 
+  private readonly listeners = new Set<(type: string) => void>()
+
+  onChange(listener: (type: string) => void): () => void {
+    this.listeners.add(listener)
+
+    return () => this.listeners.delete(listener)
+  }
+
   register(type: string, strategy: RenderStrategy): void {
     const batch = strategy.directPropertyBatch
     const keys = new Set(
@@ -25,6 +33,8 @@ export class RenderStrategyRegistry {
     if (batch && keys.size) {
       this.groups.set(type, { keys, update: batch.update })
     }
+
+    this.listeners.forEach((listener) => listener(type))
   }
 
   resolveDirectBatch(type: string, changes: readonly { key: string }[]) {
@@ -50,7 +60,13 @@ export class RenderStrategyRegistry {
   unregister(type: string): boolean {
     this.groups.delete(type)
 
-    return this.strategies.delete(type)
+    const removed = this.strategies.delete(type)
+
+    if (removed) {
+      this.listeners.forEach((listener) => listener(type))
+    }
+
+    return removed
   }
 
   get(type: string): RenderStrategy | undefined {

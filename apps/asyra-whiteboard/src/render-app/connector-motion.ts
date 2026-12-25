@@ -1,4 +1,4 @@
-import { RenderGraphics } from '@asyra/core'
+import { RenderGraphics } from '@asyra/render'
 import type { BoardRenderValues } from '../domain/content-bounds'
 import type { ArrowPresentation } from '../domain/arrow-label'
 

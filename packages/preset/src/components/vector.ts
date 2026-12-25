@@ -9,21 +9,23 @@ import {
 import type { FillAttrs, PositionData, StrokeAttrs } from '@asyra/utils'
 import core, {
   VECTOR_TOKENS,
+  isVectorAnchorNode as isAnchorNode,
+  sortVectorItemsById
+} from '@asyra/core'
+import {
   RenderGraphics,
   type MeshProjection,
   type MeshProjectionPaint,
-  isVectorAnchorNode as isAnchorNode,
-  sortVectorItemsById,
   type EvenOddSegment,
   type EvenOddShape
-} from '@asyra/core'
+} from '@asyra/render'
 import type {
   ComponentDefinition,
-  EngineNeutralRenderStrategy,
   VectorNetwork,
   VectorPointNode,
   VectorSegment
 } from '@asyra/core'
+import type { EngineNeutralRenderStrategy } from '@asyra/render'
 import {
   DEFAULT_VECTOR_FILLS,
   getRenderableFill,

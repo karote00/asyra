@@ -16,7 +16,10 @@ import {
   type ElementRawData
 } from '@asyra/utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { unregisterComponent as unregisterComponentDirect } from '../define-component.js'
+import {
+  defineComponent as defineComponentDirect,
+  unregisterComponent as unregisterComponentDirect
+} from '../define-component.js'
 import { Core } from '../core.js'
 import { expectRelationError } from './registration-test-utils.js'
 
@@ -52,7 +55,6 @@ const createCoreForTest = () => {
   })
 
   core.setupInputSystem = vi.fn()
-  core.initFeatureSystem = vi.fn()
   core.renderIsReady = vi.fn()
 
   return { core, props, sceneTree: ownedSceneTree }
@@ -105,8 +107,13 @@ const leavePropertyTargetPending = (
 describe('Core composition coordinator', () => {
   beforeEach(cleanup)
 
-  it('exposes app-friendly component, relation, render, UI, and metadata facades', () => {
+  it('supports component, relation, render, UI, and metadata APIs after startup', async () => {
     const { core } = createCoreForTest()
+
+    core.setRenderer({
+      init: async () => ({ canvas: null, instance: null })
+    } as never)
+    await core.start(document.createElement('div'), { width: 1, height: 1 })
 
     core.definePropertyComponent({ type: POSITION, defaults: { x: 0 } })
     core.definePropertyComponent({ type: FILLS, defaults: { color: 'red' } })
@@ -147,7 +154,7 @@ describe('Core composition coordinator', () => {
     expect(renderStrategyRegistry.get(SHAPE)).toBe(strategy)
     expect(core.unregisterRenderStrategy(SHAPE)).toBe(true)
 
-    propertyRegistry.register('composition-ui', { defaultValue: 0 })
+    core.defineUIProperty('composition-ui', { defaultValue: 0 })
     expect(core.unregisterUIProperty('composition-ui')).toBe(true)
     expect(propertyRegistry.get('composition-ui')).toBeUndefined()
   })
@@ -273,6 +280,59 @@ describe('Core composition coordinator', () => {
       core.getRegistration({ kind: 'render-strategy', key: SHAPE })
     ).toBeUndefined()
     expect(() => core.defineComponent(definition)).not.toThrow()
+  })
+
+  it('keeps a replacement independent of an earlier handle and captured method', () => {
+    const { core } = createCoreForTest()
+    const definition = { api: Object.freeze({ read: () => 42 }) }
+    const first = core.defineFeature(FEATURE, undefined, definition)
+    const read = first.api.read
+
+    expect(core.unregisterFeature(FEATURE)).toBe(true)
+    const second = core.defineFeature(FEATURE, undefined, definition)
+
+    expect(first.dispose()).toBe(false)
+    expect(read).toThrow('no longer registered')
+    expect(second.api.read()).toBe(42)
+    expect(second.dispose()).toBe(true)
+  })
+
+  it('preflights active features before removing any dependent registration', async () => {
+    const { core } = createCoreForTest()
+    const target = { kind: 'property', key: FILLS }
+    const registration = {
+      relations: [
+        {
+          name: 'source',
+          target,
+          onTargetUnregister: 'unregister-source' as const
+        }
+      ]
+    }
+
+    core.definePropertyComponent({ type: FILLS, defaults: {} })
+    core.defineUIProperty('composition-ui', {
+      defaultValue: null,
+      registration
+    })
+    const feature = core.defineFeature(FEATURE, undefined, {
+      task: async () => 42,
+
+      registration
+    })
+    const task = core.invokeFeatureTask(FEATURE, null)
+
+    expectRelationError(
+      () => core.unregisterPropertyType(FILLS),
+      'REGISTRATION_IN_USE'
+    )
+    expectRelationError(() => feature.dispose(), 'REGISTRATION_IN_USE')
+    expect(core.getRegistrationRelations()).toHaveLength(2)
+    expect(propertyRegistry.get('composition-ui')).toBeDefined()
+    await task
+    core.unregisterPropertyType(FILLS)
+    expect(core.getRegistrations()).toEqual([])
+    expect(feature.dispose()).toBe(false)
   })
 
   it('records definition-local owner metadata and recursively unregisters declared opaque dependents', () => {
@@ -684,6 +744,75 @@ describe('Core composition coordinator', () => {
     expect(getPropertyComponent(FILLS)).toBeDefined()
   })
 
+  it('uses the injected SceneTree for a component registered directly by its owner', () => {
+    const { core, sceneTree: scene } = createCoreForTest()
+
+    defineComponentDirect({
+      type: SHAPE,
+      idPrefix: SHAPE,
+      namePrefix: 'Shape',
+      properties: []
+    })
+    scene._deletedMap.set('saved', {
+      get: (key: string) => (key === 'type' ? SHAPE : 'saved')
+    } as never)
+    expect(core.unregisterComponent(SHAPE)).toBe(false)
+    expect(componentRegistry.has(SHAPE)).toBe(true)
+    scene._deletedMap.delete('saved')
+    expect(core.unregisterComponent(SHAPE)).toBe(true)
+  })
+
+  it('preserves component relations needed by retained elements', () => {
+    const { core, sceneTree: scene } = createCoreForTest()
+
+    core.definePropertyComponent({ type: FILLS, defaults: {} })
+    core.defineComponent({
+      type: SHAPE,
+      idPrefix: SHAPE,
+      namePrefix: 'Shape',
+      properties: [{ name: 'fills', type: FILLS }]
+    })
+    scene._deletedMap.set('saved', {
+      get: (key: string) => (key === 'type' ? SHAPE : 'saved')
+    } as never)
+
+    expectRelationError(
+      () => core.unregisterComponent(SHAPE),
+      'REGISTRATION_IN_USE'
+    )
+    expectRelationError(
+      () => core.removeComponentPropertyRelation(SHAPE, 'fills'),
+      'REGISTRATION_IN_USE'
+    )
+    expectRelationError(
+      () => core.unregisterPropertyType(FILLS),
+      'REGISTRATION_IN_USE'
+    )
+    expect(core.getComponentPropertyRelations(SHAPE)).toHaveLength(1)
+  })
+
+  it('refuses low-level cleanup of a linked property and releases standalone identities', () => {
+    const { core } = createCoreForTest()
+
+    core.definePropertyComponent({ type: FILLS, defaults: {} })
+    core.defineComponent({
+      type: SHAPE,
+      idPrefix: SHAPE,
+      namePrefix: 'Shape',
+      properties: [{ name: 'fills', type: FILLS }]
+    })
+    expectRelationError(
+      () => core.unregisterPropertyRegistration(FILLS),
+      'REGISTRATION_IN_USE'
+    )
+    expect(core.getPropertyComponent(FILLS)).toBeDefined()
+    core.removeComponentPropertyRelation(SHAPE, 'fills')
+    expect(core.unregisterPropertyRegistration(FILLS).ok).toBe(true)
+    expect(
+      core.getRegistration({ kind: 'property', key: FILLS })
+    ).toBeUndefined()
+  })
+
   it('uses the injected SceneTree to block active component relation mutations', () => {
     const { core, sceneTree: ownedSceneTree } = createCoreForTest()
 
@@ -726,7 +855,7 @@ describe('Core composition coordinator', () => {
     expect(core.getComponentPropertyRelations(SHAPE)).toHaveLength(1)
   })
 
-  it('permanently closes composition at first start entry even when renderer init fails', async () => {
+  it('keeps composition closed after renderer initialization fails', async () => {
     const { core } = createCoreForTest()
 
     core.definePropertyComponent({ type: FILLS, defaults: {} })

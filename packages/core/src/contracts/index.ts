@@ -1,12 +1,4 @@
 export { ComputedFieldSelectionLimits } from '../types/scene-tree.js'
-export { EventTypes } from '@asyra/reactive-events'
-
-export type {
-  SharedPublication,
-  SharedPublicationBatch,
-  SharedPublicationDelivery,
-  SharedPublicationSlice
-} from '@asyra/factory'
 
 export type {
   ApplyRemoteCanonicalChangeSlicesInput,

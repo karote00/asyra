@@ -59,6 +59,9 @@
 - The existing `commit-current` policy finalizes the latest movement on Escape,
   tool switching, pointer cancellation or interruption by another command.
   Undo during movement can replay that gesture through Redo.
+- The drag-start mapping clears the live pressed and dragging flags on
+  pointer cancellation. The session finalizes from its last successful
+  sample so the cancellation event cannot displace the preview.
 - A rejected end or rollback restores displaced local presentation fields.
   Factory owns rollback of canonical writes and selection. No manual history
   record, document snapshot or peer geometry is stored in Awareness.

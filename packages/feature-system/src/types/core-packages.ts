@@ -13,9 +13,12 @@ export interface InputSystemLike {
   ): boolean
 }
 
-/** Minimal system context interface - getSystemContextSnapshot() */
+/** Mapped fields at receipt and the remaining context at execution. */
 export interface SystemContextLike {
-  getSystemContextSnapshot?(): SystemContextSnapshot
+  getManagedProperty?<T>(key: string): T | undefined
+  getSystemContextSnapshot?(
+    exclude?: ReadonlySet<string>
+  ): Partial<SystemContextSnapshot>
 }
 
 /** Core packages passed to feature-system via setCorePackages */

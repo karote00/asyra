@@ -22,6 +22,7 @@ import { CLICK_THRESHOLD, CLEAR_KEY_TIME } from './constants.js'
 import { InputEventCombo } from './event-mappings.js'
 import { InputSystemRegistry } from './registry.js'
 import { attachInputScope, inputOwner } from './input-scope.js'
+import { PointerPress } from './pointer-press.js'
 import keymap, { KeyMap } from './keymap.js'
 
 type Callback = (raw: RawInputEvent) => void | Promise<void>
@@ -29,6 +30,10 @@ type Combinations = Record<string, string[]>
 
 const WHEEL_EVENT_OPTIONS: AddEventListenerOptions = { passive: false }
 const POINTER_KEYS = new Set<string>(Object.values(PointerKey))
+
+function reportInputError(error: unknown) {
+  console.error('Error in async input system callback:', error)
+}
 
 const getMouseButton = (button: number): MouseButton => {
   switch (button) {
@@ -79,6 +84,10 @@ class InputSystem {
   private dragDistance = 0
 
   private _startPos: MouseData | null
+
+  private pendingPointerId?: number
+
+  private press?: PointerPress
 
   private pointerInputBlocked: boolean
 
@@ -228,6 +237,10 @@ class InputSystem {
     AddEventListenerOptions?
   ][] {
     return [
+      [
+        'pointerdown',
+        this.browserListener(this.identifyPointer as EventListener)
+      ],
       [
         'mousedown',
         this.browserListener(this.handleMouseDown as EventListener)
@@ -601,6 +614,13 @@ class InputSystem {
     }
   }
 
+  // Pointer events identify the press. Mouse mappings still own action dispatch.
+  private identifyPointer = (event: PointerEvent) => {
+    if (event.isPrimary && !this.pointerInputBlocked) {
+      this.pendingPointerId = event.pointerId
+    }
+  }
+
   private handleMouseDown = (event: MouseEvent) => {
     this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
@@ -611,6 +631,17 @@ class InputSystem {
     const key = this.getMouseEventKey(button, 'Down')
 
     if (key) {
+      // Additional buttons on the same pointer do not start another pointer stream.
+      if (
+        !this.press ||
+        this.pendingPointerId !== undefined ||
+        this.activeKeys.has(key)
+      ) {
+        this.press?.release()
+        this.press = new PointerPress(this.pendingPointerId)
+        this.pendingPointerId = undefined
+      }
+
       this.dragDistance = 0
       this._startPos = {
         clientX: event.clientX,
@@ -646,6 +677,9 @@ class InputSystem {
       this.activeKeys.add(key)
       this.activeKeys.delete(key.replace('Up', 'Down'))
       this._startPos = null
+      if (!event.buttons) {
+        this.releasePress()
+      }
 
       this.checkCombinations(InputType.POINTER, {
         ...DefaultPointerEventData,
@@ -796,6 +830,10 @@ class InputSystem {
             pointer: pointerData
           }
 
+          if (type === InputType.POINTER && this.press) {
+            raw.onPointerCancel = this.press.subscribe
+          }
+
           if (combo.detail) {
             raw.detail = combo.detail
           }
@@ -846,9 +884,7 @@ class InputSystem {
 
         // If callback returns a promise, catch any errors
         if (result instanceof Promise) {
-          result.catch((error) => {
-            console.error('Error in async input system callback:', error)
-          })
+          result.catch(reportInputError)
         }
       })
     }
@@ -932,9 +968,29 @@ class InputSystem {
     this.clearPointerState()
   }
 
-  private releasePointer = () => this.clearPointerState()
+  private releasePointer = (event: Event) => {
+    const press = this.press
 
-  private clearPointerState() {
+    if (press && !press.matches(event as PointerEvent)) {
+      return
+    }
+
+    this.clearPointerState(event.type === 'pointercancel')
+  }
+
+  private releasePress(cancelled = false) {
+    const press = this.press
+
+    this.pendingPointerId = undefined
+    this.press = undefined
+    if (cancelled) {
+      void press?.cancel().catch(reportInputError)
+    } else {
+      press?.release()
+    }
+  }
+
+  private clearPointerState(cancelled = false) {
     this._startPos = null
 
     for (const key of Array.from(this.activeKeys)) {
@@ -943,6 +999,8 @@ class InputSystem {
         this.clearTimer(key)
       }
     }
+
+    this.releasePress(cancelled)
   }
 
   private isPointerKey(key: string) {
@@ -979,7 +1037,7 @@ class InputSystem {
     this.activeKeys.clear()
     this.heldKeyboardKeys.clear()
     this.combinations = {}
-    this._startPos = null
+    this.clearPointerState()
     this.pointerInputBlocked = false
     this.pointerCaptureId = null
   }

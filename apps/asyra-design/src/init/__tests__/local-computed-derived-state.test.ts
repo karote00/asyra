@@ -54,8 +54,12 @@ const mocks = vi.hoisted(() => ({
   buildVectorIconPath: vi.fn()
 }))
 
-vi.mock('@asyra/core', () => ({
-  VECTOR_TOKENS: { POINT: { TARGET: { ANCHOR: 'anchor' } } },
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  VECTOR_TOKENS: { POINT: { TARGET: { ANCHOR: 'anchor' } } }
+}))
+vi.mock('@asyra/reactive-events', async (original) => ({
+  ...(await original<typeof import('@asyra/reactive-events')>()),
   EventTypes: {
     UPDATE_COMPUTED_DATA: 'updateComputedData',
     UPDATE_COMPUTED_DATA_PATCH: 'updateComputedDataPatch'

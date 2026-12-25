@@ -2,7 +2,7 @@ import {
   createMeshProjection,
   type MeshProjection,
   type RenderGraphics
-} from '@asyra/core'
+} from '@asyra/render'
 import type { BoardRenderValues } from '../domain/content-bounds'
 import type { Point } from '../domain/model'
 

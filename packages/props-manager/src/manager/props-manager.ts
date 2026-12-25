@@ -1,3 +1,4 @@
+import { defaultPropertyRegistries } from '../registries/property-registries.js'
 import {
   applyPropertyFields,
   setPropertyField,
@@ -67,11 +68,8 @@ import {
 import type { PropertyComponentConstructor } from '../components/index.js'
 import {
   arePropertyChildRelationsEqual,
-  getPropertyComponent,
   getPropertyComponentBatchRebindableRelation,
-  getPropertyComponentCanonicalChildRelation,
   getPropertyComponentConfigDefinition,
-  getPropertyComponentRegistrationRevision,
   isPropertyComponentBatchRebindable,
   resolvePropertyComponentConfigRoles,
   type PropertyChildRelationDefinition
@@ -81,11 +79,7 @@ import elementPropertyRegistry, {
   type PropertyDefinition
 } from '../registries/property-definition.js'
 import { isRuntimePropertyFieldValueValid } from '../registries/property-value-kind.js'
-import {
-  getPropertySchemaRegistrationRevision,
-  getRegisteredPropertySchema,
-  runWithPropertySchemaResolver
-} from '../registries/property-schema.js'
+import { runWithPropertySchemaResolver } from '../registries/property-schema.js'
 import {
   runWithPropertyComponentAccessor,
   setComponentAccessor,
@@ -553,8 +547,10 @@ class PropsManager {
 
   private propertyStateRevision = 0
 
-  constructor() {
+  constructor(readonly registries = defaultPropertyRegistries) {
     this.componentAccessor = {
+      registries,
+
       getPropertyById: (propertyId) =>
         this.resolvePropertyForComponent(propertyId),
 
@@ -582,6 +578,7 @@ class PropsManager {
           [key]: clonePropsValue(value)
         }
         validatePropertyInheritanceGraph(
+          this.registries,
           records,
           (id) => records[id] ?? this._components.get(id)?.save()
         )
@@ -617,7 +614,7 @@ class PropsManager {
     const type = component.get('type')
     const relation =
       typeof type === 'string'
-        ? getPropertyComponentCanonicalChildRelation(type)
+        ? this.registries.components.getCanonicalChildRelation(type)
         : undefined
     const raw =
       sourceSnapshot ??
@@ -802,7 +799,7 @@ class PropsManager {
         return
       }
 
-      if (!getPropertyComponent(rawType)) {
+      if (!this.registries.components.get(rawType)) {
         diagnostics.push({
           path: `props.${componentId}.type`,
           message: `Skipped unregistered property component type "${rawType}" during load`
@@ -823,8 +820,8 @@ class PropsManager {
       } as PropertyComponentRawData
     })
 
-    validatePropertyInheritanceGraph(sanitized)
-    validatePropertyInheritanceCycles(sanitized)
+    validatePropertyInheritanceGraph(this.registries, sanitized)
+    validatePropertyInheritanceCycles(this.registries, sanitized)
 
     return this.createLoadValidationResult(sanitized, diagnostics)
   }
@@ -844,7 +841,7 @@ class PropsManager {
     Object.keys(validated).forEach((componentId) => {
       const newProperty = runWithPropertyComponentAccessor(
         this.componentAccessor,
-        () => createProperty(validated[componentId])
+        () => createProperty(validated[componentId], this.registries)
       ) as PropertyComponentInstanceTypes
 
       this.addToMap(newProperty)
@@ -874,7 +871,7 @@ class PropsManager {
     definitions.forEach((definition) => {
       assertRuntimePropertyFields(
         data,
-        definition.schema ?? getRegisteredPropertySchema(definition.type),
+        definition.schema ?? this.registries.schemas.get(definition.type),
         definition.name
       )
     })
@@ -940,7 +937,7 @@ class PropsManager {
       const type = component?.get('type')
       const relation =
         typeof type === 'string'
-          ? getPropertyComponentCanonicalChildRelation(type)
+          ? this.registries.components.getCanonicalChildRelation(type)
           : undefined
 
       if (component && relation?.key === change.key) {
@@ -1205,7 +1202,7 @@ class PropsManager {
       return existing
     }
 
-    const constructor = getPropertyComponent(type)
+    const constructor = this.registries.components.get(type)
 
     if (!type || !constructor) {
       throw new Error(
@@ -1214,11 +1211,11 @@ class PropsManager {
     }
 
     const componentRegistrationRevision =
-      getPropertyComponentRegistrationRevision(type)
+      this.registries.components.getRegistrationRevision(type)
     const schemaRegistrationRevision =
-      getPropertySchemaRegistrationRevision(type)
+      this.registries.schemas.getRegistrationRevision(type)
     const childRelation = snapshotPropertyChildRelation(
-      getPropertyComponentCanonicalChildRelation(type)
+      this.registries.components.getCanonicalChildRelation(type)
     )
     const batchRebindableRelation =
       getPropertyComponentBatchRebindableRelation(constructor)
@@ -1232,12 +1229,13 @@ class PropsManager {
       )
     }
 
-    const schema = snapshotPropertySchema(getRegisteredPropertySchema(type))
+    const schema = snapshotPropertySchema(this.registries.schemas.get(type))
 
     if (
-      getPropertyComponentRegistrationRevision(type) !==
+      this.registries.components.getRegistrationRevision(type) !==
         componentRegistrationRevision ||
-      getPropertySchemaRegistrationRevision(type) !== schemaRegistrationRevision
+      this.registries.schemas.getRegistrationRevision(type) !==
+        schemaRegistrationRevision
     ) {
       throw new Error(
         `[PropsManager] Property creation registration changed for "${type}"`
@@ -1800,7 +1798,8 @@ class PropsManager {
           : ''
       let registrationContract = registrationContractByType.get(type)
       const constructor =
-        registrationContract?.constructor ?? getPropertyComponent(type)
+        registrationContract?.constructor ??
+        this.registries.components.get(type)
 
       if (!isRecord(component) || !type || !constructor) {
         throw new Error(
@@ -1810,11 +1809,11 @@ class PropsManager {
 
       if (!registrationContract) {
         const componentRegistrationRevision =
-          getPropertyComponentRegistrationRevision(type)
+          this.registries.components.getRegistrationRevision(type)
         const schemaRegistrationRevision =
-          getPropertySchemaRegistrationRevision(type)
+          this.registries.schemas.getRegistrationRevision(type)
         const childRelation = snapshotPropertyChildRelation(
-          getPropertyComponentCanonicalChildRelation(type)
+          this.registries.components.getCanonicalChildRelation(type)
         )
         const batchRebindableRelation =
           getPropertyComponentBatchRebindableRelation(constructor)
@@ -1831,12 +1830,12 @@ class PropsManager {
           )
         }
 
-        const schema = snapshotPropertySchema(getRegisteredPropertySchema(type))
+        const schema = snapshotPropertySchema(this.registries.schemas.get(type))
 
         if (
-          getPropertyComponentRegistrationRevision(type) !==
+          this.registries.components.getRegistrationRevision(type) !==
             componentRegistrationRevision ||
-          getPropertySchemaRegistrationRevision(type) !==
+          this.registries.schemas.getRegistrationRevision(type) !==
             schemaRegistrationRevision
         ) {
           throw new Error(
@@ -1878,6 +1877,7 @@ class PropsManager {
     })
 
     validatePropertyInheritanceGraph(
+      this.registries,
       Object.fromEntries(componentById),
       (id) => componentById.get(id) ?? this.getPropertyById(id)?.save()
     )
@@ -2065,6 +2065,7 @@ class PropsManager {
     )
 
     validatePropertyInheritanceGraph(
+      this.registries,
       inheritedRecords,
       (id) => inheritedRecords[id] ?? this.getPropertyById(id)?.save()
     )
@@ -2172,7 +2173,7 @@ class PropsManager {
       if (
         typeof component.type !== 'string' ||
         component.type.length === 0 ||
-        !getPropertyComponent(component.type)
+        !this.registries.components.get(component.type)
       ) {
         throw new Error(
           `[PropsManager] Active property batch has invalid component "${component.id ?? ''}"`
@@ -2220,9 +2221,8 @@ class PropsManager {
       }
 
       visitedComponentIds.add(componentId)
-      const childRelation = getPropertyComponentCanonicalChildRelation(
-        component.type
-      )
+      const childRelation =
+        this.registries.components.getCanonicalChildRelation(component.type)
       const inheritedDependencies = readPropertyInheritanceDependencies(
         component as unknown as Record<string, unknown>,
         childRelation?.key
@@ -2419,7 +2419,7 @@ class PropsManager {
 
           if (
             snapshot &&
-            getPropertyComponentCanonicalChildRelation(snapshot.type)
+            this.registries.components.getCanonicalChildRelation(snapshot.type)
           ) {
             component.load(clonePropsValue(snapshot))
             this.refreshRelationshipOwnerEdges(component, snapshot)
@@ -2509,7 +2509,7 @@ class PropsManager {
         )
       }
 
-      if (!getPropertyComponent(component.type)) {
+      if (!this.registries.components.get(component.type)) {
         throw new Error(
           `[PropsManager] Invalid property restore: unregistered property type "${component.type}"`
         )
@@ -2567,6 +2567,7 @@ class PropsManager {
     })
 
     validatePropertyInheritanceGraph(
+      this.registries,
       Object.fromEntries(componentById),
       (id) => componentById.get(id) ?? this.getPropertyById(id)?.save()
     )
@@ -2584,9 +2585,8 @@ class PropsManager {
       }
 
       reachableSnapshotIds.add(componentId)
-      const childRelation = getPropertyComponentCanonicalChildRelation(
-        component.type
-      )
+      const childRelation =
+        this.registries.components.getCanonicalChildRelation(component.type)
       const inheritedDependencies = readPropertyInheritanceDependencies(
         component as unknown as Record<string, unknown>,
         childRelation?.key
@@ -2701,6 +2701,7 @@ class PropsManager {
     )
 
     validatePropertyInheritanceGraph(
+      this.registries,
       Object.fromEntries(snapshotById),
       (id) => snapshotById.get(id) ?? this.getPropertyById(id)?.save()
     )
@@ -2742,7 +2743,7 @@ class PropsManager {
 
         const component = runWithPropertyComponentAccessor(
           this.componentAccessor,
-          () => createProperty(data)
+          () => createProperty(data, this.registries)
         )
 
         if (
@@ -2877,7 +2878,10 @@ class PropsManager {
 
     return constructor
       ? createPropertyWithConstructor(data, constructor)
-      : (createProperty(data) as PropertyComponentInstanceTypes)
+      : (createProperty(
+          data,
+          this.registries
+        ) as PropertyComponentInstanceTypes)
   }
 
   private stagePropertyCreation(
@@ -2920,15 +2924,19 @@ class PropsManager {
   ): void {
     registrationContracts.forEach((registrationContract) => {
       const currentChildRelation = snapshotPropertyChildRelation(
-        getPropertyComponentCanonicalChildRelation(registrationContract.type)
+        this.registries.components.getCanonicalChildRelation(
+          registrationContract.type
+        )
       )
 
       if (
-        getPropertyComponentRegistrationRevision(registrationContract.type) !==
-          registrationContract.componentRegistrationRevision ||
-        getPropertySchemaRegistrationRevision(registrationContract.type) !==
-          registrationContract.schemaRegistrationRevision ||
-        getPropertyComponent(registrationContract.type) !==
+        this.registries.components.getRegistrationRevision(
+          registrationContract.type
+        ) !== registrationContract.componentRegistrationRevision ||
+        this.registries.schemas.getRegistrationRevision(
+          registrationContract.type
+        ) !== registrationContract.schemaRegistrationRevision ||
+        this.registries.components.get(registrationContract.type) !==
           registrationContract.constructor ||
         !arePropertyChildRelationsEqual(
           currentChildRelation,
@@ -2936,7 +2944,7 @@ class PropsManager {
         ) ||
         !isEqual(
           snapshotPropertySchema(
-            getRegisteredPropertySchema(registrationContract.type)
+            this.registries.schemas.get(registrationContract.type)
           ),
           registrationContract.schema
         ) ||
@@ -3084,7 +3092,7 @@ class PropsManager {
 
       return registrationContract
         ? registrationContract.schema
-        : getRegisteredPropertySchema(type)
+        : this.registries.schemas.get(type)
     }
 
     const deferredTypes = new Set(
@@ -3329,7 +3337,7 @@ class PropsManager {
       (type) =>
         batch.activeSchemaByType.has(type)
           ? batch.activeSchemaByType.get(type)
-          : getRegisteredPropertySchema(type),
+          : this.registries.schemas.get(type),
       () => {
         batch.existingUpdates
           .slice()
@@ -3435,7 +3443,7 @@ class PropsManager {
         if (typeof type === 'string' && !activeSchemaByType.has(type)) {
           activeSchemaByType.set(
             type,
-            snapshotPropertySchema(getRegisteredPropertySchema(type))
+            snapshotPropertySchema(this.registries.schemas.get(type))
           )
         }
       })
@@ -3976,7 +3984,10 @@ class PropsManager {
       type: string
     ): ReturnType<typeof getPropertyComponentConfigDefinition> => {
       if (!configByType.has(type)) {
-        configByType.set(type, getPropertyComponentConfigDefinition(type))
+        configByType.set(
+          type,
+          this.registries.components.getConfigDefinition(type)
+        )
       }
 
       return configByType.get(type)
@@ -6164,6 +6175,7 @@ class PropsManager {
     }
 
     validatePropertyInheritanceGraph(
+      this.registries,
       Object.fromEntries(inheritanceCandidates),
       (propertyId) =>
         createdComponents.get(propertyId) ?? captureActiveSnapshot(propertyId)
@@ -6446,7 +6458,7 @@ class PropsManager {
         const type = component.get('type')
         const relation =
           typeof type === 'string'
-            ? getPropertyComponentCanonicalChildRelation(type)
+            ? this.registries.components.getCanonicalChildRelation(type)
             : undefined
         const indexedChildIds = this.relationshipChildIdsByOwnerId.get(ownerId)
         const indexedAffected =
@@ -7764,7 +7776,7 @@ class PropsManager {
         if (!childRelationByType.has(property.type)) {
           childRelationByType.set(
             property.type,
-            getPropertyComponentCanonicalChildRelation(property.type)
+            this.registries.components.getCanonicalChildRelation(property.type)
           )
         }
 

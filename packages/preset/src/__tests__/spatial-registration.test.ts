@@ -1,6 +1,6 @@
 import { RecordingRenderEngine } from '@asyra/render-engine/testing'
 import { expect, it, vi } from 'vitest'
-import core, { runTransaction } from '@asyra/core'
+import core from '@asyra/core'
 import { RenderGraphics, RenderMesh } from '@asyra/render'
 import {
   registerSpatialMesh,
@@ -139,10 +139,8 @@ it('rejects invalid runtime property writes and restores defaults on invalid loa
 })
 
 it('hands successful definition cleanup to the ordinary Core lifetime', async () => {
-  const { getPropertyComponent } = await import('@asyra/core')
-
   registerSpatialMesh(core)
-  expect(getPropertyComponent(SPATIAL_MESH_PROPERTY)).toBeDefined()
+  expect(core.getPropertyComponent(SPATIAL_MESH_PROPERTY)).toBeDefined()
   core.setRenderEngineProvider(() => {
     const engine = new RecordingRenderEngine({ name: 'spatial-model-lifetime' })
     const initialize = engine.initialize.bind(engine)
@@ -160,7 +158,7 @@ it('hands successful definition cleanup to the ordinary Core lifetime', async ()
     props: {}
   })
   await core.start(document.createElement('div'), { width: 100, height: 100 })
-  const id = runTransaction(() =>
+  const id = core.runTransaction(() =>
     core.createElement({ type: SPATIAL_MESH_COMPONENT, name: 'Mesh test' })
   )
 
@@ -168,8 +166,9 @@ it('hands successful definition cleanup to the ordinary Core lifetime', async ()
   const saved = await core.save()
 
   expect(saved.sceneTree.elements[id].type).toBe(SPATIAL_MESH_COMPONENT)
-  await core.resetRuntime()
-  expect(getPropertyComponent(SPATIAL_MESH_PROPERTY)).toBeUndefined()
+  const next = await core.resetRuntime()
+
+  expect(next.getPropertyComponent(SPATIAL_MESH_PROPERTY)).toBeUndefined()
 })
 
 it('keeps mesh field delivery independent of caller snapshots and clears removed optional fields', () => {

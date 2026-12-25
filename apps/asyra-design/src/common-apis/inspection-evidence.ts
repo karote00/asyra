@@ -2,10 +2,10 @@ import core from '../contexts'
 import { GROUP_RENDER_STRATEGY } from '@asyra/preset'
 import {
   EventTypes,
-  renderStrategyRegistry,
   subscribeToEventBatches,
   subscribeToFileLoadComplete
-} from '@asyra/core'
+} from '@asyra/reactive-events'
+import { renderStrategyRegistry } from '@asyra/render'
 import {
   SharedDataChannelNames,
   SCENE_TREE_ACTIONS,

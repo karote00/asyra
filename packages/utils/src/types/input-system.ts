@@ -13,6 +13,10 @@ export interface RawInputEvent {
   keys: KeyboardKey[]
   modifiers: ModifierKeys
   pointer: PointerEventData
+  /** Subscribe during input receipt. A normal release drops the subscription. */
+  onPointerCancel?: (
+    listener: (reason: 'pointercancel') => void | Promise<void>
+  ) => () => void
   /** Present only for opt-in held keyboard registrations. */
   keyboard?: {
     phase: 'down' | 'up' | 'cancel'

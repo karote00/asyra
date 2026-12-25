@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SystemContextSnapshot } from '@asyra/utils'
-import core from '@asyra/core'
+const { default: core } =
+  await vi.importActual<typeof import('@asyra/core')>('@asyra/core')
+
 import { GROUP_COMPONENT_DEFINITION } from '@asyra/preset'
 
 const mocks = vi.hoisted(() => ({
@@ -15,20 +17,23 @@ const mocks = vi.hoisted(() => ({
   >(),
   getSelectedIds: vi.fn(() => ['container']),
   getElementType: vi.fn(() => 'custom-group'),
-  isContainerType: vi.fn<typeof core.isContainerType>(() => true),
+  isContainerType: vi.fn<typeof import('@asyra/core').default.isContainerType>(
+    () => true
+  ),
   getPathEditingMode: vi.fn(() => false),
   resolveChild: vi.fn(() => 'child' as string | null),
   selectElements: vi.fn(),
   updateHoveredElementId: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  default: {
+    defineFeature: (name: string, _event: string, definition: never) => {
+      mocks.definitions.set(name, definition)
 
-  defineFeature: (name: string, _event: string, definition: never) => {
-    mocks.definitions.set(name, definition)
-
-    return { api: {}, dispose: vi.fn() }
+      return { api: {}, dispose: vi.fn() }
+    }
   }
 }))
 vi.mock('../../../common-apis', () => ({

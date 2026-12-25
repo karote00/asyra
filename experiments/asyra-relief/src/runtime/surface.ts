@@ -9,7 +9,7 @@ export function configure(input = false) {
     profile: PresetProfiles.CUSTOM,
     defaults: input ? [PresetDefaults.INPUT] : []
   })
-  core.defineSystemProperty(layerKey, 0, { runtime: true, silent: true })
+  core.defineSystemProperty(layerKey, 0, { runtime: true })
   let revision = 0
 
   return () => core.setSystemProperty(layerKey, ++revision)

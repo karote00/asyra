@@ -13,6 +13,7 @@ import {
   getCanvasPosition,
   getContentsPanel,
   getElementCount,
+  getUndoHistoryDepth,
   getPersistedDocumentCheckpoint,
   getPropertiesPanel,
   getSelectedElementClientCenter,
@@ -935,14 +936,9 @@ const getUndoDepth = (page: Page) =>
       return performanceProfile.readHistoryDepth()
     }
 
-    return (
-      (
-        (await import('../src/testing/runtime-access')).core.deps.factory
-          .transact as unknown as {
-          undoStack?: unknown[]
-        }
-      ).undoStack?.length ?? 0
-    )
+    const { core } = await import('../src/testing/runtime-access')
+
+    return core.getUndoHistoryDepth()
   })
 
 const captureTransactionStatuses = (page: Page) =>
@@ -3438,11 +3434,7 @@ test('pen drag-to-add commits topology and curve frames together on release', as
         anchorCount: 1,
         segmentCount: 0
       })
-    const undoDepthBeforeDrag = await first.evaluate(
-      async () =>
-        (await import('../src/testing/runtime-access')).core?.deps?.factory
-          ?.transact?.undoStack?.length ?? 0
-    )
+    const undoDepthBeforeDrag = await getUndoHistoryDepth(first)
 
     await first.mouse.move(secondPoint.x, secondPoint.y)
     const beforeDrag = await getCanonicalSnapshot(second)
@@ -3499,11 +3491,7 @@ test('pen drag-to-add commits topology and curve frames together on release', as
       )
     }
 
-    const undoDepthAfterDrag = await first.evaluate(
-      async () =>
-        (await import('../src/testing/runtime-access')).core?.deps?.factory
-          ?.transact?.undoStack?.length ?? 0
-    )
+    const undoDepthAfterDrag = await getUndoHistoryDepth(first)
 
     if (undoDepthAfterDrag !== undoDepthBeforeDrag + 1) {
       const firstOutcomes = await getPublicationOutcomes(first)
@@ -3546,14 +3534,14 @@ test('pen drag-to-add commits topology and curve frames together on release', as
       const publications = await getFactoryPublicationShapes(first)
       const undoXChanges = await getFactoryUndoXChanges(first)
       const firstHistoryState = await first.evaluate(async () => {
-        const transact = (await import('../src/testing/runtime-access')).core
-          ?.deps?.factory?.transact
+        const { core } = await import('../src/testing/runtime-access')
+        const transact = core.deps.factory.transact
 
         return {
           inRedo: transact?.inRedo,
           inUndo: transact?.inUndo,
           redoDepth: transact?.redoStack?.length ?? 0,
-          undoDepth: transact?.undoStack?.length ?? 0
+          undoDepth: core.getUndoHistoryDepth()
         }
       })
 

@@ -1,8 +1,9 @@
+import core from '@asyra/core'
 import {
   featureEnabled,
   type DisabledCommandBehavior
 } from '../../workspace-features'
-import { defineFeature } from '@asyra/core'
+
 import type { SystemContextSnapshotWithDetail } from '@asyra/utils'
 import {
   hierarchyApis,
@@ -101,7 +102,7 @@ export const groupCommandFeatureDefinition = {
   }
 }
 
-export const groupCommandFeature = defineFeature(
+export const groupCommandFeature = core.defineFeature(
   FeatureNames.GROUP_ELEMENTS,
   InputSystemEvents.INPUT_SHORTCUT_GROUP,
   groupCommandFeatureDefinition

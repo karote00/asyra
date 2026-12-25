@@ -64,6 +64,22 @@ describe('immediate Feature execution through existing session settlement', () =
 
   const emit = (event: string) => input.listeners.get(event)?.(raw)
 
+  it('keeps disabled commands and session starts out of the interaction queue', async () => {
+    runtime.defineFeature('command', 'command', { execution: () => ({}) })
+    runtime.defineFeature('drag', 'drag', { session: { onStart: () => ({}) } })
+    const registry = runtime.getFeatureRegistry()
+
+    registry.setInteractionEnabled('command', false)
+    registry.setInteractionEnabled('drag', false)
+    await emit('command')
+    await emit('drag.start')
+    expect(queueAdmissions).not.toHaveBeenCalled()
+    registry.setInteractionEnabled('drag', true)
+    await emit('drag.start')
+    expect(queueAdmissions).toHaveBeenCalledOnce()
+    await emit('drag.end')
+  })
+
   it('starts idle execution synchronously without entering the queue and ignores overlap', async () => {
     const gate = deferred(),
       calls: string[] = []

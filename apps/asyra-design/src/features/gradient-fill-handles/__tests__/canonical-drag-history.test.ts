@@ -35,17 +35,18 @@ const mocks = vi.hoisted(() => ({
   updateFillField: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  default: {
+    defineFeature: (
+      name: string,
+      _event: unknown,
+      definition: CapturedSessionDefinition
+    ) => {
+      mocks.definitions.set(name, definition)
 
-  defineFeature: (
-    name: string,
-    _event: unknown,
-    definition: CapturedSessionDefinition
-  ) => {
-    mocks.definitions.set(name, definition)
-
-    return { api: {}, dispose: vi.fn() }
+      return { api: {}, dispose: vi.fn() }
+    }
   }
 }))
 

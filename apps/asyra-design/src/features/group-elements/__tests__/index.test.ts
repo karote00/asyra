@@ -20,9 +20,9 @@ const mocks = vi.hoisted(() => ({
   ungroupElement: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-  defineFeature: mocks.defineFeature
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  default: { defineFeature: mocks.defineFeature }
 }))
 
 vi.mock('../../../common-apis', () => ({

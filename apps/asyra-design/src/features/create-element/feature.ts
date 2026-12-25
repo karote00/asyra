@@ -1,3 +1,4 @@
+import core from '@asyra/core'
 import {
   defaultPrimaryTool,
   featureEnabled,
@@ -12,7 +13,7 @@ import {
   type SystemContextSnapshotWithDetail,
   rectFromPoints
 } from '@asyra/utils'
-import { defineFeature } from '@asyra/core'
+
 import { SessionCancelPolicies } from '@asyra/utils'
 import {
   elementApis,
@@ -274,7 +275,7 @@ export const createElementSession = {
   onCancel: () => undefined
 }
 
-export const createElementFeature = defineFeature<
+export const createElementFeature = core.defineFeature<
   CreateElementAPI,
   CreateElementState
 >(FeatureNames.CREATE_ELEMENT, InputSystemEvents.INPUT_DRAG, {

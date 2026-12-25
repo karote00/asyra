@@ -194,8 +194,8 @@ resolve and validate strict request
 -> core.start()
 ```
 
-All customization and any app-owned provider binding must finish before the
-first `core.start()`. A custom engine uses `profile: CUSTOM`, followed by
+Install Preset and bind any app-owned provider before the first `core.start()`.
+Preset checks `core.isStartupOpen()` even when ordinary registrations are open. A custom engine uses `profile: CUSTOM`, followed by
 `core.setRenderEngineProvider(() => engine)`; custom providers never pass
 through preset.
 
@@ -241,7 +241,7 @@ recovery policy.
 
 ## Ownership Boundary
 
-- Core owns composition lock, registration graph, provider facade, startup,
+- Core owns registration admission, registration graph, provider facade, startup,
   default renderer, and teardown facade.
 - Render owns instance-local abstract provider storage and engine orchestration.
 - The concrete engine package owns SDK runtime and resources.
@@ -328,7 +328,7 @@ await core.start(container, renderOptions)
 
 Official config-mode property types can be inspected and redefined through
 `core.getPropertyTypeDefinition()` and `core.redefinePropertyType()` after
-`applyPreset(core)` and before the first `core.start()`. The successful property
+`applyPreset(core)` whenever composition is open. The successful property
 owner transfers to the app while existing graph relations remain. Preset adds
 no extension object, deep-import path, field mapping, or replace registry.
 Constructor-mode types and complete capability replacement retain the explicit
@@ -344,7 +344,9 @@ Render projection. Preset also exports the ID-driven Group adapters defined by
   hierarchy or computed data directly.
 - `prepareGroupOperation(...)` and `prepareUngroupOperation(...)` produce
   canonical plans; `groupElements(...)` and `ungroupElement(...)` execute them
-  inside one transaction. They resolve known IDs through Core local element
+  inside one transaction. `GroupOperationCore` requires the receiving Core's
+  `runTransaction` so each operation uses its own Factory. The helpers resolve
+  known IDs through Core local element
   reads with an invocation-local snapshot; they do not serialize the whole scene.
   Before-image ancestry for reparenting is acquired before the canonical move,
   and after-image reads use a new scope. No read cache survives the operation.
@@ -389,8 +391,8 @@ explicitGroupElementIds)` receives the caller-resolved official Group target
   contracts register the same canonical fields.
 - Preset does not choose selected ids, register shortcuts or app commands,
   define post-operation selection, or own hover/click/hit/UI behavior.
-- Apps may replace the official Group capability through the ordinary
-  pre-start composition route without patching Preset internals.
+- Apps may replace an unused Group capability through ordinary Core
+  registration while composition is open.
 
 ## Validation Checklist
 

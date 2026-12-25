@@ -1,4 +1,4 @@
-import { RenderGraphics, type EngineNeutralRenderStrategy } from '@asyra/core'
+import { RenderGraphics, type EngineNeutralRenderStrategy } from '@asyra/render'
 import { isFiniteNumber } from '@asyra/utils'
 
 // The registry admits subsets of position fields. Keep the ordinary

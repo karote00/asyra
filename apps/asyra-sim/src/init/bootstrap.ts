@@ -13,7 +13,7 @@ import {
   type JournalEntry
 } from '../storage/publication-journal'
 import currentCore from '@asyra/core'
-import type { SharedPublication } from '@asyra/core/contracts'
+import type { SharedPublication } from '@asyra/factory'
 import { SharedDataChannelNames } from '@asyra/utils'
 import type { RenderEngineProvider } from '@asyra/render-engine'
 import { ComponentTypes, MethodIds, MethodVersions } from '../constants'
@@ -97,7 +97,7 @@ export async function bootstrap(
   const experimentInputs = new ExperimentInputReader()
   const core = currentCore
 
-  if (!core.isCompositionOpen()) {
+  if (!core.isStartupOpen()) {
     throw new Error('Runtime already started')
   }
 

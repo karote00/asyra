@@ -1,5 +1,5 @@
 import { defaultPrimaryTool } from '../workspace-features'
-import { runTransaction } from '@asyra/core'
+
 import {
   DEFAULT_TEXT_DATA,
   TextSizing,
@@ -89,7 +89,7 @@ export function createWorkspaceText(
   const typography = { ...DEFAULT_TEXT_DATA, textSizing: sizing }
   const measured = measureTextBox(typography, bounds, text)
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     createTextElement(workspaceId, typography, measured, text)
   )
 }
@@ -222,7 +222,7 @@ export const textCanvasApis = {
       (current.elementId && text !== current.typography.text) ||
       (!current.elementId && text.length > 0)
     ) {
-      runTransaction(() => {
+      core.runTransaction(() => {
         if (current.elementId) {
           core.updateElementProperties([
             {

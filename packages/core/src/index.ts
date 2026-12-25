@@ -1,4 +1,3 @@
-export { ElementPropertyInputError } from '@asyra/scene-tree'
 import { Core } from './core.js'
 export { default } from './core.js'
 export {
@@ -6,20 +5,7 @@ export {
   CoreRuntimeResetError
 } from './runtime-lifetime.js'
 export type { CoreRuntimeState } from './runtime-lifetime.js'
-import uiContext, { UIContext, propertyRegistry } from '@asyra/ui-context'
-export {
-  initFeatureSystem,
-  getFeatureRegistry,
-  getSessionManager
-} from './feature-integration.js'
 
-export {
-  defineComponent,
-  defineComponentPropertyRelation,
-  getComponentPropertyRelations,
-  removeComponentPropertyRelation,
-  unregisterComponent
-} from './define-component.js'
 export type {
   ComponentPropertyRelationMetadata,
   ComponentDefinition,
@@ -27,204 +13,16 @@ export type {
   UnregisterComponentResult,
   UnregisterComponentSkippedEntry
 } from './define-component.js'
-export {
-  definePropertyChildRelation,
-  definePropertyComponent,
-  getPropertyChildRelations,
-  removePropertyChildRelation,
-  unregisterPropertyComponent
-} from './define-property-component.js'
+
 export type {
   PropertyChildRelationMetadata,
   PropertyComponentDefinition
 } from './define-property-component.js'
-export {
-  createFeatureSystem,
-  type FeatureSystem,
-  defineFeature,
-  cancelFeatureTask,
-  FeatureUnregisterError,
-  getFeature,
-  invokeFeatureTask,
-  unregisterFeature
-} from '@asyra/feature-system'
-export {
-  registerPropertySchema,
-  getPropertySchema,
-  registerPropertyComponent,
-  getPropertyComponent,
-  unregisterPropertySchema,
-  unregisterPropertyRegistration,
-  PROPERTY_REGISTRATION_ERROR_CODES,
-  PropertyRegistrationError,
-  PROPERTY_TYPE_DEFINITION_ERROR_CODES,
-  PropertyTypeDefinitionError,
-  elementPropertyRegistry,
-  propertySchemaRegistry,
-  propertyComponentRegistry,
-  BasePropertyComponent,
-  getPropertyComponentAccessor
-} from '@asyra/props-manager'
-export type {
-  PropertyComponentConstructor,
-  PropertyComponentAccessor,
-  PropertyChildRelationDefinition,
-  PropertyRegistrationErrorCode,
-  PropertyRegistrationInUseFailure,
-  PropertyRegistrationScope,
-  PropertyRegistrationUnregisterMissing,
-  PropertyRegistrationUnregisterResult,
-  PropertyRegistrationUnregisterSuccess,
-  PropertyTypeDefinition,
-  PropertyTypeDefinitionErrorCode,
-  PropertyTypeDefinitionFailure,
-  PropertyTypeFieldDefinition
-} from '@asyra/props-manager'
-export {
-  REGISTRATION_CONTRACT_ERROR_CODES,
-  RegistrationGraph,
-  RegistrationRelationError
-} from '@asyra/utils'
-export type {
-  RegistrationContractErrorCode,
-  RegistrationDefinitionMetadata,
-  RegistrationNodeMetadata,
-  RegistrationOwnerMetadata,
-  RegistrationRef,
-  RegistrationRelationDeclaration,
-  RegistrationRelationMetadata,
-  RelationOperationSuccess,
-  UnregisterRegistrationSuccess
-} from '@asyra/utils'
+
+export { defineDataChannelObserver } from './data-channel-observer.js'
 export type { SelectionPreview } from './types/element-selection.js'
-export { BaseSelection } from '@asyra/selection'
-export type { SelectionDefinition } from '@asyra/selection'
-export { componentRegistry } from '@asyra/scene-tree'
-export type {
-  FeatureDefinition,
-  FeatureAPI,
-  FeatureKeyMap,
-  SessionHandler
-} from '@asyra/feature-system'
-export { keyMap } from '@asyra/input-system'
-export {
-  renderStrategyRegistry,
-  createOverlayLayerRegistration,
-  sampleOverlayBezierPoints,
-  createRenderInteractionPointTarget,
-  createRenderInteractionCircleTarget,
-  createRenderInteractionSegmentTarget,
-  createRenderInteractionPolylineTarget,
-  createRenderGradientFillStyle,
-  createRenderImageFillStyle,
-  createEvenOddFillStyle,
-  isPointInsidePreparedEvenOddShape,
-  prepareEvenOddShape,
-  createMeshProjection,
-  RenderGraphics,
-  renderSceneTreeStore,
-  renderSelectionStore,
-  type OverlayCanvas,
-  type OverlayStrokeStyle,
-  type CreateOverlayLayerOptions,
-  type CreateRenderGradientFillOptions,
-  type RenderGradientColorStop,
-  type RenderGradientPoint,
-  type RenderFillStyle,
-  type RenderInteractionTarget,
-  type RenderInteractionTargetBounds,
-  type RenderInteractionTargetSpace,
-  type RenderInteractionHandlerRegistration,
-  type RenderInteractionEventType,
-  type RenderInteractionEvent,
-  type EvenOddSegment,
-  type EvenOddPath,
-  type EvenOddShape,
-  type PreparedEvenOddSegment,
-  type PreparedEvenOddShape,
-  type EvenOddFillOptions,
-  type EvenOddFillResult,
-  type GeometryPoint,
-  type GeometryModel,
-  type MeshProjectionPaint,
-  type CreateMeshProjectionOptions,
-  type MeshProjection
-} from '@asyra/render'
-export type {
-  FieldUpdateBatch,
-  EngineNeutralRenderStrategy,
-  RenderStrategy,
-  RenderStrategyGraphic
-} from '@asyra/render'
-export {
-  createLocalSharedDataChannel,
-  registerSharedDataChannel,
-  unregisterSharedDataChannel,
-  hasSharedDataChannel
-} from '@asyra/factory'
-export type {
-  FactoryMutationDeliverySequence,
-  SharedPublication,
-  SharedPublicationBatch,
-  SharedPublicationDelivery,
-  SharedPublicationSlice
-} from '@asyra/factory'
-export {
-  EventTypes,
-  defineEvent,
-  registerEventDefinitions,
-  startTransaction,
-  updateTransaction,
-  endTransaction,
-  rollbackTransaction,
-  runTransaction,
-  subscribeToSynchronousEvent,
-  subscribeToFileLoadComplete,
-  subscribeToEndTransaction,
-  subscribeToTransactionStatusChanged,
-  subscribeToSelectElements,
-  subscribeToSelectVectorPoints,
-  subscribeToSelectVectorSegments,
-  subscribeToEventBatches,
-  subscribeToAddElement,
-  subscribeToRemoveElement,
-  subscribeToSceneTreeLoadComplete,
-  subscribeToUndo,
-  subscribeToRedo,
-  subscribeToUserActionCompleted,
-  undoWithRenderPolicy,
-  redoWithRenderPolicy,
-  settleCooperativeRenderSlice,
-  waitForCooperativePaint,
-  yieldToCooperativeHost
-} from '@asyra/reactive-events'
-export type {
-  AddElementEvent,
-  AllEvent,
-  EventDefinition,
-  RemoveElementEvent,
-  SelectElementsEvent,
-  SelectVectorPointsEvent,
-  SelectVectorSegmentsEvent,
-  CooperativeRenderOptions
-} from '@asyra/reactive-events'
-export type {
-  EndTransactionOptions,
-  RunTransactionOptions,
-  TransactionFailure,
-  TransactionFailureKind,
-  TransactionOrigin,
-  TransactionOutcome,
-  TransactionStatus,
-  TransactionStatusPayload
-} from '@asyra/utils'
-export {
-  defineDataChannelObserver,
-  registerDataChannelObserver,
-  unregisterDataChannelObserver
-} from './data-channel-observer.js'
 export type { DataChannelObserverRegistration } from './data-channel-observer.js'
-export { uiContext, UIContext, propertyRegistry }
+
 export {
   VECTOR_TOKENS,
   VECTOR_HANDLE_MODES,
@@ -263,7 +61,6 @@ export type {
   HoveredVectorSegmentInsertPointState
 } from './types/vector.js'
 export type {
-  RenderLayerRegistration,
   RegisterRenderLayerOptions,
   RegisterRenderLayer
 } from './types/render.js'
@@ -306,6 +103,7 @@ type CoreBasicApiKeys =
   | 'registerRuntimeCleanup'
   | 'hasRenderEngineProvider'
   | 'isCompositionOpen'
+  | 'isStartupOpen'
   | 'setLoadSource'
   | 'setPersistence'
   | 'registerSaveHook'
@@ -373,6 +171,7 @@ type CoreExtensionApiKeys =
   | 'renderIsReady'
   | 'registerRenderLayer'
   | 'unregisterRenderLayer'
+  | 'setRenderLayerOrder'
   | 'createRenderGradientFillStyle'
   | 'createEvenOddFillStyle'
   | 'createMeshProjection'
@@ -406,7 +205,10 @@ type CoreExtensionApiKeys =
   | 'selectElements'
   | 'selectVectorPoints'
   | 'selectVectorSegments'
-  | 'initFeatureSystem'
+  | 'setFeatureInteractionEnabled'
+  | 'getFeatureInteraction'
+  | 'updateFeatureInteraction'
+  | 'runTransaction'
   | 'getSessionManager'
   | 'invokeFeatureTask'
   | 'cancelFeatureTask'
@@ -451,6 +253,7 @@ type CoreExtensionApiKeys =
   | 'unregisterUIProperty'
   | 'getRegistration'
   | 'getRegistrations'
+  | 'subscribeToRegistrationChanges'
   | 'getRegistrationRelations'
   | 'defineSelection'
   | 'registerSelection'
@@ -467,6 +270,7 @@ type CorePresetInstallApiKeys =
   | 'setRenderEngineProvider'
   | 'hasRenderEngineProvider'
   | 'isCompositionOpen'
+  | 'isStartupOpen'
   | 'registerEvent'
   | 'unregisterEvent'
   | 'registerRenderLayer'
@@ -525,11 +329,6 @@ export type CorePresetDependencies = ReturnType<
 
 export { Core }
 
-export type {
-  HistoryGroupHandle,
-  HistoryGroupOptions,
-  HistoryGroupStatus
-} from '@asyra/factory'
 export type { HistoryGroupAPIs } from './types/history.js'
 
 export type {
@@ -541,5 +340,3 @@ export type {
 } from './types/property-intents.js'
 
 export type { PropertyMutationReceipt } from './types/property-mutation-receipt.js'
-
-export type { ComputedUpdateBatch } from '@asyra/scene-tree'

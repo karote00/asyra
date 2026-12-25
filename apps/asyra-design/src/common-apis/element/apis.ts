@@ -4,7 +4,7 @@ import { nodeCreation, requireNodeFields } from '../../workspace/nodes'
  * Used in: create-element, and future features
  */
 
-import { runTransaction, type ElementPropertyPatchUpdate } from '@asyra/core'
+import { type ElementPropertyPatchUpdate } from '@asyra/core'
 import {
   moveElementsWithGroupGeometry,
   normalizeGroupsForElements
@@ -89,7 +89,7 @@ const setElementFlags = (
   if (changed) {
     const resolvedOptions = resolveEventOptions(options)
 
-    runTransaction(() => {
+    core.runTransaction(() => {
       for (const [elementId, next] of targets) {
         if (typeof next === 'boolean') {
           core.updateElementData(elementId, { [key]: next }, resolvedOptions)
@@ -221,7 +221,7 @@ const createElementAtWorkspacePos = (
       }
     : workspacePos
 
-  return runTransaction(() => {
+  return core.runTransaction(() => {
     const elementId = core.createElementInParent(
       {
         type,
@@ -541,7 +541,7 @@ export const elementApis = {
       return []
     }
 
-    return runTransaction(() => {
+    return core.runTransaction(() => {
       const result: (string | null)[] = []
       let offset = 0
 
@@ -644,7 +644,7 @@ export const elementApis = {
   },
 
   deleteElements: (elementIds: readonly string[], options?: EVENT_OPTIONS) =>
-    runTransaction(() => ({
+    core.runTransaction(() => ({
       removed: core
         .removeSubtrees(elementIds, options)
         .map((elementId) => ({ elementId }))
@@ -657,7 +657,7 @@ export const elementApis = {
       return false
     }
 
-    return runTransaction(
+    return core.runTransaction(
       () => core.removeSubtree(elementId, options).removed.length > 0
     )
   },
@@ -707,7 +707,7 @@ export const elementApis = {
       return mutationReceipt(null, { acceptedIds: [], changed: false })
     }
 
-    return runTransaction(() => {
+    return core.runTransaction(() => {
       const acceptedIds: string[] = []
       const unavailableIds: string[] = []
       const propertyUpdates: {
@@ -775,7 +775,7 @@ export const elementApis = {
     patches: readonly ElementPropertyPatchUpdate[],
     options?: EVENT_OPTIONS
   ) =>
-    runTransaction(() => {
+    core.runTransaction(() => {
       for (const patch of patches) {
         requireNodeFields(
           [patch.elementId],

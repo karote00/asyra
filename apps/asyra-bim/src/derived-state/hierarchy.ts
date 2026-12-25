@@ -1,4 +1,5 @@
-import { EventTypes, type Core } from '@asyra/core'
+import { EventTypes } from '@asyra/reactive-events'
+import { type Core } from '@asyra/core'
 import { type SceneTreeChangedEvent } from '@asyra/reactive-events'
 import { SCENE_TREE_ACTIONS, type SceneTreeChange } from '@asyra/utils'
 import { MemberKeys } from '../domain/member.js'

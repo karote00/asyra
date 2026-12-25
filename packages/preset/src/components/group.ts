@@ -4,12 +4,12 @@ import {
   type GroupBounds
 } from '../group-bounds.js'
 import {
-  runTransaction,
+  type Core,
   type ComponentDefinition,
   type ElementPropertyValuesUpdate,
-  type PropertyMutationReceipt,
-  type EngineNeutralRenderStrategy
+  type PropertyMutationReceipt
 } from '@asyra/core'
+import { type EngineNeutralRenderStrategy } from '@asyra/render'
 import {
   EntityTypes,
   PropertyTypes,
@@ -97,6 +97,7 @@ export interface GroupGeometryProjectionCore extends GroupHierarchyReadCore {
 }
 
 export interface GroupOperationCore extends GroupGeometryProjectionCore {
+  runTransaction: Core['runTransaction']
   createElementInParent: (
     data: {
       type: string
@@ -849,7 +850,7 @@ export const groupElements = (
   )
   const bounds = deriveGroupBounds(rectangles)
 
-  const groupId = runTransaction(() => {
+  const groupId = core.runTransaction(() => {
     const createdGroupId = core.createElementInParent(
       {
         type: EntityTypes.GROUP,
@@ -906,7 +907,7 @@ export const ungroupElement = (
     ...readRectangle(geometryProjection, elementId)
   }))
 
-  runTransaction(() => {
+  core.runTransaction(() => {
     if (childPositions.length > 0 && groupPosition) {
       core.moveElements(
         {
@@ -949,7 +950,7 @@ export const normalizeGroupsForElements = (
   const geometryProjection = createGroupGeometryProjection(core)
   const deepestFirstGroupIds = getAffectedGroupIds(data, elementIds)
 
-  return runTransaction(() => {
+  return core.runTransaction(() => {
     const results = deepestFirstGroupIds.map((groupId) =>
       normalizeGroupBoundsInTransaction(geometryProjection, data, groupId)
     )
@@ -1004,7 +1005,7 @@ export const moveElementsWithGroupGeometry = (
     })
   }
 
-  return runTransaction(() => {
+  return core.runTransaction(() => {
     const result = core.moveElements(request, options)
 
     if (result.moves.length === 0) {

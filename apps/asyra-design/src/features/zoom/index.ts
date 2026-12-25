@@ -1,4 +1,5 @@
-import { defineFeature } from '@asyra/core'
+import core from '@asyra/core'
+
 import { ZOOM_SMOOTH_RATIO } from '@asyra/utils'
 import { viewportApis } from '../../common-apis'
 import { FeatureNames, InputSystemEvents } from '../../constants'
@@ -20,7 +21,7 @@ const api: ZoomAPI = {
   }
 }
 
-export const zoomFeature = defineFeature(
+export const zoomFeature = core.defineFeature(
   FeatureNames.ZOOM,
   InputSystemEvents.INPUT_WHEEL_SCROLL,
   {

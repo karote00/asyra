@@ -240,6 +240,38 @@ export class RegistrationGraph {
     this.isCompositionOpen = options.isCompositionOpen ?? (() => true)
   }
 
+  private readonly changes = new Set<() => void>()
+
+  private notificationPending = false
+
+  subscribe(listener: () => void): () => void {
+    this.changes.add(listener)
+
+    return () => {
+      this.changes.delete(listener)
+    }
+  }
+
+  private invalidate(): void {
+    if (this.notificationPending || !this.changes.size) {
+      return
+    }
+
+    this.notificationPending = true
+    queueMicrotask(() => {
+      this.notificationPending = false
+      if (this.runtimeRetired || this.runtimeDisposing) {
+        return
+      }
+
+      for (const listener of [...this.changes]) {
+        if (this.changes.has(listener)) {
+          listener()
+        }
+      }
+    })
+  }
+
   registerNode(
     definition: RegistrationNodeDefinition
   ): RelationOperationSuccess {
@@ -281,6 +313,8 @@ export class RegistrationGraph {
     }
 
     this.nodesByRef.set(key, record)
+
+    this.invalidate()
 
     return {
       ok: true,
@@ -352,6 +386,7 @@ export class RegistrationGraph {
     this.assertNodeNotPending(ref, 'transfer-owner')
 
     node.owner = cloneOwner(owner)
+    this.invalidate()
 
     return cloneNode(node)
   }
@@ -418,6 +453,8 @@ export class RegistrationGraph {
       refKey(relation.target)
     ).set(relationKey(relation), relation)
 
+    this.invalidate()
+
     return {
       ok: true,
       operation: 'define-relation',
@@ -456,6 +493,8 @@ export class RegistrationGraph {
     }
 
     this.removeRelationRecord(relation)
+
+    this.invalidate()
 
     return {
       ok: true,
@@ -499,6 +538,29 @@ export class RegistrationGraph {
 
   unregister(root: RegistrationRef): UnregisterRegistrationSuccess {
     this.assertCompositionOpen('unregister-registration')
+
+    return this.releaseRegistration(root)
+  }
+
+  /** An owner failed to acquire its binding while normal mutations were closed. */
+  rollbackUnavailable(root: RegistrationRef): UnregisterRegistrationSuccess {
+    const node = this.nodesByRef.get(refKey(root))
+
+    if (this.runtimeRetired || node?.handlers.isPresent?.() !== false) {
+      return relationFailure(
+        'UNREGISTER_FAILED',
+        'unregister-registration',
+        'Only a failed owner binding can be rolled back',
+        { registration: cloneRef(root) }
+      )
+    }
+
+    return this.releaseRegistration(root)
+  }
+
+  private releaseRegistration(
+    root: RegistrationRef
+  ): UnregisterRegistrationSuccess {
     const rootKey = refKey(root)
 
     if (!this.nodesByRef.has(rootKey)) {
@@ -567,6 +629,8 @@ export class RegistrationGraph {
 
     this.pendingUnregisterByRoot.delete(rootKey)
 
+    this.invalidate()
+
     return {
       ok: true,
       operation: 'unregister-registration',
@@ -585,13 +649,16 @@ export class RegistrationGraph {
       return relationFailure(
         'COMPOSITION_CLOSED',
         operation,
-        'Registration composition is permanently closed'
+        this.runtimeRetired
+          ? 'Registration composition is permanently closed'
+          : 'Registration composition is closed'
       )
     }
   }
 
   /** Terminal resource release after the coordinating owner retires live data. */
   disposeRuntime(): void {
+    this.changes.clear()
     if (this.runtimeDisposing) {
       return relationFailure(
         'COMPOSITION_CLOSED',

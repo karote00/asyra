@@ -1,4 +1,4 @@
-import type { ComputedUpdateBatch } from '@asyra/core'
+import type { ComputedUpdateBatch } from '@asyra/scene-tree'
 
 /** Counts canonical handoff work, not frame time. All instrumentation is restored. */
 export async function measurePositionHandoff(input: {

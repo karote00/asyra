@@ -1,3 +1,4 @@
+import { defaultPropertyRegistries } from '../registries/property-registries.js'
 import {
   id,
   loadId,
@@ -7,7 +8,6 @@ import {
 } from '@asyra/utils'
 import type { PropertyComponentInstanceTypes } from '@asyra/utils'
 import type { PropertyComponentConstructor } from '../components/index.js'
-import { getPropertyComponent } from '../registries/property-component.js'
 
 export const createPropertyWithConstructor = (
   data: Partial<PropertyComponentRawData>,
@@ -27,9 +27,12 @@ export const createPropertyWithConstructor = (
   }) as PropertyComponentInstanceTypes
 }
 
-export const createProperty = (data: Partial<PropertyComponentRawData>) => {
+export const createProperty = (
+  data: Partial<PropertyComponentRawData>,
+  registries = defaultPropertyRegistries
+) => {
   const type = data.type as string
-  const PropClass = getPropertyComponent(type)
+  const PropClass = registries.components.get(type)
 
   if (!PropClass) {
     throw new Error(

@@ -1,7 +1,8 @@
 import type { GroupExtents } from './position-extents.js'
 import type { MemberCoordinates } from '../domain/member-properties.js'
 import { fillValue, type FillFields } from '../domain/fill.js'
-import type { Core, RenderGraphics } from '@asyra/core'
+import type { Core } from '@asyra/core'
+import type { RenderGraphics } from '@asyra/render'
 import {
   SpatialBoundsOwner,
   type SpatialBounds,

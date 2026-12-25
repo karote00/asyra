@@ -1,6 +1,6 @@
 import factory from '@asyra/factory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import core, { runTransaction } from '@asyra/core'
+import core from '@asyra/core'
 import { Render, renderSceneTreeStore } from '@asyra/render'
 import { applyPreset } from '../preset.js'
 import { PresetProfiles, PresetDefaults } from '../constants.js'
@@ -92,6 +92,25 @@ afterEach(async () => {
 })
 
 describe('Preset complete Core handoff', () => {
+  it('keeps profile installation closed while ordinary registrations remain open', async () => {
+    await start(document.createElement('div'))
+    expect(core.isCompositionOpen()).toBe(true)
+    expect(core.isStartupOpen()).toBe(false)
+    expect(() =>
+      applyPreset(core, {
+        profile: PresetProfiles.CUSTOM,
+        defaults: [PresetDefaults.INPUT]
+      })
+    ).toThrow('unstarted Core')
+    const action = core.defineFeature('runtime-action', undefined, {
+      api: { read: () => 42 }
+    })
+
+    expect(action.api.read()).toBe(42)
+    expect(action.dispose()).toBe(true)
+    expect(() => core.getFeature('runtime-action')).toThrow()
+  })
+
   it('installs the advertised custom input events and properties without a renderer', () => {
     const descriptor = PresetCatalog.defaults.find(
       (entry) => entry.id === PresetDefaults.INPUT
@@ -320,7 +339,7 @@ it('publishes the final preview without computing selection properties twice', a
   const ui = core.getPresetDependencies().uiContext
   const recompute = vi.spyOn(ui, 'recomputeSelectionProperties')
 
-  runTransaction(() => {
+  core.runTransaction(() => {
     const preview = core.beginSelectionPreview('element')
 
     preview.update(['right'])
@@ -331,9 +350,9 @@ it('publishes the final preview without computing selection properties twice', a
   })
   expect(recompute).toHaveBeenCalledTimes(3)
   expect(ui.get('elementSelection')).toEqual(new Set(['left']))
-  runTransaction(() => core.selectElements(['left', 'right']))
+  core.runTransaction(() => core.selectElements(['left', 'right']))
   expect(recompute).toHaveBeenCalledTimes(4)
-  runTransaction(() => core.selectElements([]))
+  core.runTransaction(() => core.selectElements([]))
   expect(recompute).toHaveBeenCalledTimes(5)
 })
 
@@ -398,7 +417,7 @@ it('projects a spatial edit once through the canonical applied changes owner', a
   })
   first.load(empty)
   await first.start(document.createElement('div'), { width: 100, height: 100 })
-  const id = runTransaction(() =>
+  const id = core.runTransaction(() =>
     first.createElement({ type: 'spatial-test-item' })
   )
   const { sceneTree } = first.getPresetDependencies()
@@ -408,7 +427,7 @@ it('projects a spatial edit once through the canonical applied changes owner', a
     'projectLocalComputedDataFromPropertyIds'
   )
 
-  runTransaction(() =>
+  core.runTransaction(() =>
     first.updateElementProperties(
       [{ elementId: id, values: { position: [1, 2, 3] } }],
       { sharedDelivery: 'immediate' }
@@ -443,7 +462,9 @@ it('projects applied fields once and preserves unrelated live values through rep
   })
   core.load(empty)
   await start(document.createElement('div'))
-  const id = runTransaction(() => core.createElement({ type: 'test-item' }))
+  const id = core.runTransaction(() =>
+    core.createElement({ type: 'test-item' })
+  )
   const { sceneTree } = core.getPresetDependencies()
   const detail = vi.spyOn(sceneTree, 'projectLocalComputedDataFromChanges')
   const full = vi.spyOn(sceneTree, 'projectLocalComputedDataFromPropertyIds')
@@ -454,7 +475,7 @@ it('projects applied fields once and preserves unrelated live values through rep
   const read = () => core.getElementComputedData(id, ['x', 'y'])
 
   expect(read()).toEqual({ x: 0, y: 99 })
-  runTransaction(() =>
+  core.runTransaction(() =>
     core.updateElementProperties([{ elementId: id, values: { x: 5 } }], {
       sharedDelivery: 'immediate'
     })
@@ -492,7 +513,7 @@ it('delivers ordered ranked previews once without requesting mutable copies unti
 
   const depth = core.getUndoHistoryDepth()
 
-  runTransaction(() => {
+  core.runTransaction(() => {
     const preview = core.beginSelectionPreview('element')
 
     reads.mockClear()

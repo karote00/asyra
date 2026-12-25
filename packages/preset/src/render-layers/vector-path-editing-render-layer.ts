@@ -1,13 +1,15 @@
 import {
   VECTOR_TOKENS,
-  createOverlayLayerRegistration,
   getVectorControlId as getControlId,
   getVectorNetworkAnchorHandleRefs,
+  sortVectorItemsById
+} from '@asyra/core'
+import {
+  createOverlayLayerRegistration,
   sampleOverlayBezierPoints,
-  sortVectorItemsById,
   type OverlayCanvas,
   type OverlayStrokeStyle
-} from '@asyra/core'
+} from '@asyra/render'
 import type {
   HoveredVectorSegmentInsertPointState,
   RegisterRenderLayer,

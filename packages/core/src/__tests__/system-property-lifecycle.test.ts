@@ -42,6 +42,29 @@ describe('Core system-property lifecycle facade', () => {
     }
   })
 
+  it('uses one property namespace for both registration methods', () => {
+    const core = createCoreForTest()
+
+    try {
+      const original = core.defineSystemProperty(PROPERTY_KEY, 1)
+
+      expect(() => core.registerSystemProperty(PROPERTY_KEY, 2)).toThrow(
+        /already registered/
+      )
+      expect(core.getSystemPropertyObservable(PROPERTY_KEY)).toBe(original)
+      expect(core.unregisterSystemProperty(PROPERTY_KEY)).toBe(true)
+      const replacement = core.registerSystemProperty(PROPERTY_KEY, 2)
+
+      expect(replacement).not.toBe(original)
+      expect(() => core.defineSystemProperty(PROPERTY_KEY, 3)).toThrow(
+        /already registered/
+      )
+      expect(core.getSystemProperty(PROPERTY_KEY)).toBe(2)
+    } finally {
+      systemContext.unregisterProperty(PROPERTY_KEY)
+    }
+  })
+
   it('reports and unregisters a managed property while composition is open', () => {
     const core = createCoreForTest()
 
@@ -57,7 +80,7 @@ describe('Core system-property lifecycle facade', () => {
     }
   })
 
-  it('rejects unregister after startup closes composition', async () => {
+  it('supports unregister and re-registration on a running Core', async () => {
     const core = createCoreForTest()
 
     core.defineSystemProperty(PROPERTY_KEY, 1)
@@ -81,9 +104,9 @@ describe('Core system-property lifecycle facade', () => {
     try {
       await core.start(document.createElement('div'), { width: 1, height: 1 })
 
-      expect(() => core.unregisterSystemProperty(PROPERTY_KEY)).toThrow(
-        'Registration composition is permanently closed'
-      )
+      core.unregisterSystemProperty(PROPERTY_KEY)
+      expect(core.hasSystemProperty(PROPERTY_KEY)).toBe(false)
+      core.defineSystemProperty(PROPERTY_KEY, 2)
       expect(core.hasSystemProperty(PROPERTY_KEY)).toBe(true)
     } finally {
       systemContext.unregisterProperty(PROPERTY_KEY)

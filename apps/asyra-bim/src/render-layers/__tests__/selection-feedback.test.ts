@@ -334,7 +334,7 @@ it('aggregates only a complete ordered sample without re-reading each selected l
   projectSpatialPoint.mockClear()
   const graphics = members.map((label) => ({
     label
-  })) as import('@asyra/core').RenderGraphics[]
+  })) as import('@asyra/render').RenderGraphics[]
   const after = [Float64Array.of(6, -5), Float64Array.of(-3, 9)] as const
 
   const order = {}

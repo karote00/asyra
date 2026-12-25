@@ -1,44 +1,30 @@
 import type { SystemContext } from '@asyra/system-context'
+import type { SystemManagedPropertyAPIs } from '../types/system-properties.js'
 
-export const createSystemPropertyAPIs = (systemContext: SystemContext) => ({
-  defineSystemProperty: <T>(
-    key: string,
-    defaultValue: T,
-    options?: {
-      runtime?: boolean
-      silent?: boolean
-      validate?: (value: unknown) => value is T
-    }
-  ) => {
-    return systemContext.registerProperty<T>(key, defaultValue, options)
-  },
+export const createSystemPropertyAPIs = (
+  systemContext: SystemContext
+): SystemManagedPropertyAPIs => {
+  const registerSystemProperty: SystemContext['registerProperty'] = (
+    key,
+    defaultValue,
+    options
+  ) => systemContext.registerProperty(key, defaultValue, options)
 
-  registerSystemProperty: <T>(
-    key: string,
-    defaultValue: T,
-    options?: {
-      runtime?: boolean
-      silent?: boolean
-      validate?: (value: unknown) => value is T
-    }
-  ) => {
-    return systemContext.registerProperty<T>(key, defaultValue, options)
-  },
+  return {
+    defineSystemProperty: registerSystemProperty,
+    registerSystemProperty,
 
-  getSystemProperty: <T>(key: string) => {
-    return systemContext.getManagedProperty<T>(key)
-  },
+    getSystemProperty: <T>(key: string) =>
+      systemContext.getManagedProperty<T>(key),
 
-  setSystemProperty: <T>(key: string, value: T) => {
-    systemContext.setManagedProperty<T>(key, value)
-  },
+    setSystemProperty: (key, value) =>
+      systemContext.setManagedProperty(key, value),
 
-  getSystemPropertyObservable: <T>(key: string) => {
-    return systemContext.getManagedPropertyObservable<T>(key)
-  },
+    getSystemPropertyObservable: <T>(key: string) =>
+      systemContext.getManagedPropertyObservable<T>(key),
 
-  hasSystemProperty: (key: string) => systemContext.hasManagedProperty(key),
+    hasSystemProperty: (key) => systemContext.hasManagedProperty(key),
 
-  unregisterSystemProperty: (key: string) =>
-    systemContext.unregisterProperty(key)
-})
+    unregisterSystemProperty: (key) => systemContext.unregisterProperty(key)
+  }
+}

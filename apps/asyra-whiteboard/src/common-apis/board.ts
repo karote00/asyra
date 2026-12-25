@@ -11,11 +11,8 @@ import { EntityTypes } from '@asyra/utils'
 import { applyMovement, frameDrop, type Movement } from './frame-drop'
 import { inversePoint } from '../domain/geometry'
 import type { BoardGeometry } from '../projections/board'
-import {
-  runTransaction,
-  type Core,
-  type ComputedUpdateBatch
-} from '@asyra/core'
+import { type Core } from '@asyra/core'
+import { type ComputedUpdateBatch } from '@asyra/scene-tree'
 import {
   BOARD_COMPONENT,
   BOARD_FRAME,
@@ -242,7 +239,7 @@ export function createBoardCommands(
         return { elementId: id, values: { fields: next } }
       })
 
-      runTransaction(() => core.updateElementProperties(updates), {
+      core.runTransaction(() => core.updateElementProperties(updates), {
         failureKind: 'handler-error'
       })
     },
@@ -260,7 +257,7 @@ export function createBoardCommands(
         return
       }
 
-      runTransaction(() => core.updateElementData(id, { name }), {
+      core.runTransaction(() => core.updateElementData(id, { name }), {
         failureKind: 'handler-error'
       })
     },
@@ -315,7 +312,7 @@ export function createBoardCommands(
         return { elementId: box.id, values: point }
       })
 
-      runTransaction(() => core.updateElementProperties(updates), {
+      core.runTransaction(() => core.updateElementProperties(updates), {
         failureKind: 'handler-error'
       })
     },
@@ -340,7 +337,7 @@ export function createBoardCommands(
       const moving = new Set(ids)
       const ordered = children.filter((id) => moving.has(id))
 
-      runTransaction(
+      core.runTransaction(
         () =>
           moveElementsWithGroupGeometry(core, {
             elementIds: ordered,
@@ -370,7 +367,7 @@ export function createBoardCommands(
     selectResult(edit) {
       admit()
 
-      return runTransaction(() => select(edit(), true), {
+      return core.runTransaction(() => select(edit(), true), {
         failureKind: 'handler-error'
       })
     },
@@ -515,7 +512,7 @@ export function createBoardCommands(
         throw new Error('Invalid clipboard hierarchy')
       }
 
-      return runTransaction(
+      return core.runTransaction(
         () => {
           const mapping = new Map<string, string>()
           const byId = new Map(admitted.map((node) => [node.sourceId, node]))
@@ -683,7 +680,7 @@ export function createBoardCommands(
               })
           : []
 
-      return runTransaction(
+      return core.runTransaction(
         () => {
           const id = core.createElementInParent(
             {
@@ -737,7 +734,7 @@ export function createBoardCommands(
       })
 
       if (batch.length) {
-        runTransaction(() => core.updateElementProperties(batch), {
+        core.runTransaction(() => core.updateElementProperties(batch), {
           failureKind: 'handler-error'
         })
       }
@@ -757,7 +754,7 @@ export function createBoardCommands(
         validatedEdits(id, projection.get(id), patch, transformOnly)
       )
 
-      runTransaction(() => core.updateElementProperties(batch), {
+      core.runTransaction(() => core.updateElementProperties(batch), {
         failureKind: 'handler-error'
       })
     },
@@ -819,7 +816,7 @@ export function createBoardCommands(
         movement.edits.push(edit)
       }
 
-      runTransaction(() => applyMovement(core, movement), {
+      core.runTransaction(() => applyMovement(core, movement), {
         failureKind: 'handler-error'
       })
     },
@@ -860,7 +857,7 @@ export function createBoardCommands(
           }
         }))
 
-      runTransaction(
+      core.runTransaction(
         () => {
           if (detaching.length) {
             core.updateElementProperties(detaching)

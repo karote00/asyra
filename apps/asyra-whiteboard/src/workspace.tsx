@@ -243,4 +243,4 @@ export type {
 export type { PortableDocument } from './persistence/document'
 export type { BoardJournal } from './persistence/journal'
 export type { AssetRepository } from './assets/store'
-export type { SharedPublication } from '@asyra/core'
+export type { SharedPublication } from '@asyra/factory'

@@ -538,6 +538,7 @@ test('workspace version planning materializes release ranges without changing fi
   })
   const appManifest = readJSON('apps/asyra-design/package.json')
   const collaborationManifest = readJSON('packages/collaboration/package.json')
+  const featureManifest = readJSON('packages/feature-system/package.json')
   const appUpdate = plan.find(
     ({ packageName }) => packageName === '@asyra/asyra-design'
   )
@@ -551,8 +552,12 @@ test('workspace version planning materializes release ranges without changing fi
     collaborationManifest.version
   )
   assert.equal(
-    appUpdate?.manifest.devDependencies['@asyra/factory'],
+    appUpdate?.manifest.dependencies['@asyra/factory'],
     factoryManifest.version
+  )
+  assert.equal(
+    appUpdate?.manifest.devDependencies['@asyra/feature-system'],
+    featureManifest.version
   )
   assert.equal(
     collaborationUpdate?.manifest.dependencies['@asyra/factory'],

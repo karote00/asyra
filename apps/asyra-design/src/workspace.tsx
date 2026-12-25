@@ -24,7 +24,7 @@ import {
   prepareDesignElementEdit,
   type DesignElementEdit
 } from './common-apis/design-edit'
-import { runTransaction } from '@asyra/core'
+
 import { groupCommandFeature } from './features/group-elements'
 import { PrimaryToolType } from './constants'
 import { resetCollaborationDocument } from './collaboration/lifecycle'
@@ -284,7 +284,7 @@ export function mount(options: WorkspaceOptions) {
     updateElement: (request: DesignElementEdit) => {
       const apply = prepareDesignElementEdit(request)
 
-      return runTransaction(apply).status === 'complete'
+      return core.runTransaction(apply).status === 'complete'
     },
 
     getSelection: selectionApis.getSelectedIds,

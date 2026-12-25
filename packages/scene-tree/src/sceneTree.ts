@@ -4279,6 +4279,22 @@ class SceneTree {
     }
   }
 
+  /** Registration checks must also account for elements retained for replay. */
+  getElementIdsByType(type: string): string[] {
+    const ids = new Set<string>()
+
+    const collect = (element: ElementInstanceTypes, id: string) => {
+      if (element.get('type') === type) {
+        ids.add(id)
+      }
+    }
+
+    this._elements.forEach(collect)
+    this._deletedMap.forEach(collect)
+
+    return [...ids]
+  }
+
   getAllElements() {
     return this._elements
   }

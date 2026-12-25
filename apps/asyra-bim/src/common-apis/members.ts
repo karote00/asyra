@@ -2,10 +2,9 @@ import {
   startTransaction,
   endTransaction,
   rollbackTransaction,
-  runTransaction,
-  EventTypes,
-  type Core
-} from '@asyra/core'
+  EventTypes
+} from '@asyra/reactive-events'
+import { type Core } from '@asyra/core'
 import {
   id,
   IDTypes,
@@ -51,7 +50,7 @@ type MemberEdit = Partial<Member & MemberCoordinates & FillFields>
 
 export function createMemberCommands(core: Core, model: MemberGeometry) {
   const transaction = <T>(work: () => T) =>
-    runTransaction(work, { failureKind: 'handler-error' })
+    core.runTransaction(work, { failureKind: 'handler-error' })
 
   const assertUnlocked = (ids: readonly string[]) => {
     if (ids.some((id) => model.hierarchy.isLocked(id))) {

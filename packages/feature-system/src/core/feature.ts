@@ -2,8 +2,7 @@ import {
   SessionCancelPolicies,
   measureBrowserDragAsyncPhase,
   type RawInputEvent,
-  type SystemContextSnapshot,
-  type SystemContextSnapshotWithDetail
+  type SystemContextSnapshot
 } from '@asyra/utils'
 import type {
   FeatureDefinition,
@@ -12,7 +11,9 @@ import type {
 } from '../types/feature.js'
 import type { CorePackages } from '../types/core-packages.js'
 import type { InputSystemLike } from '../types/core-packages.js'
-import { FeatureRegistry } from './feature-registry.js'
+import { FeatureRegistry, InteractionEligibility } from './feature-registry.js'
+import { captureInput, captureRenderInput } from './input-snapshot.js'
+import { runInputCommand, SessionInputs } from './session-inputs.js'
 import {
   subscribeToEventBatches,
   type TransactionOwner
@@ -23,7 +24,8 @@ import {
   sharedSessions
 } from './session-manager.js'
 import sharedExecution, {
-  ExecutionRegistryClass
+  ExecutionRegistryClass,
+  resolveExecutionMode
 } from './execution-registry.js'
 import {
   FeatureRuntimeClosedError,
@@ -64,10 +66,23 @@ function composeFeatureSystem(
   featureTaskRegistry: FeatureTaskRegistry
 ) {
   const interactionQueue = sessions.queue
-  const featureRegistry = new FeatureRegistry()
-  let sessionManager = new SessionManager(sessions)
+  const eligibility = new InteractionEligibility()
+  const featureRegistry = new FeatureRegistry((name, interaction) => {
+    assertRuntimeOpen()
+    executionRegistry.updateInteraction(name, interaction)
+    sessionHandlers.update(name, interaction)
+  }, eligibility)
+
+  const createSessionInputs = () =>
+    new SessionInputs(
+      executionRegistry,
+      eligibility,
+      (name) => eventBindings.get(`${name}.start`)?.stream?.name === name
+    )
+
+  let sessionHandlers = createSessionInputs()
+  let sessionManager = new SessionManager(sessions, sessionHandlers)
   let runtimeState: 'open' | 'closing' | 'closed' | 'failed' = 'open'
-  let runtimeIdentity = Symbol('feature-runtime')
   let disposal: Promise<void> | null = null
 
   const assertRuntimeOpen = (): void => {
@@ -82,9 +97,7 @@ function composeFeatureSystem(
   type InputCallback = (raw: RawInputEvent) => void | Promise<void>
 
   interface EventBinding {
-    eventName: string
-    participantType: 'execution' | 'session'
-    sessionName?: string
+    stream?: { name: string; events: readonly string[] }
     inputSystem?: InputSystemLike
     inputCallback?: InputCallback
     subscription?: { unsubscribe(): void }
@@ -119,89 +132,40 @@ function composeFeatureSystem(
   }
 
   const cleanupUnusedEventBindings = (): void => {
-    for (const [eventName, binding] of eventBindings) {
-      const inUse =
-        binding.participantType === 'session'
-          ? sessionManager.hasSessionHandlers(binding.sessionName as string)
-          : executionRegistry.hasHandlers(eventName)
+    for (const [eventName, { stream }] of eventBindings) {
+      if (!stream) {
+        if (!executionRegistry.hasHandlers(eventName)) {
+          removeEventBinding(eventName)
+        }
 
-      if (!inUse) {
-        removeEventBinding(eventName)
+        continue
+      }
+
+      // Check each stream once. Its registered handlers already own membership.
+      if (
+        eventName === stream.events[0] &&
+        !sessionManager.hasSessionHandlers(stream.name) &&
+        !stream.events.some((event) => executionRegistry.hasHandlers(event))
+      ) {
+        sessionHandlers.starts.delete(stream.name)
+        stream.events.forEach(removeEventBinding)
       }
     }
   }
 
-  const createInputSnapshot = (
-    systemContext: NonNullable<CorePackages['systemContext']>,
-    raw: RawInputEvent
-  ): SystemContextSnapshotWithDetail => {
-    const snapshot = systemContext.getSystemContextSnapshot?.() ?? raw
-
-    return {
-      ...snapshot,
-      ...(raw.detail ? { detail: raw.detail } : {})
-    } as SystemContextSnapshotWithDetail
-  }
-
-  const registerSessionEventBinding = (
-    eventName: string,
-    sessionName: string,
-    inputSystem: InputSystemLike,
-    systemContext: NonNullable<CorePackages['systemContext']>
-  ): void => {
-    if (eventBindings.has(eventName)) {
-      return
-    }
-
-    const manager = sessionManager
-
-    const inputCallback: InputCallback = async (raw) => {
-      let phase: 'start' | 'update' | 'end' = 'end'
-
-      if (eventName.endsWith('.update')) {
-        phase = 'update'
-      }
-
-      if (eventName.endsWith('.start')) {
-        phase = 'start'
-      }
-
-      await measureBrowserDragAsyncPhase(`feature:event:${eventName}`, () =>
-        manager.handleSessionInput(
-          sessionName,
-          phase,
-          () => createInputSnapshot(systemContext, raw),
-          eventName
-        )
-      )
-    }
-
-    inputSystem.on(eventName, inputCallback)
-    eventBindings.set(eventName, {
-      eventName,
-      participantType: 'session',
-      sessionName,
-      inputSystem,
-      inputCallback,
-      cleanupRequested: false
-    })
-  }
-
-  const registerExecutionEventBinding = (
+  const registerEventBinding = (
     eventName: string,
     inputSystem: InputSystemLike,
     systemContext: NonNullable<CorePackages['systemContext']>
-  ): void => {
-    if (eventBindings.has(eventName)) {
-      return
+  ): EventBinding => {
+    const existing = eventBindings.get(eventName)
+
+    if (existing) {
+      return existing
     }
 
     if (eventName.startsWith('render.')) {
-      const binding: EventBinding = {
-        eventName,
-        participantType: 'execution',
-        cleanupRequested: false
-      }
+      const binding: EventBinding = { cleanupRequested: false }
 
       eventBindings.set(eventName, binding)
 
@@ -219,59 +183,110 @@ function composeFeatureSystem(
               continue
             }
 
-            const payload = 'payload' in raw ? raw.payload : undefined
-            const snapshot = systemContext.getSystemContextSnapshot?.() ?? raw
-            const mergedSnapshot = {
-              ...snapshot,
-              detail: ('detail' in raw ? raw.detail : undefined) ?? payload,
-              payload
-            } as unknown as SystemContextSnapshot
+            const commands = executionRegistry.capture(
+              eventName,
+              eligibility.capture()
+            )
+
+            if (!commands?.hasEligible()) {
+              continue
+            }
+
+            const getSnapshot = captureRenderInput(
+              systemContext,
+              'payload' in raw ? raw.payload : undefined,
+              'detail' in raw ? raw.detail : undefined
+            )
 
             void interactionQueue
-              .run(() => executionRegistry.execute(eventName, mergedSnapshot))
+              .run(() => {
+                if (!binding.cleanupRequested && commands.hasEligible()) {
+                  return executionRegistry.execute(
+                    eventName,
+                    getSnapshot(),
+                    commands
+                  )
+                }
+              })
               .catch(console.error)
           }
         },
         { type: eventName }
       )
 
-      return
+      return binding
     }
 
     const manager = sessionManager
     const binding: EventBinding = {
-      eventName,
-      participantType: 'execution',
       inputSystem,
       cleanupRequested: false
     }
 
+    const assertBound = () => {
+      if (binding.cleanupRequested) {
+        throw new FeatureRuntimeClosedError()
+      }
+    }
+
+    let phase: 'start' | 'update' | 'end' = 'end'
+
+    if (eventName.endsWith('.start')) {
+      phase = 'start'
+    } else if (eventName.endsWith('.update')) {
+      phase = 'update'
+    }
+
     const inputCallback: InputCallback = async (raw) => {
-      const run =
-        executionRegistry.getHandlers(eventName)[0]?.executionMode ===
-        'immediate'
-          ? manager.runImmediatelyAfterCancellingActiveSessions.bind(manager)
-          : manager.runAfterCancellingActiveSessions.bind(manager)
+      assertBound()
 
-      await run(
-        () => {
-          if (binding.cleanupRequested) {
-            throw new FeatureRuntimeClosedError()
+      const source = {
+        onCancel: raw.onPointerCancel,
+
+        capture: () => {
+          const resolve = captureInput(systemContext, raw)
+
+          return () => {
+            assertBound()
+
+            return resolve()
           }
+        }
+      }
 
-          return createInputSnapshot(systemContext, raw)
-        },
-        (mergedSnapshot) =>
-          binding.cleanupRequested
-            ? undefined
-            : executionRegistry.execute(eventName, mergedSnapshot),
-        eventName
+      const session = binding.stream?.name
+
+      if (session) {
+        await measureBrowserDragAsyncPhase(`feature:event:${eventName}`, () =>
+          manager.handleSessionInput(
+            session,
+            phase,
+            source,
+            eventName,
+            assertBound
+          )
+        )
+
+        return
+      }
+
+      await runInputCommand(
+        manager,
+        eventName,
+        source,
+        sessionHandlers.command(eventName)
       )
     }
 
     binding.inputCallback = inputCallback
-    inputSystem.on(eventName, inputCallback)
     eventBindings.set(eventName, binding)
+    inputSystem.on(eventName, inputCallback)
+
+    return binding
+  }
+
+  function inputEvents(key: string, hasSession: boolean) {
+    return hasSession ? [`${key}.start`, `${key}.update`, `${key}.end`] : [key]
   }
 
   function registerFeatureHandlers(
@@ -281,31 +296,15 @@ function composeFeatureSystem(
   ) {
     const hasSession = !!definition.session
     const hasExecution = !!definition.execution
-    const {
-      priority = 0,
-      exclusive = true,
-      cancelPolicy = SessionCancelPolicies.COMMIT_CURRENT
-    } = definition
+    const interaction = featureRegistry.getInteraction(name)
 
-    if (!keyConfig) {
+    if (!keyConfig || !interaction) {
       return
     }
 
-    let eventsToRegister: string[] = []
-
-    if (hasSession) {
-      const baseEvent = keyConfig
-
-      eventsToRegister = [
-        `${baseEvent}.start`,
-        `${baseEvent}.update`,
-        `${baseEvent}.end`
-      ]
-    } else if (hasExecution) {
-      eventsToRegister = [keyConfig]
-    } else {
-      eventsToRegister = [keyConfig]
-    }
+    const { priority, exclusive } = interaction
+    const { cancelPolicy = SessionCancelPolicies.COMMIT_CURRENT } = definition
+    const eventsToRegister = inputEvents(keyConfig, hasSession)
 
     if (hasSession && definition.session) {
       sessionManager.registerSession(
@@ -314,14 +313,7 @@ function composeFeatureSystem(
         priority,
         exclusive,
         cancelPolicy,
-        {
-          ...definition.session,
-
-          onStart: (snapshot) =>
-            featureRegistry.isInteractionEnabled(name)
-              ? (definition.session?.onStart?.(snapshot) ?? null)
-              : null
-        }
+        definition.session
       )
     }
 
@@ -333,32 +325,31 @@ function composeFeatureSystem(
           eventName,
           name,
           { priority, exclusive, executionMode: definition.executionMode },
-          (snapshot) =>
-            featureRegistry.isInteractionEnabled(name)
-              ? execute(snapshot)
-              : null
+          execute
         )
       }
     }
 
     const { inputSystem, systemContext } = corePackages
 
-    if (inputSystem && systemContext) {
-      for (const event of eventsToRegister) {
-        if (hasSession) {
-          if (event.startsWith('render.')) {
-            continue
-          }
+    if (
+      !inputSystem ||
+      !systemContext ||
+      (hasSession && keyConfig.startsWith('render.'))
+    ) {
+      return
+    }
 
-          registerSessionEventBinding(
-            event,
-            keyConfig,
-            inputSystem,
-            systemContext
-          )
-        } else if (hasExecution) {
-          registerExecutionEventBinding(event, inputSystem, systemContext)
-        }
+    const bindings = eventsToRegister.map((event) =>
+      registerEventBinding(event, inputSystem, systemContext)
+    )
+
+    // A failed attach must leave existing standalone commands unchanged.
+    if (hasSession) {
+      const stream = { name: keyConfig, events: eventsToRegister }
+
+      for (const binding of bindings) {
+        binding.stream = stream
       }
     }
   }
@@ -374,7 +365,6 @@ function composeFeatureSystem(
     definition: FeatureDefinition<API, State, TaskInput, TaskResult>
   ): { api: FeatureAPI<API>; dispose: () => boolean } {
     assertRuntimeOpen()
-    const identity = runtimeIdentity
 
     if (
       definition.session &&
@@ -396,74 +386,82 @@ function composeFeatureSystem(
       throw new Error('Immediate execution requires a one-shot input Feature')
     }
 
-    if (definition.execution && keyConfig) {
-      const mode = definition.executionMode ?? 'queued'
-      const conflicts =
-        executionRegistry
-          .getHandlers(keyConfig)
-          .some((entry) => entry.executionMode !== mode) ||
-        pendingRegistrations.some(
-          (entry) =>
-            entry.keyConfig === keyConfig &&
-            entry.definition.execution &&
-            (entry.definition.executionMode ?? 'queued') !== mode
+    if (!isPackagesSet && definition.execution && keyConfig) {
+      for (const event of inputEvents(keyConfig, !!definition.session)) {
+        const peer = pendingRegistrations.find(
+          ({ keyConfig: key, definition: other }) =>
+            key &&
+            other.execution &&
+            inputEvents(key, !!other.session).includes(event)
         )
 
-      if (conflicts) {
-        throw new Error(
-          `Execution event ${keyConfig} cannot mix execution modes`
-        )
+        resolveExecutionMode(event, definition, peer?.definition)
       }
     }
 
     const api = featureRegistry.register(
       name,
-      definition as FeatureDefinition<Record<string, unknown>>
+      definition as FeatureDefinition<Record<string, unknown>>,
+      keyConfig
     )
 
-    if (definition.task) {
-      featureTaskRegistry.register(name, {
-        priority: definition.priority ?? 0,
-        exclusive: definition.exclusive ?? true,
-        handler: definition.task as FeatureTaskHandler
-      })
-    }
+    const entry = featureRegistry.getRegistration(name)
 
-    const hasSession = !!definition.session
-    const hasExecution = !!definition.execution
-
-    if ((hasSession || hasExecution) && keyConfig !== undefined) {
-      if (isPackagesSet) {
-        registerFeatureHandlers(
-          name,
-          keyConfig,
-          definition as FeatureDefinition<Record<string, unknown>>
-        )
-      } else {
-        pendingRegistrations.push({
-          featureName: name,
-          keyConfig,
-          definition: definition as FeatureDefinition<
-            Record<string, unknown>,
-            Record<string, unknown>
-          >
+    try {
+      if (definition.task) {
+        featureTaskRegistry.register(name, {
+          priority: definition.priority ?? 0,
+          exclusive: definition.exclusive ?? true,
+          handler: definition.task as FeatureTaskHandler
         })
       }
+
+      const hasSession = !!definition.session
+      const hasExecution = !!definition.execution
+
+      if ((hasSession || hasExecution) && keyConfig !== undefined) {
+        if (isPackagesSet) {
+          registerFeatureHandlers(
+            name,
+            keyConfig,
+            definition as FeatureDefinition<Record<string, unknown>>
+          )
+        } else {
+          pendingRegistrations.push({
+            featureName: name,
+            keyConfig,
+            definition: definition as FeatureDefinition<
+              Record<string, unknown>,
+              Record<string, unknown>
+            >
+          })
+        }
+      }
+    } catch (error) {
+      unregisterFeature(name)
+      throw error
     }
 
     return {
       api,
 
-      dispose: () => identity === runtimeIdentity && unregisterFeature(name)
+      dispose: () =>
+        featureRegistry.getRegistration(name) === entry &&
+        unregisterFeature(name)
     } as { api: FeatureAPI<API>; dispose: () => boolean }
   }
 
-  function setCorePackages(packages: CorePackages) {
+  function setCorePackages(
+    packages: CorePackages,
+    onBindingFailure?: (featureName: string) => void
+  ) {
     assertRuntimeOpen()
     corePackages = packages
     isPackagesSet = true
 
-    for (const registration of pendingRegistrations) {
+    const failures: unknown[] = []
+
+    for (const registration of pendingRegistrations.splice(0)) {
       try {
         registerFeatureHandlers(
           registration.featureName,
@@ -471,14 +469,25 @@ function composeFeatureSystem(
           registration.definition
         )
       } catch (error) {
-        console.error(
-          `[defineFeature] Failed to register "${registration.featureName}":`,
-          error
-        )
+        failures.push(error)
+        try {
+          unregisterFeature(registration.featureName)
+          onBindingFailure?.(registration.featureName)
+        } catch (cleanupError) {
+          failures.push(cleanupError)
+        }
       }
     }
 
-    pendingRegistrations.length = 0
+    if (failures.length === 1) {
+      throw failures[0]
+    }
+
+    if (failures.length > 1) {
+      throw Object.assign(new Error('Pending feature registration failed'), {
+        errors: failures
+      })
+    }
   }
 
   function getFeature(featureName: string): FeatureAPI {
@@ -489,11 +498,7 @@ function composeFeatureSystem(
     return featureRegistry.getAPI(featureName)
   }
 
-  function unregisterFeature(featureName: string): boolean {
-    if (!featureRegistry.has(featureName)) {
-      return false
-    }
-
+  function assertFeatureRemovable(featureName: string): void {
     if (
       executionRegistry.isFeatureActive(featureName) ||
       sessionManager.isFeatureActive(featureName) ||
@@ -501,7 +506,14 @@ function composeFeatureSystem(
     ) {
       throw new FeatureUnregisterError(featureName)
     }
+  }
 
+  function unregisterFeature(featureName: string): boolean {
+    if (!featureRegistry.has(featureName)) {
+      return false
+    }
+
+    assertFeatureRemovable(featureName)
     for (let index = pendingRegistrations.length - 1; index >= 0; index -= 1) {
       if (pendingRegistrations[index].featureName === featureName) {
         pendingRegistrations.splice(index, 1)
@@ -619,8 +631,8 @@ function composeFeatureSystem(
 
     interactionQueue.beginRuntime()
     featureTaskRegistry.beginRuntime()
-    sessionManager = new SessionManager(sessions)
-    runtimeIdentity = Symbol('feature-runtime')
+    sessionHandlers = createSessionInputs()
+    sessionManager = new SessionManager(sessions, sessionHandlers)
     disposal = null
     runtimeState = 'open'
   }
@@ -629,6 +641,7 @@ function composeFeatureSystem(
     defineFeature,
     setCorePackages,
     getFeature,
+    assertFeatureRemovable,
     unregisterFeature,
     getFeatureRegistry,
     getSessionManager,
@@ -644,6 +657,7 @@ export const {
   defineFeature,
   setCorePackages,
   getFeature,
+  assertFeatureRemovable,
   unregisterFeature,
   getFeatureRegistry,
   getSessionManager,

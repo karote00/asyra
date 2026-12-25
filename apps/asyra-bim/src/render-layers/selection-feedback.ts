@@ -5,9 +5,9 @@ import {
 } from '../domain/member-properties.js'
 import {
   createOverlayLayerRegistration,
-  type Core,
   type RenderGraphics
-} from '@asyra/core'
+} from '@asyra/render'
+import { type Core } from '@asyra/core'
 import type { SpatialBounds } from '@asyra/preset/spatial'
 import { boundsCorners, projectMembers, intersectMembers } from './marquee.js'
 import { preparePositionExtents } from './position-extents.js'

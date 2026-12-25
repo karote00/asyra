@@ -20,9 +20,12 @@ const mocks = vi.hoisted(() => ({
   zoomFit: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-  getFeature: mocks.getFeature,
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  default: { getFeature: mocks.getFeature }
+}))
+vi.mock('@asyra/reactive-events', async (original) => ({
+  ...(await original<typeof import('@asyra/reactive-events')>()),
   subscribeToFileLoadComplete: mocks.subscribeToFileLoadComplete
 }))
 

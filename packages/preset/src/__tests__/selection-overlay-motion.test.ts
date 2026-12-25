@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { RenderGraphics, type RenderLayerRegistration } from '@asyra/core'
+import { RenderGraphics, type RenderLayerRegistration } from '@asyra/render'
 import {
   SCENE_TREE_ACTIONS,
   setElementGeometryLocalBounds,

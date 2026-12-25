@@ -1,4 +1,5 @@
-import type { ComponentDefinition, RenderStrategy } from '@asyra/core'
+import type { ComponentDefinition } from '@asyra/core'
+import type { RenderStrategy } from '@asyra/render'
 import { EntityTypes, PropertyTypes } from '@asyra/utils'
 import {
   createPresetPropertyDependencies,

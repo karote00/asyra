@@ -85,7 +85,6 @@ const createCoreForTest = () => {
 
 const prepareCoreStart = (core: Core): void => {
   core.setupInputSystem = vi.fn()
-  core.initFeatureSystem = vi.fn()
   core.renderIsReady = vi.fn()
   core.setRenderer({
     name: 'load-validation-renderer',

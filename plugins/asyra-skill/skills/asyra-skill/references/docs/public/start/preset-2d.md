@@ -54,7 +54,7 @@ The supported order is:
 3. bind the optional Preset-owned profile provider;
 4. receive the frozen apply result;
 5. apply ordinary app-owned Core customization; and
-6. call `core.start(...)`, which permanently closes composition.
+6. call `core.start(...)`, which validates registrations and publishes readiness.
 
 Validation fails before mutation. Installation or provider failure rolls back
 acquired resources in reverse order. Handle `PresetApplyError` as a real
@@ -70,8 +70,8 @@ Preset composition.
 
 ## Ownership and order
 
-Preset owns its catalog and dependency graph. Core owns composition closure and
-startup. The app decides whether the complete or selective baseline belongs in
+Preset owns its catalog and dependency graph. Core owns registration admission
+and startup. The app decides whether the complete or selective baseline belongs in
 the product and owns every domain rule layered above it.
 
 ## Replace instead of patching

@@ -1,8 +1,5 @@
-import {
-  cancelFeatureTask,
-  defineFeature,
-  invokeFeatureTask
-} from '@asyra/core'
+import core from '@asyra/core'
+
 import type {
   AiJsonValue,
   AiRuntimeProgressObserver,
@@ -88,7 +85,10 @@ export const registerAiAgentFeature = (runtime: AiAgentFeatureRuntime) => {
         return Promise.resolve(AI_INVALID_INTENT_RESULT)
       }
 
-      return invokeFeatureTask<AiAgentFeatureTaskInput, AiAgentFeatureResult>(
+      return core.invokeFeatureTask<
+        AiAgentFeatureTaskInput,
+        AiAgentFeatureResult
+      >(
         FeatureNames.AI_AGENT,
         {
           intent: normalizedIntent,
@@ -107,10 +107,10 @@ export const registerAiAgentFeature = (runtime: AiAgentFeatureRuntime) => {
       )
     },
 
-    cancel: (reason) => cancelFeatureTask(FeatureNames.AI_AGENT, reason)
+    cancel: (reason) => core.cancelFeatureTask(FeatureNames.AI_AGENT, reason)
   }
 
-  return defineFeature<
+  return core.defineFeature<
     AiAgentFeatureApi,
     Record<string, never>,
     AiAgentFeatureTaskInput,

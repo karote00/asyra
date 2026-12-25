@@ -45,6 +45,7 @@ export interface RenderRequests {
     options?: RegisterRenderLayerOptions
   ) => void
   unregisterRenderLayer: (name: string) => boolean
+  setRenderLayerOrder: (name: string, zIndex: number) => void
   createRenderGradientFillStyle: (
     options: CreateRenderGradientFillOptions
   ) => RenderFillStyle
@@ -118,6 +119,10 @@ export const createRenderAPIs = (requests: RenderRequests) => {
       options?: RegisterRenderLayerOptions
     ) {
       requests.registerRenderLayer(registration, options)
+    },
+
+    setRenderLayerOrder(name: string, zIndex: number) {
+      requests.setRenderLayerOrder(name, zIndex)
     },
 
     unregisterRenderLayer(name: string) {

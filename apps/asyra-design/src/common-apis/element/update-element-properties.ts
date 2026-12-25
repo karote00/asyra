@@ -1,7 +1,7 @@
 import { requireNodeFields } from '../../workspace/nodes'
 import { CommonApiInputError } from '../common-api-input-error'
 import { hasSizeEdit, requireSizeEditTarget } from './geometry-policy'
-import { runTransaction, type PropertyMutationReceipt } from '@asyra/core'
+import { type PropertyMutationReceipt } from '@asyra/core'
 import {
   TEXT_COMPONENT_TYPE,
   projectGroupGeometryPropertyUpdates
@@ -31,7 +31,7 @@ export const updateElementProperties = (
   }
 
   return measureBrowserDragPhase('canonical:updateElementProperties', () => {
-    return runTransaction(() => {
+    return core.runTransaction(() => {
       const size = hasSizeEdit(values)
       const layout = affectsTextLayout(keys)
       const geometry = keys.some((key) => GROUP_GEOMETRY_KEYS.has(key))

@@ -63,10 +63,20 @@ export class SelectionUpdates {
   // During replay only the union of dependency keys survives between owner batches.
   private readonly dirty = new Map<string, Set<string>>()
 
+  private readonly stopRegistrations: () => void
+
   constructor(
     private readonly ui: UIContext,
     private readonly bind: BindSelection
-  ) {}
+  ) {
+    this.stopRegistrations = ui.registry.onSelectionPropertyRegistered(
+      (key) => {
+        if (this.context.selectedIds.size) {
+          ui.recomputeProperties([key], this.context, this.aggregates)
+        }
+      }
+    )
+  }
 
   select(selectedIds: Set<string>, delta?: SelectionDelta): void {
     if (this.disposed) {
@@ -347,6 +357,7 @@ export class SelectionUpdates {
   }
 
   dispose(): void {
+    this.stopRegistrations()
     this.aggregates.clear()
     this.disposed = true
     this.dirty.clear()

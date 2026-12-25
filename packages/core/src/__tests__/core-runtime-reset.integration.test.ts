@@ -54,6 +54,21 @@ afterEach(async () => {
 })
 
 describe('Core runtime handoff with real Framework owners', () => {
+  it('isolates a reused event from the default runtime that last published it', async () => {
+    const key = 'runtime.handoff'
+    const heard = vi.fn()
+    const previous = core.registerEvent<number>(key)
+
+    previous.publish(1)
+    const next = await core.resetRuntime()
+    const replacement = next.registerEvent<number>(key)
+
+    replacement.subscribe(heard)
+    expect(heard).not.toHaveBeenCalled()
+    replacement.publish(2)
+    expect(heard).toHaveBeenCalledExactlyOnceWith(2, undefined)
+  })
+
   it('reconstructs A/B/A with no old history, canonical state, canvas, or registrations', async () => {
     const host = document.createElement('div')
     const first = core

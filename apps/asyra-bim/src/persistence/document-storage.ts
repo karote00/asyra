@@ -1,4 +1,5 @@
-import type { Core, SharedPublication } from '@asyra/core'
+import type { Core } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import { StaleDocumentError, type DocumentStorage } from './browser-storage.js'
 import { MemberKeys } from '../domain/member.js'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'

@@ -1,4 +1,4 @@
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import {
   IDTypes,
   id,
@@ -114,13 +114,13 @@ const assertItemFields = (
   return { [itemField.key]: value as string }
 }
 
-const runActionTransaction = <T>(action: () => T): T =>
-  runTransaction(action, { failureKind: 'handler-error' })
-
 export const createItemApi = (
   core: Core,
   itemField?: ItemFieldExtension
 ): ItemCommandApi => {
+  const runActionTransaction = <T>(action: () => T): T =>
+    core.runTransaction(action, { failureKind: 'handler-error' })
+
   return {
     addItem(input = {}) {
       const title = assertTitle(input.title ?? 'Untitled item')

@@ -1,4 +1,4 @@
-import { RenderGraphics } from '@asyra/core'
+import { RenderGraphics } from '@asyra/render'
 import {
   EntityTypes,
   getElementGeometryWorldBounds,

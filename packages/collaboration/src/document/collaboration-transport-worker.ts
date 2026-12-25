@@ -1,5 +1,5 @@
 import { isRecord } from './wire-values.js'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import type {
   ProviderAwarenessDisconnect,
   ProviderAwarenessMessage,

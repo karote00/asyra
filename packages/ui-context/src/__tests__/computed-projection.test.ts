@@ -87,6 +87,69 @@ function fixture() {
   }
 }
 
+it('initializes only a newly registered property from the live selection', () => {
+  const { ui, projection, resolve, compute } = fixture()
+  const late = vi.fn(({ elements }) => elements.length)
+
+  projection.select(new Set(['group']))
+  resolve.mockClear()
+  compute.mockClear()
+
+  const register = () =>
+    ui.registerProperty('count', {
+      defaultValue: 0,
+      aggregate: true,
+      compute: late,
+      triggers: { onSelectionChange: true }
+    })
+
+  register()
+  expect(ui.get('count')).toBe(128)
+  expect(late).toHaveBeenCalledOnce()
+  expect(resolve).not.toHaveBeenCalled()
+  expect(compute).not.toHaveBeenCalled()
+  const old = required(ui.getSubject('count')).subscribe()
+
+  ui.registry.unregister('count')
+  expect(old.closed).toBe(true)
+  projection.select(new Set(['member-0']))
+  register()
+  expect(ui.get('count')).toBe(1)
+  expect(late).toHaveBeenCalledTimes(2)
+  ui.registry.unregister('count')
+  projection.dispose()
+  register()
+  expect(ui.get('count')).toBe(0)
+  expect(late).toHaveBeenCalledTimes(2)
+})
+
+it('releases a rejected initial computation before a new registration', () => {
+  const { ui, projection } = fixture()
+
+  projection.select(new Set(['member-0']))
+  expect(() =>
+    ui.registerProperty('late', {
+      defaultValue: 0,
+
+      compute: () => {
+        throw new Error('initial computation failed')
+      },
+
+      triggers: { onSelectionChange: true }
+    })
+  ).toThrow('initial computation failed')
+  expect(ui.getSubject('late')).toBeUndefined()
+  ui.registerProperty('late', {
+    defaultValue: 0,
+
+    compute: ({ elements }) => elements.length,
+
+    triggers: { onSelectionChange: true }
+  })
+  expect(ui.get('late')).toBe(1)
+  projection.dispose()
+})
+
 it('retains selected computed input and dispatches only declared fields without rereading elements', () => {
   const { ui, values, resolve, compute, dimension, projection } = fixture()
 

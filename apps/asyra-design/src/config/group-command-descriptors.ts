@@ -1,4 +1,4 @@
-import { keyMap } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import { ModifierKey } from '@asyra/utils'
 import {
   GroupCommandIds,

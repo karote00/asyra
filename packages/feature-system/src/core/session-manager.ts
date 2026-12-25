@@ -1,3 +1,15 @@
+import {
+  preparePhaseSnapshot,
+  prepareSnapshot,
+  type SnapshotSource,
+  withLastInput
+} from './input-snapshot.js'
+import {
+  inputRunner,
+  runInputCommand,
+  SessionInputs,
+  type StartCandidates
+} from './session-inputs.js'
 import type {
   ActiveSession,
   SessionHandler,
@@ -36,6 +48,21 @@ export class FeatureHandlerTimeoutError extends Error {
   }
 }
 
+interface RunningSession extends ActiveSession {
+  lastInput: SystemContextSnapshotWithDetail
+  releaseInput?: () => void
+}
+
+export interface PendingStart {
+  session?: RunningSession | null
+  onDecline?: (() => void)[]
+}
+
+interface Cancellation {
+  detail: Record<string, unknown>
+  context?: SystemContextSnapshot
+}
+
 interface CleanupResult {
   outcome: SessionCancelOutcome
   failure: CapturedFailure
@@ -48,6 +75,9 @@ interface CapturedFailure {
 
 export class SessionRuntime {
   active?: SessionManager
+
+  // A command can suspend start before a session owns the shared signal.
+  starting?: AbortController
 
   // Drain the actual handler even after its timeout race settles.
   readonly pendingHandlers = new Map<
@@ -74,7 +104,10 @@ export class SessionManager {
 
   private readonly runImmediately
 
-  constructor(private readonly runtime = sharedSessions) {
+  constructor(
+    private readonly runtime = sharedSessions,
+    private readonly sessionHandlers = new SessionInputs()
+  ) {
     this.enqueue = runtime.queue.createRunner()
     this.runImmediately = runtime.queue.createImmediateRunner()
   }
@@ -83,11 +116,13 @@ export class SessionManager {
     this.runtime.run(() => endTransaction(options))
   }
 
-  private activeSessions = new Map<string, ActiveSession>()
+  private activeSessions = new Map<string, RunningSession>()
 
-  private sessionHandlers = new Map<string, SessionParticipant[]>()
+  private get starts() {
+    return this.sessionHandlers.starts
+  }
 
-  private startingFeatureCounts = new Map<string, number>()
+  private readonly startingFeatures = new Set<string>()
 
   private handlerTimeoutMs = DEFAULT_HANDLER_TIMEOUT_MS
 
@@ -239,7 +274,7 @@ export class SessionManager {
 
   private async cancelSession(
     sessionName: string,
-    snapshot: SystemContextSnapshotWithDetail,
+    cancellation: Cancellation,
     forcedFailure?: CapturedFailure,
     forcedRollback = false
   ): Promise<CapturedFailure> {
@@ -250,12 +285,13 @@ export class SessionManager {
     }
 
     session.abortController?.abort()
-    const currentDetail = snapshot.detail ?? {}
+    const { context, detail } = cancellation
     const cleanupSnapshot = this.withDetail(
-      snapshot,
+      context ? withLastInput(context, session.lastInput) : session.lastInput,
       {
+        ...detail,
         cancelled: true,
-        cancelledBy: currentDetail.cancelledBy ?? sessionName
+        cancelledBy: detail.cancelledBy ?? sessionName
       },
       session.abortController?.signal
     )
@@ -267,8 +303,7 @@ export class SessionManager {
       forcedRollback || forcedFailure?.failed === true
     )
 
-    this.activeSessions.delete(sessionName)
-    this.releaseRuntimeOwnershipIfIdle()
+    this.retireSession(sessionName)
 
     const failure = forcedFailure?.failed ? forcedFailure : cleanup.failure
     const shouldRollback =
@@ -338,6 +373,16 @@ export class SessionManager {
       )
     }
 
+    if (
+      this.sessionHandlers
+        .get(sessionName)
+        ?.some((entry) => entry.featureName === featureName)
+    ) {
+      throw new Error(
+        `Feature "${featureName}" is already registered for session "${sessionName}"`
+      )
+    }
+
     const participant: SessionParticipant = {
       featureName,
       priority,
@@ -347,144 +392,340 @@ export class SessionManager {
       state: null
     }
 
-    const handlers = this.sessionHandlers.get(sessionName) ?? []
-
-    handlers.push(participant)
-    handlers.sort((left, right) => right.priority - left.priority)
-    this.sessionHandlers.set(sessionName, handlers)
+    this.sessionHandlers.add(sessionName, participant)
   }
 
   handleStart(
     sessionName: string,
     snapshot: SystemContextSnapshot
   ): Promise<boolean> {
-    return this.enqueue(async () => {
-      if (!this.sessionHandlers.has(sessionName)) {
-        return false
+    return this.enqueueStart(sessionName, () => snapshot)
+  }
+
+  private enqueueStart(
+    sessionName: string,
+    source: SnapshotSource,
+    eventName?: string,
+    assertBound?: () => void
+  ): Promise<boolean> {
+    const candidates = this.sessionHandlers.start(sessionName, eventName)
+
+    if (!candidates.hasEligible()) {
+      // A fresh press ends the previous claim even when every start is
+      // disabled. Never displace a start that is still being admitted.
+      if (this.starts.get(sessionName) === 'retired') {
+        this.starts.delete(sessionName)
       }
 
-      await this.cancelRuntimeActiveSessionsNow(
-        this.withDetail(snapshot, {
-          cancelled: true,
-          cancelledBy: `${sessionName}.start`
-        }) as SystemContextSnapshotWithDetail
-      )
+      // A retired manager has no bindings. Its runner must still reject stale calls.
+      return eventName || this.hasSessionHandlers(sessionName)
+        ? Promise.resolve(false)
+        : this.enqueue(() => false)
+    }
 
-      return this.handleStartNow(sessionName, snapshot)
+    // Ignored overlapping inputs cannot replace the original press.
+    if (candidates.immediate && this.runtime.queue.immediateActive) {
+      return Promise.resolve(false)
+    }
+
+    let getSnapshot: ReturnType<typeof prepareSnapshot>
+
+    try {
+      getSnapshot = prepareSnapshot(source)
+    } catch (error) {
+      // A failed sample owns its tail, but cannot replace a live or pending press.
+      if (
+        !this.activeSessions.has(sessionName) &&
+        !this.starts.has(sessionName)
+      ) {
+        this.starts.set(sessionName, 'retired')
+      }
+
+      throw error
+    }
+
+    const pending: PendingStart = {}
+    const onCancel = typeof source === 'function' ? undefined : source.onCancel
+    const releaseInput = onCancel?.((reason) =>
+      this.enqueueCancellation(sessionName, pending, reason)
+    )
+
+    this.starts.set(sessionName, pending)
+
+    const run = inputRunner(this, candidates.immediate)
+    const result = run(
+      () => {
+        assertBound?.()
+
+        return candidates.hasEligible() ? candidates : undefined
+      },
+      async (ready) => {
+        if (!ready.hasEligible()) {
+          return false
+        }
+
+        const started = await this.handleStartNow(
+          sessionName,
+          getSnapshot(),
+          ready,
+          eventName
+        )
+
+        pending.session = started ? this.activeSessions.get(sessionName) : null
+        if (pending.session && releaseInput) {
+          pending.session.releaseInput = releaseInput
+        }
+
+        return started
+      },
+      eventName ?? `${sessionName}.start`
+    )
+
+    // Closing the queue can reject a start before the operation runs.
+    return result
+      .finally(() => {
+        if (this.starts.get(sessionName) === pending) {
+          if (
+            pending.session === undefined &&
+            !this.activeSessions.has(sessionName)
+          ) {
+            this.starts.set(sessionName, 'retired')
+          } else {
+            this.starts.delete(sessionName)
+          }
+        }
+
+        if (!pending.session) {
+          releaseInput?.()
+        }
+
+        if (pending.session === null) {
+          pending.onDecline?.forEach((dispatch) => dispatch())
+        }
+
+        pending.onDecline = undefined
+      })
+      .then((started) => started ?? false)
+  }
+
+  // A press can end before its queued start resolves. Follow that exact start
+  // through the queue, even if another interaction has since reused its name.
+  private enqueueCancellation(
+    sessionName: string,
+    start: PendingStart,
+    cancelledBy: string
+  ) {
+    return this.enqueue(async () => {
+      if (
+        !start.session ||
+        this.activeSessions.get(sessionName) !== start.session
+      ) {
+        return
+      }
+
+      const result = await this.cancelSession(sessionName, {
+        detail: { cancelledBy }
+      })
+
+      if (result.failed) {
+        throw result.error
+      }
     })
   }
 
   handleSessionInput(
     sessionName: string,
     phase: 'start' | 'update' | 'end',
-    getSnapshot: () => SystemContextSnapshotWithDetail,
-    cancelledBy: string
+    source: SnapshotSource,
+    eventName: string,
+    assertBound?: () => void
   ): Promise<boolean | undefined> {
-    return this.enqueue(async () => {
-      const snapshot = getSnapshot()
+    if (phase === 'start') {
+      return this.enqueueStart(sessionName, source, eventName, assertBound)
+    }
 
-      if (phase === 'start') {
-        await this.cancelRuntimeActiveSessionsNow({
-          ...snapshot,
-          detail: {
-            ...snapshot.detail,
-            cancelled: true,
-            cancelledBy
-          }
-        })
+    return this.enqueuePhase(sessionName, phase, source, eventName)
+  }
 
-        return this.handleStartNow(sessionName, snapshot)
+  private enqueuePhase(
+    sessionName: string,
+    phase: 'update' | 'end',
+    source: SnapshotSource,
+    eventName?: string
+  ) {
+    const pending = this.starts.get(sessionName)
+    const active = pending ? undefined : this.activeSessions.get(sessionName)
+
+    if (pending === 'retired') {
+      return Promise.resolve(undefined)
+    }
+
+    // A declined start may leave the phase available to an independent command.
+    // An admitted session uses its own participants without a registry read.
+    const command =
+      !active && eventName ? this.sessionHandlers.command(eventName) : undefined
+
+    if (!active && !pending && eventName) {
+      return runInputCommand(this, eventName, source, command)
+    }
+
+    const getSnapshot = preparePhaseSnapshot(source)
+
+    // Reserve the phase's position in case its session accepts the start.
+    const queued = this.enqueue(async () => {
+      const session = pending ? pending.session : active
+
+      if (session && this.activeSessions.get(sessionName) === session) {
+        let snapshot: SystemContextSnapshot
+
+        try {
+          snapshot = getSnapshot()
+        } catch (error) {
+          await this.cancelSession(
+            sessionName,
+            { detail: { cancelledBy: eventName ?? `${sessionName}.${phase}` } },
+            { failed: true, error }
+          )
+          throw error
+        }
+
+        if (phase === 'update') {
+          await this.handleUpdateNow(session, snapshot)
+        } else {
+          await this.handleEndNow(session, snapshot)
+        }
+      } else if (
+        session === null &&
+        eventName &&
+        command?.mode === 'queued' &&
+        command.hasEligible()
+      ) {
+        await this.cancelForInput(eventName)
+
+        return command.hasEligible()
+          ? command.execute(getSnapshot())
+          : undefined
       }
 
-      if (phase === 'update') {
-        await this.handleUpdateNow(sessionName, snapshot)
+      return undefined
+    })
 
-        return
-      }
+    if (
+      !pending ||
+      !eventName ||
+      command?.mode !== 'immediate' ||
+      !command.hasEligible()
+    ) {
+      return queued
+    }
 
-      await this.handleEndNow(sessionName, snapshot)
-
-      return
+    // A declined start releases the command before the next ordinary input.
+    // Adopt its result immediately, without waiting on the reserved queue slot.
+    return new Promise<boolean | undefined>((resolve, reject) => {
+      pending.onDecline ??= []
+      pending.onDecline.push(() => {
+        resolve(runInputCommand(this, eventName, getSnapshot, command))
+      })
+      queued.then(resolve, reject)
     })
   }
 
-  handleUpdate(
+  async handleUpdate(
     sessionName: string,
     snapshot: SystemContextSnapshot
   ): Promise<void> {
-    return this.enqueue(() => this.handleUpdateNow(sessionName, snapshot))
+    await this.enqueuePhase(sessionName, 'update', () => snapshot)
   }
 
-  handleEnd(
+  async handleEnd(
     sessionName: string,
     snapshot: SystemContextSnapshot
   ): Promise<void> {
-    return this.enqueue(() => this.handleEndNow(sessionName, snapshot))
+    await this.enqueuePhase(sessionName, 'end', () => snapshot)
   }
 
   cancelActiveSessions(
     snapshot: SystemContextSnapshotWithDetail
   ): Promise<void> {
-    return this.enqueue(() => this.cancelRuntimeActiveSessionsNow(snapshot))
+    return this.enqueue(() =>
+      this.cancelRuntimeActiveSessionsNow({
+        context: snapshot,
+        detail: snapshot.detail ?? {}
+      })
+    )
   }
 
-  /** Settle only the running handler, then reuse the ordinary session finalizer. */
-  runImmediatelyAfterCancellingActiveSessions<T>(
-    getSnapshot: () => SystemContextSnapshotWithDetail,
-    operation: (snapshot: SystemContextSnapshotWithDetail) => T | Promise<T>,
+  /** Admission must precede cancellation. Only the admitted operation
+   * resolves the live context, after the previous session has settled. */
+  runImmediatelyAfterCancellingActiveSessions<
+    T,
+    Input = SystemContextSnapshotWithDetail
+  >(
+    admit: () => Input | undefined,
+    operation: (input: Input) => T | Promise<T>,
     cancelledBy: string
   ): Promise<T | undefined> {
     return this.runImmediately((assertOpen) => {
-      const snapshot = getSnapshot()
+      const input = admit()
 
-      if (!this.runtime.active) {
-        return operation(snapshot)
+      if (input === undefined) {
+        return
       }
 
-      return this.cancelRuntimeActiveSessionsNow({
-        ...snapshot,
-        detail: { ...snapshot.detail, cancelled: true, cancelledBy }
-      }).then(() => {
+      if (!this.runtime.active) {
+        return operation(input)
+      }
+
+      return this.cancelForInput(cancelledBy).then(() => {
         assertOpen()
 
-        return operation(snapshot)
+        return operation(input)
       })
     })
   }
 
-  runAfterCancellingActiveSessions<T>(
-    getSnapshot: () => SystemContextSnapshotWithDetail,
-    operation: (snapshot: SystemContextSnapshotWithDetail) => T | Promise<T>,
+  runAfterCancellingActiveSessions<T, Input = SystemContextSnapshotWithDetail>(
+    admit: () => Input,
+    operation: (input: Input) => T | Promise<T>,
     cancelledBy: string
-  ): Promise<T> {
+  ): Promise<T>
+  runAfterCancellingActiveSessions<T, Input = SystemContextSnapshotWithDetail>(
+    admit: () => Input | undefined,
+    operation: (input: Input) => T | Promise<T>,
+    cancelledBy: string
+  ): Promise<T | undefined>
+  runAfterCancellingActiveSessions<T, Input = SystemContextSnapshotWithDetail>(
+    admit: () => Input | undefined,
+    operation: (input: Input) => T | Promise<T>,
+    cancelledBy: string
+  ): Promise<T | undefined> {
     return this.enqueue(async () => {
-      const snapshot = getSnapshot()
+      const input = admit()
 
-      await this.cancelRuntimeActiveSessionsNow({
-        ...snapshot,
-        detail: {
-          ...snapshot.detail,
-          cancelled: true,
-          cancelledBy
-        }
-      })
+      if (input === undefined) {
+        return
+      }
 
-      return operation(snapshot)
+      await this.cancelForInput(cancelledBy)
+
+      return operation(input)
     })
+  }
+
+  private cancelForInput(cancelledBy: string) {
+    return this.cancelRuntimeActiveSessionsNow({ detail: { cancelledBy } })
   }
 
   private async handleStartNow(
     sessionName: string,
-    snapshot: SystemContextSnapshot
+    snapshot: SystemContextSnapshot,
+    candidates: StartCandidates,
+    eventName?: string
   ): Promise<boolean> {
-    const handlers = this.sessionHandlers.get(sessionName)
-
-    if (!handlers || handlers.length === 0) {
-      return false
-    }
-
     this.runtime.run(startTransaction)
     const abortController = new AbortController()
+
+    this.runtime.starting = abortController
     const snapshotWithSignal = this.withDetail(
       snapshot,
       { sessionName },
@@ -492,58 +733,60 @@ export class SessionManager {
     )
     const participants: SessionParticipant[] = []
     const states = new Map<string, SessionState>()
-    let exclusiveFound = false
+    let cancelledBy = eventName
 
-    for (const participant of handlers) {
-      if (exclusiveFound) {
-        break
-      }
+    try {
+      await candidates.dispatch(snapshotWithSignal, async (participant) => {
+        const { featureName } = participant
 
-      if (!this.sessionHandlers.get(sessionName)?.includes(participant)) {
-        continue
-      }
+        const label = `${featureName}.onStart`
 
-      this.markFeatureStarting(participant.featureName)
-      try {
+        this.startingFeatures.add(featureName)
+        cancelledBy = label
         const state = await this.runWithTimeout(
           () => participant.handler.onStart?.(snapshotWithSignal),
-          `${participant.featureName}.onStart`,
+          label,
           abortController
         )
 
+        cancelledBy = eventName
         if (state === null || state === undefined) {
-          continue
+          if (!states.has(featureName)) {
+            this.startingFeatures.delete(featureName)
+          }
+
+          return false
         }
 
-        participants.push({ ...participant, state })
-        states.set(participant.featureName, state)
-        if (participant.exclusive) {
-          exclusiveFound = true
-        }
-      } catch (error) {
-        abortController.abort()
-        await this.cleanupParticipants(
-          participants,
-          states,
-          this.withDetail(
-            snapshotWithSignal,
-            {
-              cancelled: true,
-              cancelledBy: `${participant.featureName}.onStart`
-            },
-            abortController.signal
-          ),
-          abortController,
-          true
-        )
-        this.endTransaction({
-          outcome: 'rollback',
-          failure: this.toTransactionFailure(error)
-        })
-        throw error
-      } finally {
-        this.markFeatureStartComplete(participant.featureName)
-      }
+        const active = { ...participant, state }
+
+        participants.push(active)
+        states.set(featureName, state)
+
+        return true
+      })
+    } catch (error) {
+      abortController.abort()
+      await this.cleanupParticipants(
+        participants,
+        states,
+        this.withDetail(
+          snapshotWithSignal,
+          { cancelled: true, cancelledBy },
+          abortController.signal
+        ),
+        abortController,
+        true
+      )
+      this.endTransaction({
+        outcome: 'rollback',
+        failure: this.toTransactionFailure(error)
+      })
+      throw error
+    } finally {
+      // The interaction queue serializes starts. Protect all admissions until it settles.
+      this.startingFeatures.clear()
+      this.runtime.starting = undefined
     }
 
     if (participants.length === 0) {
@@ -554,6 +797,7 @@ export class SessionManager {
 
     this.activeSessions.set(sessionName, {
       name: sessionName,
+      lastInput: snapshotWithSignal,
       participants,
       startTime: Date.now(),
       states,
@@ -565,16 +809,11 @@ export class SessionManager {
   }
 
   private async handleUpdateNow(
-    sessionName: string,
+    session: RunningSession,
     snapshot: SystemContextSnapshot
   ): Promise<void> {
-    const session = this.activeSessions.get(sessionName)
-
-    if (!session) {
-      return
-    }
-
-    const snapshotWithSignal = this.withDetail(
+    const sessionName = session.name
+    const input = this.withDetail(
       snapshot,
       { sessionName },
       session.abortController?.signal
@@ -587,47 +826,40 @@ export class SessionManager {
         continue
       }
 
+      const label = `${participant.featureName}.onUpdate`
+
       try {
-        await measureBrowserDragAsyncPhase(
-          `feature-session:${participant.featureName}.onUpdate`,
-          () =>
-            this.runWithTimeout(
-              () => participant.handler.onUpdate?.(snapshotWithSignal, state),
-              `${participant.featureName}.onUpdate`,
-              session.abortController
-            )
+        await measureBrowserDragAsyncPhase(`feature-session:${label}`, () =>
+          this.runWithTimeout(
+            () => participant.handler.onUpdate?.(input, state),
+            label,
+            session.abortController
+          )
         )
       } catch (error) {
         await this.cancelSession(
           sessionName,
-          this.withDetail(snapshotWithSignal, {
-            cancelled: true,
-            cancelledBy: `${participant.featureName}.onUpdate`
-          }) as SystemContextSnapshotWithDetail,
+          { detail: { cancelledBy: label } },
           { failed: true, error }
         )
         throw error
       }
     }
+
+    session.lastInput = input
   }
 
   private async handleEndNow(
-    sessionName: string,
+    session: RunningSession,
     snapshot: SystemContextSnapshot
   ): Promise<void> {
-    const session = this.activeSessions.get(sessionName)
-
-    if (!session) {
-      return
-    }
-
-    const snapshotWithSignal = this.withDetail(
+    const sessionName = session.name
+    const input = this.withDetail(
       snapshot,
       { sessionName },
       session.abortController?.signal
     )
-    let failed = false
-    let firstError: unknown
+    let failure: CapturedFailure | undefined
 
     for (const participant of session.participants) {
       const state = session.states.get(participant.featureName)
@@ -638,45 +870,37 @@ export class SessionManager {
 
       try {
         await this.runWithTimeout(
-          () => participant.handler.onEnd?.(snapshotWithSignal, state),
+          () => participant.handler.onEnd?.(input, state),
           `${participant.featureName}.onEnd`,
           session.abortController
         )
       } catch (error) {
-        if (!failed) {
-          failed = true
-          firstError = error
-        }
+        // Every admitted participant gets its finalizer even if an earlier one failed.
+        failure ??= { failed: true, error }
       }
     }
 
-    this.activeSessions.delete(sessionName)
-    this.releaseRuntimeOwnershipIfIdle()
-    if (failed) {
+    this.retireSession(sessionName)
+    if (failure) {
       session.abortController?.abort()
+      this.endTransaction({
+        outcome: 'rollback',
+        failure: this.toTransactionFailure(failure.error)
+      })
+      throw failure.error
     }
 
-    this.endTransaction(
-      failed
-        ? {
-            outcome: 'rollback',
-            failure: this.toTransactionFailure(firstError)
-          }
-        : { outcome: 'commit' }
-    )
-    if (failed) {
-      throw firstError
-    }
+    this.endTransaction({ outcome: 'commit' })
   }
 
   private async cancelActiveSessionsNow(
-    snapshot: SystemContextSnapshotWithDetail
+    cancellation: Cancellation
   ): Promise<void> {
     let failed = false
     let firstError: unknown
 
     for (const sessionName of [...this.activeSessions.keys()]) {
-      const failure = await this.cancelSession(sessionName, snapshot)
+      const failure = await this.cancelSession(sessionName, cancellation)
 
       if (failure.failed && !failed) {
         failed = true
@@ -690,7 +914,7 @@ export class SessionManager {
   }
 
   private async cancelRuntimeActiveSessionsNow(
-    snapshot: SystemContextSnapshotWithDetail
+    cancellation: Cancellation
   ): Promise<void> {
     const manager = this.runtime.active
 
@@ -698,7 +922,17 @@ export class SessionManager {
       return
     }
 
-    await manager.cancelActiveSessionsNow(snapshot)
+    await manager.cancelActiveSessionsNow(cancellation)
+  }
+
+  private retireSession(sessionName: string) {
+    this.activeSessions.get(sessionName)?.releaseInput?.()
+    this.activeSessions.delete(sessionName)
+    if (!this.starts.has(sessionName)) {
+      this.starts.set(sessionName, 'retired')
+    }
+
+    this.releaseRuntimeOwnershipIfIdle()
   }
 
   private releaseRuntimeOwnershipIfIdle(): void {
@@ -709,6 +943,7 @@ export class SessionManager {
 
   /** Lifecycle owner only: admission must close before this synchronous abort. */
   abortRuntime(): void {
+    this.runtime.starting?.abort()
     for (const controller of this.runtime.pendingHandlers.values()) {
       controller?.abort()
     }
@@ -726,35 +961,41 @@ export class SessionManager {
       const manager = this.runtime.active
 
       if (manager) {
-        const snapshot = getSnapshot()
-        let failed = false
-        let firstError: unknown
+        let snapshot: SystemContextSnapshot | undefined
+        let failure: CapturedFailure | undefined
+
+        try {
+          snapshot = getSnapshot()
+        } catch (error) {
+          // Cleanup can still roll back using each session's last input.
+          failure = { failed: true, error }
+        }
 
         for (const sessionName of [...manager.activeSessions.keys()]) {
           const result = await manager.cancelSession(
             sessionName,
             {
-              ...snapshot,
-              detail: { cancelled: true, cancelledBy: 'runtime-disposal' }
+              context: snapshot,
+              detail: { cancelledBy: 'runtime-disposal' }
             },
-            undefined,
+            failure,
             true
           )
 
-          if (result.failed && !failed) {
-            failed = true
-            firstError = result.error
+          if (result.failed) {
+            failure ??= result
           }
         }
 
-        if (failed) {
-          throw firstError
+        if (failure) {
+          throw failure.error
         }
       }
     } finally {
       // Cleanup itself can time out. Do not signal quiescence until its actual
       // promises settle, even when the reset will ultimately report failure.
       await Promise.allSettled([...this.runtime.pendingHandlers.keys()])
+      this.starts.clear()
     }
   }
 
@@ -771,7 +1012,7 @@ export class SessionManager {
   }
 
   isFeatureActive(featureName: string): boolean {
-    if ((this.startingFeatureCounts.get(featureName) ?? 0) > 0) {
+    if (this.startingFeatures.has(featureName)) {
       return true
     }
 
@@ -788,46 +1029,14 @@ export class SessionManager {
     return false
   }
 
-  private markFeatureStarting(featureName: string): void {
-    this.startingFeatureCounts.set(
-      featureName,
-      (this.startingFeatureCounts.get(featureName) ?? 0) + 1
-    )
-  }
-
-  private markFeatureStartComplete(featureName: string): void {
-    const count = this.startingFeatureCounts.get(featureName) ?? 0
-
-    if (count <= 1) {
-      this.startingFeatureCounts.delete(featureName)
-
-      return
-    }
-
-    this.startingFeatureCounts.set(featureName, count - 1)
-  }
-
   unregisterFeature(featureName: string): string[] {
-    const affectedSessions: string[] = []
+    const removed = this.sessionHandlers.unregisterFeature(featureName)
 
-    for (const [sessionName, handlers] of this.sessionHandlers) {
-      const nextHandlers = handlers.filter(
-        (participant) => participant.featureName !== featureName
-      )
-
-      if (nextHandlers.length === handlers.length) {
-        continue
-      }
-
-      affectedSessions.push(sessionName)
-      if (nextHandlers.length === 0) {
-        this.sessionHandlers.delete(sessionName)
-      } else {
-        this.sessionHandlers.set(sessionName, nextHandlers)
-      }
+    for (const name of removed) {
+      this.releaseUnusedStart(name)
     }
 
-    return affectedSessions
+    return removed
   }
 
   getAllActiveSessions(): Map<string, ActiveSession> {
@@ -835,31 +1044,33 @@ export class SessionManager {
   }
 
   clearAll(): void {
+    for (const session of this.activeSessions.values()) {
+      session.releaseInput?.()
+    }
+
     this.activeSessions.clear()
-    this.startingFeatureCounts.clear()
+    this.startingFeatures.clear()
+    this.starts.clear()
     this.releaseRuntimeOwnershipIfIdle()
   }
 
   unregisterSession(sessionName: string, featureName: string): boolean {
-    const handlers = this.sessionHandlers.get(sessionName)
+    const removed = this.sessionHandlers.remove(sessionName, featureName, true)
 
-    if (!handlers) {
-      return false
+    if (removed) {
+      this.releaseUnusedStart(sessionName)
     }
 
-    const index = handlers.findIndex(
-      (handler) => handler.featureName === featureName
-    )
+    return removed
+  }
 
-    if (index === -1) {
-      return false
+  private releaseUnusedStart(sessionName: string) {
+    // Queued phases retain their own reference to the original start.
+    if (
+      !this.hasSessionHandlers(sessionName) &&
+      !this.sessionHandlers.hasStream(sessionName)
+    ) {
+      this.starts.delete(sessionName)
     }
-
-    handlers.splice(index, 1)
-    if (handlers.length === 0) {
-      this.sessionHandlers.delete(sessionName)
-    }
-
-    return true
   }
 }

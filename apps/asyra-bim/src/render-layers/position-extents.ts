@@ -1,4 +1,4 @@
-import type { RenderGraphics } from '@asyra/core'
+import type { RenderGraphics } from '@asyra/render'
 import type { SpatialBounds } from '@asyra/preset/spatial'
 import type { MemberGeometry } from './member-geometry.js'
 

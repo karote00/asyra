@@ -22,11 +22,6 @@ const mocks = vi.hoisted(() => ({
   runTransaction: vi.fn((operation: () => unknown) => operation())
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-  runTransaction: mocks.runTransaction
-}))
-
 vi.mock('../../../contexts', () => {
   const getComputed = (elementId: string) =>
     mocks.getVectorComputedData(elementId) ?? {
@@ -75,6 +70,7 @@ vi.mock('../../../contexts', () => {
 
   return {
     default: {
+      runTransaction: mocks.runTransaction,
       createElementsInParent: mocks.createElementsInParent,
       elementSourceToWorkspace: mocks.elementSourceToWorkspace,
       getElementComputedData: getComputed,

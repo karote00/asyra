@@ -6,8 +6,8 @@ import {
 } from '../../ui/experiments/experiment-draft'
 // @vitest-environment jsdom
 import { expect, it, onTestFinished, vi } from 'vitest'
-import core, { runTransaction } from '@asyra/core'
-import type { SharedPublication } from '@asyra/core/contracts'
+import core from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import { SharedDataChannelNames } from '@asyra/utils'
 import { PropertyFields } from '../../constants'
 import { bootstrap } from '../bootstrap'
@@ -320,7 +320,7 @@ it('composes the normal workcell runtime and cleans up surface subscriptions and
   await runtime.features.edit.upsert(candidate.id, currentBody)
   expect(publications).toHaveBeenCalledTimes(3)
   expect(() =>
-    runTransaction(() => {
+    core.runTransaction(() => {
       core.updateElementData(originalBody.id, { name: 'Rolled back' })
       throw new Error('Reject transaction')
     })

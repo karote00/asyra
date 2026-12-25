@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { applyPreset, PresetDefaults, PresetProfiles } from '@asyra/preset'
 import { EntityTypes } from '@asyra/utils'
-import { runTransaction } from '@asyra/core'
 import core from '../../contexts'
 import { hierarchyApis } from '../../common-apis/hierarchy'
 import { elementApis } from '../../common-apis/element'
@@ -102,7 +101,7 @@ it('reuses the real Preset projection and invalidates after reparent, history an
   reads = 0
   expect(query()).toBe('group')
   expect(reads).toBe(2)
-  runTransaction(() =>
+  core.runTransaction(() =>
     core.moveElements({
       elementIds: ['leaf'],
       targetParentId: 'workspace',

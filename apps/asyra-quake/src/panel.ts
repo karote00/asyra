@@ -1,4 +1,5 @@
-import core, { createOverlayLayerRegistration } from '@asyra/core'
+import core from '@asyra/core'
+import { createOverlayLayerRegistration } from '@asyra/render'
 import { PixiRenderEngine } from '@asyra/render-engine-pixi'
 import type { RenderEngineInitializeOptions } from '@asyra/render-engine'
 import { configure, startSurface } from './runtime/surface'

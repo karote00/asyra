@@ -165,7 +165,7 @@ const expandDefaults = (
 }
 
 export const resolvePresetRequest = (
-  core: Pick<PresetCoreAPIs, 'hasRenderEngineProvider' | 'isCompositionOpen'>,
+  core: Pick<PresetCoreAPIs, 'hasRenderEngineProvider' | 'isStartupOpen'>,
   rawOptions?: ApplyPresetOptions,
   state: PresetRequestResolutionState = {}
 ): ResolvedPresetRequest => {
@@ -238,10 +238,10 @@ export const resolvePresetRequest = (
     )
   }
 
-  if (!core.isCompositionOpen()) {
+  if (!core.isStartupOpen()) {
     return fail(
       PRESET_APPLY_ERROR_CODES.COMPOSITION_CLOSED,
-      'Core composition is permanently closed'
+      'Preset installation requires an unstarted Core'
     )
   }
 

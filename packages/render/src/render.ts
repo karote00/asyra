@@ -386,24 +386,27 @@ class Render {
 
       this.updatingLayers = true
       try {
-        this.renderLayerRegistry.getAll().forEach((registration) => {
-          if (registration.shouldUpdate && !registration.shouldUpdate()) {
-            this.publishLayerEvidence(registration, 'bypassed')
+        this.renderLayerRegistry
+          .getAll()
+          .forEach(({ registration, zIndex }) => {
+            if (registration.shouldUpdate && !registration.shouldUpdate()) {
+              this.publishLayerEvidence(registration, zIndex, 'bypassed')
 
-            return
-          }
+              return
+            }
 
-          const updateResult = measureBrowserDragPhase(
-            `render:update-layer:${registration.name}`,
-            () => registration.update?.()
-          )
+            const updateResult = measureBrowserDragPhase(
+              `render:update-layer:${registration.name}`,
+              () => registration.update?.()
+            )
 
-          didChange = didChange || updateResult === true
-          this.publishLayerEvidence(
-            registration,
-            updateResult === true ? 'changed' : 'unchanged'
-          )
-        })
+            didChange = didChange || updateResult === true
+            this.publishLayerEvidence(
+              registration,
+              zIndex,
+              updateResult === true ? 'changed' : 'unchanged'
+            )
+          })
       } finally {
         this.updatingLayers = false
       }
@@ -559,6 +562,22 @@ class Render {
     }
   }
 
+  setLayerOrder(name: string, zIndex: number): void {
+    const previous = this.renderLayerRegistry.setOrder(name, zIndex)
+
+    if (previous === undefined) {
+      return
+    }
+
+    try {
+      this.syncCustomLayers()
+    } catch (error) {
+      this.renderLayerRegistry.setOrder(name, previous)
+      this.syncCustomLayers(true)
+      throw error
+    }
+  }
+
   unregisterLayer(name: string): boolean {
     const didUnregister = this.renderLayerRegistry.unregister(name)
 
@@ -691,14 +710,16 @@ class Render {
     }
   }
 
-  private syncCustomLayers(): void {
+  private syncCustomLayers(restore = false): void {
     const registrations = this.renderLayerRegistry.getAll()
     const nextLayers = registrations
-      .map((registration) => {
+      .map(({ registration, zIndex }) => {
         const layer = registration.layer
 
         if (layer instanceof RenderContainer) {
-          layer.zIndex = registration.zIndex ?? 0
+          if (layer.zIndex !== zIndex) {
+            layer.zIndex = zIndex
+          }
 
           return layer
         }
@@ -707,7 +728,14 @@ class Render {
       })
       .filter((layer): layer is RenderContainer => layer !== null)
 
-    if (this.runtime) {
+    if (
+      this.runtime &&
+      (restore ||
+        nextLayers.length !== this.attachedCustomLayers.size ||
+        nextLayers.some(
+          (layer, index) => layer !== this.customLayerContainers[index]
+        ))
+    ) {
       this.attachedCustomLayers.forEach((layer) => {
         this.runtime?.detachRoot(layer)
       })
@@ -1213,6 +1241,7 @@ class Render {
 
   private publishLayerEvidence(
     registration: RenderLayerRegistration,
+    zIndex: number,
     outcome: 'bypassed' | 'unchanged' | 'changed'
   ): void {
     if (
@@ -1227,7 +1256,7 @@ class Render {
       kind: CanvasPipelineEvidenceKinds.LAYER_EVALUATION,
       frameId: this.renderFrameId,
       layerName: registration.name,
-      zIndex: registration.zIndex ?? 0,
+      zIndex,
       outcome
     }))
   }

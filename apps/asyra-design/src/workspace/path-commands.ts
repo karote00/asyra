@@ -1,8 +1,5 @@
-import {
-  runTransaction,
-  VECTOR_ANCHOR_ID_TYPE,
-  type VectorHandleMode
-} from '@asyra/core'
+import core from '@asyra/core'
+import { VECTOR_ANCHOR_ID_TYPE, type VectorHandleMode } from '@asyra/core'
 import { id, type PositionData } from '@asyra/utils'
 import { isVectorHandleMode } from '../constants'
 import { elementApis } from '../common-apis/element'
@@ -23,7 +20,7 @@ function vectorEdit<T>(elementId: string, apply: () => T) {
     throw new Error('Expected a vector')
   }
 
-  return runTransaction(apply)
+  return core.runTransaction(apply)
 }
 
 export const pathCommands = {
@@ -55,7 +52,7 @@ export const pathCommands = {
       topology = setTopologyClosed(topology, true)
     }
 
-    return runTransaction(() =>
+    return core.runTransaction(() =>
       vectorApis.createVectorElement(
         { type: 'vector', ...topology, closed },
         edit

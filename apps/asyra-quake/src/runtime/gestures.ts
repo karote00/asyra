@@ -1,4 +1,4 @@
-import core, { getSessionManager } from '@asyra/core'
+import core from '@asyra/core'
 import {
   InputType,
   PointerKey,
@@ -105,7 +105,7 @@ export function gestures(
   const release = core.registerInputKeyCombinations(config)
 
   const cancel = () => {
-    void getSessionManager().cancelActiveSessions({
+    void core.getSessionManager().cancelActiveSessions({
       ...core.getSystemContextSnapshot(),
       detail: { cancelled: true, cancelledBy: drag }
     })

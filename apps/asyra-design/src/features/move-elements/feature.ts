@@ -1,10 +1,11 @@
+import core from '@asyra/core'
 import {
   type PositionData,
   type SystemContextSnapshot,
   type SystemContextSnapshotWithDetail,
   measureBrowserDragPhase
 } from '@asyra/utils'
-import { defineFeature, type ComputedUpdateBatch } from '@asyra/core'
+import type { ComputedUpdateBatch } from '@asyra/scene-tree'
 import { SessionCancelPolicies } from '@asyra/utils'
 import {
   elementApis,
@@ -274,7 +275,7 @@ export const moveElementsSession = {
   }
 }
 
-export const moveElementsFeature = defineFeature<
+export const moveElementsFeature = core.defineFeature<
   Record<string, never>,
   MoveElementsState
 >(FeatureNames.MOVE_ELEMENTS, InputSystemEvents.INPUT_DRAG, {

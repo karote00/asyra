@@ -11,6 +11,8 @@ import {
 } from '../../domain/member-properties.js'
 import { readMemberSource } from '../member-source.js'
 
+const runTransaction: Core['runTransaction'] = (operation) => operation()
+
 it('borrows the selected IDs and ordered position values without resolving presentation fields', () => {
   const ids = ['b', 'a']
   const samples = [
@@ -85,6 +87,7 @@ it('submits admitted movement intent without rereading authored targets or prese
   const write = vi.fn(() => ({ acceptedIds: ['a', 'b'], changed: true }))
   const read = vi.fn()
   const core = {
+    runTransaction,
     syncComputedToProperty: write,
     getElementComputedReader: vi.fn(),
     readElementPropertyTargets: read
@@ -135,7 +138,10 @@ it('submits admitted movement intent without rereading authored targets or prese
 
 it('inspector translation submits only position without accessing the graphic or metadata', () => {
   const write = vi.fn(() => ({ acceptedIds: ['a'] }))
-  const core = { updateElementProperties: write } as unknown as Core
+  const core = {
+    runTransaction,
+    updateElementProperties: write
+  } as unknown as Core
   const rows = new Map([['a', { member: defaultMember }]])
   const read = vi.spyOn(rows, 'get')
   const commands = createMemberCommands(core, {

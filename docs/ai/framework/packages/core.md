@@ -20,7 +20,7 @@ System orchestrator and lifecycle coordinator.
 - renderer/read-only load-source integration entrypoints
 - load/save hooks
 - high-level API surface for apps
-- curated facade re-exports for high-value helpers
+- instance methods bound to injected package owners
 - top-level registration entrypoints for framework extension
 - request API composition across packages
 - ordered coordination of already validated canonical source changes through
@@ -75,8 +75,9 @@ System orchestrator and lifecycle coordinator.
 ## API Tier Contract
 
 - `@asyra/core/contracts` is the consumer-side, side-effect-free contract
-  subpath for public events, shared-publication types, collaboration bridge
-  types, and canonical property/update types. It exports no default Core
+  subpath for collaboration bridge and canonical property/update types.
+  Import events from `@asyra/reactive-events` and shared-publication types
+  from `@asyra/factory`. It exports no default Core
   singleton and does not instantiate Core, Input System, or Render. It does not
   make a product backend part of the framework; an independent backend owns its
   App wire contract and imports no Core surface.
@@ -103,11 +104,27 @@ System orchestrator and lifecycle coordinator.
   observer name without sharing registrations or cleanup state.
 - Default singleton imports intentionally share state and subscriptions.
 
+## Registration and transaction ownership
+
+`core.subscribeToRegistrationChanges(listener)` returns an unsubscribe function.
+Graph mutations schedule one notification per pending microtask. Read the current
+graph inside the callback. Failed duplicate checks leave the graph unchanged.
+Runtime retirement clears listeners. Data edits do not change registration metadata.
+
+`core.runTransaction(callback, options?)` runs under the receiving Factory's
+transaction owner. Use `core.setFeatureInteractionEnabled(name, enabled)` to
+apply the Feature Registry's interaction gate on the same instance.
+
+`getFeatureInteraction` and `updateFeatureInteraction` use that registry's
+per-registration priority and exclusivity. `setRenderLayerOrder` delegates to
+the receiving Render instance. These operations preserve registration identity
+and do not publish structural graph changes.
+
 ## Explicit history groups
 
 Core forwards `isTransactionBoundaryIdle`, `startHistoryGroup`,
 `updateHistoryGroup`, `endHistoryGroup` and `getHistoryGroupStatus` to its injected Factory. The opaque handle and status
-contracts are exported from the public Core facade. Finite updates commit and
+contracts are exported by `@asyra/factory`. Finite updates commit and
 project normally; sealing adds one Undo entry. Handle lifetime, counts, observer
 isolation and ordered replay follow the
 [Factory contract](factory.md#transaction-history-groups).
@@ -194,6 +211,10 @@ complete runtime replacement.
   engine-neutral `RenderOptions`
 - complete renderer/engine initialization before data-channel observers,
   read-only source load, Feature initialization, and ready publication
+- after loading data, pass the receiving Core's Input System, System Context
+  and Render to `featureSystem.setCorePackages(...)`. Feature System binds
+  pending Features. If a binding fails, Core removes the corresponding
+  registration from its graph and startup fails before readiness.
 - when an app registers a collaboration session, call its `prepare(bridge)`
   before renderer initialization, prefer its returned read-only checkpoint
   source for this startup, activate it after Feature initialization, and publish
@@ -216,19 +237,27 @@ complete runtime replacement.
   Context and requests one ordinary frame from the Core-bound Render instance;
   Core does not interpret the property or add a second projection path, and
   Render coalesces repeated requests before the next demanded frame
-- permanently close registration composition at the first `start(...)` method
-  entry, even if renderer initialization later rejects
+- `isStartupOpen()` is true only on an active Core before its first `start(...)`.
+  Renderer selection, provider binding and Preset installation use this boundary.
+- `isCompositionOpen()` is true before startup and again immediately before the
+  ready notification. Startup, failed initialization and reset block graph
+  mutations. The disposer from `registerInputKeyCombinations` rejects during
+  startup with `COMPOSITION_CLOSED` and remains usable after startup settles.
+  A failed start still permits releasing previously acquired input mappings,
+  layers, observers, channels, events and selections. Feature handles return `false`
+  while closed. Runtime reset retires the remaining registrations.
+  Concurrent startup requests reject before repeating initialization.
 - validate every declared registration relation before renderer side effects
 - `destroy()` disposes the registered collaboration session before the
   renderer. It detaches browser input before removing the renderer so detached
   canvases cannot consume sibling key events. `destroyRenderer()` remains a
   renderer-only compatibility surface.
-  Neither reopens composition
+  Neither restores startup configuration.
 
 2. Registration composition contract
 
 - app customization remains outside preset and uses ordinary Core APIs after
-  `applyPreset(...)` returns and before the first `start(...)`
+  `applyPreset(...)` returns, before startup or while Core is ready
 - registration calls fail fast on duplicate identity; Core does not silently
   skip, overwrite, or infer replacement
 - `RegistrationRelationError` carries stable structured codes for closed,
@@ -241,19 +270,22 @@ complete runtime replacement.
   `redefinePropertyType(type, updater)` synchronously rebuilds the complete
   definition through Props Manager, then transfers only graph owner metadata to
   `{ packageName: 'app', name: type }`
-- declarative redefinition is available only before the first `start()` and
+- declarative redefinition is available during open composition and
   rejects constructor-mode types, active/replay-retained instances, pending
   cleanup, identity changes, invalid definitions, or schema/runtime drift
 - the successful metadata-only owner transfer preserves the registration node,
   handlers, resources, and all incoming/outgoing relations; startup rejects
-  stale fixed component aliases or property-child keys before renderer effects
+  stale fixed component aliases or property-child keys before renderer effects.
+  After startup Core checks the normalized candidate before Props Manager commits
+  and checks new structural relations against the redefined property.
 - `removeComponentPropertyRelation` and `removePropertyChildRelation` remove one
   edge and rebuild the source registration while preserving source/target nodes
 - relation define preflight rejects pending source or target cleanup; remove
   rejects a pending source but may detach from a pending target, preserving the
   retry route and owner/graph atomicity before a package runtime owner rebuilds
 - `unregisterPropertyRegistration(type, scope)` remains low-level schema/runtime
-  cleanup; `unregisterPropertyType(type)` is the graph-aware full-capability API
+  cleanup for unlinked entries. Removing the last part releases the identity.
+  Use `unregisterPropertyType(type)` for graph-aware removal.
 - full property unregister refuses live or replay-retained instances, detaches
   structural sources, recursively unregisters declared hard sources, and
   reports removed relations/resources in `UnregisterRegistrationSuccess`
@@ -265,7 +297,9 @@ complete runtime replacement.
   full component unregister removes that owned strategy; an independently
   registered same-type strategy is not inferred to be component-owned
 - feature removal disposes the feature owner's pending handlers and exact event
-  subscriptions; an active feature must be ended before removal
+  subscriptions. Active Features block graph removal before any detach. A stale
+  disposal handle cannot remove a subsequent registration with the same name.
+  Captured Core API methods reject after their Feature is unregistered.
 - data-channel observer registration resolves shared data by channel name, not raw YJS object instances
 - Core owns one observer registry per instance and activates it through the
   injected Factory; the default Core explicitly shares its registry with the
@@ -396,13 +430,13 @@ The exact implementation boundary is Inspector step
   `@asyra/collaboration` directly. Its runtime session registers with Core when
   it participates in Core startup/load/ready/teardown.
 - Preset/app composition should prefer the concrete Core instance registration
-  facade. Apply defaults, remove/define exact relations, use
-  `unregisterPropertyType` only for a complete capability, then call `start`.
+  facade. Install defaults before startup. Change exact relations while
+  registration is open. Use `unregisterPropertyType` for a complete capability.
 - Complete implementation changes use explicit
   `unregister owner registration -> define/register app implementation`; Core
   exposes no replace operation.
-- App feature modules may prefer `@asyra/core` helper re-exports
-  (`defineFeature`, `getFeature`, `keyMap`) for the default shared-runtime path.
+- Use `core.defineFeature`, `core.getFeature` and `core.unregisterFeature`
+  on the receiving instance to retain graph and lifetime checks.
 - App should not import package internals when core API exists.
 - Preset/app code should consume render abstractions through `core.xxx` when
   Core exposes them. Normal app bootstrap does not construct a `RenderAdapter`;
@@ -452,9 +486,9 @@ The exact implementation boundary is Inspector step
 
 ## Declarative Property Type Redefinition
 
-`getPropertyTypeDefinition()` and `redefinePropertyType()` are the pre-start
-Core facade for reading and atomically redefining one config-mode property type.
-Core coordinates the permanent composition lock, graph owner metadata,
+During open composition, `getPropertyTypeDefinition()` reads one config-mode
+property type and `redefinePropertyType()` atomically updates it.
+Core coordinates registration admission, graph owner metadata,
 preserved relations, and final structural validation while Props Manager
 remains the schema/runtime rebuild owner.
 

@@ -1,4 +1,4 @@
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { ComponentTypes, PropertyFields, PropertyNames } from '../constants'
 import {
   validateWorkcell,
@@ -189,7 +189,7 @@ export function replaceWorkcell(
     }
   }
 
-  runTransaction(() => {
+  core.runTransaction(() => {
     const desired = new Map(workcell.bodies.map((body) => [body.id, body]))
     const obsolete = new Set(
       current.bodies
@@ -279,7 +279,7 @@ export function createCandidate(
     throw new Error('Candidate name must contain 1 to 200 characters')
   }
 
-  return runTransaction(() => {
+  return core.runTransaction(() => {
     const id = core.createElement({
       type: ComponentTypes.CANDIDATE,
       name,
@@ -327,7 +327,7 @@ export function upsertBody(
 
   validateWorkcell(next)
   admitResources(next, admit)
-  runTransaction(() => {
+  core.runTransaction(() => {
     if (existing) {
       core.updateElementProperties([
         {
@@ -393,7 +393,7 @@ export function removeBody(
   }
 
   validateWorkcell(next)
-  runTransaction(() => {
+  core.runTransaction(() => {
     core.removeSubtree(bodyId)
     if (next.robotRootId !== current.robotRootId) {
       writeRoot(core, candidateId, next.robotRootId)

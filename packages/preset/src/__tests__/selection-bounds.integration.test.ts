@@ -1,5 +1,6 @@
 // @vitest-environment node
-import core, { RenderGraphics, runTransaction } from '@asyra/core'
+import core from '@asyra/core'
+import { RenderGraphics } from '@asyra/render'
 import {
   SCENE_TREE_ACTIONS,
   setElementGeometryLocalBounds,
@@ -51,7 +52,7 @@ it('measures a multi-selection only when the installed overlay draws the current
     elements.get(id)
   )
 
-  runTransaction(() => core.selectElements(['left', 'right']))
+  core.runTransaction(() => core.selectElements(['left', 'right']))
   expect(transform).not.toHaveBeenCalled()
   expect(overlay?.shouldUpdate?.()).toBe(true)
   expect(overlay?.update?.()).toBe(true)
@@ -96,12 +97,12 @@ it('measures a multi-selection only when the installed overlay draws the current
   expect(isPointInSelectionOverlay(core, { x: 5, y: 5 })).toBe(false)
   expect(isPointInSelectionOverlay(core, { x: 330, y: 100 })).toBe(true)
 
-  runTransaction(() => core.selectElements(['left', 'other']))
+  core.runTransaction(() => core.selectElements(['left', 'other']))
   expect(isPointInSelectionOverlay(core, { x: 330, y: 100 })).toBe(false)
   expect(overlay?.shouldUpdate?.()).toBe(true)
   overlay?.update?.()
   expect(isPointInSelectionOverlay(core, { x: 330, y: 100 })).toBe(false)
-  runTransaction(() => core.selectElements([]))
+  core.runTransaction(() => core.selectElements([]))
   expect(overlay?.shouldUpdate?.()).toBe(true)
   overlay?.update?.()
   expect(isPointInSelectionOverlay(core, { x: 0, y: 0 })).toBe(false)

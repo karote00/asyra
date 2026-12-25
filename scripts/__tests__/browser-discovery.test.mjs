@@ -84,6 +84,23 @@ test('hosted browser discovery separates mutually exclusive analytics and narrow
   )
 })
 
+test('Design discovery matches literal title punctuation without admitting a different case', () => {
+  const file = 'e2e/menu.spec.ts'
+  const title = 'Menu (desktop) opens [item] + details?'
+  const [, pattern] = designArgs(
+    [file],
+    [{ file, id: 'menu', project: 'chromium', title }]
+  )
+  const filter = new RegExp(pattern)
+
+  assert.match('chromium menu.spec.ts ' + title, filter)
+  assert.doesNotMatch(
+    'chromium menu.spec.ts Menu desktop opens [item] + details?',
+    filter
+  )
+  assert.doesNotMatch('chromium menu.spec.ts ' + title + ' extra', filter)
+})
+
 test('Design collaboration discovers only scheduled cases unless a recording or experiment is explicitly requested', () => {
   const directory = 'apps/asyra-design'
   const cli = createRequire(

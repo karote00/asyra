@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import type { SharedPublication } from '@asyra/core/contracts'
+import type { SharedPublication } from '@asyra/factory'
 import { createTestDocumentURL, waitForAppReady } from './test-utils'
 
 interface ProjectionReviewState {

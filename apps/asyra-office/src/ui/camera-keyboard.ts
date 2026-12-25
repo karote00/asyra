@@ -1,4 +1,5 @@
-import core, { keyMap } from '@asyra/core'
+import core from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import { InputType } from '@asyra/utils'
 
 const CAMERA_INPUT_EVENT = 'camera.held-movement'

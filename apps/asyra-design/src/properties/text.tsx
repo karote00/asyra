@@ -1,5 +1,6 @@
+import core from '@asyra/core'
 import { UIItems } from '../workspace/ui-parts'
-import { getFeature } from '@asyra/core'
+
 import { FeatureNames } from '../constants'
 import { TEXT_PROPERTY_TYPE, type TextData } from '@asyra/preset'
 import { useSelectionInspector } from '../providers/element-selection'
@@ -71,7 +72,7 @@ const TextProperties = () => {
                 data-text-action="edit"
                 className="px-3 py-1 text-xs text-text-secondary hover:text-text-primary"
                 onClick={() => {
-                  const edit = getFeature(FeatureNames.EDIT_TEXT)
+                  const edit = core.getFeature(FeatureNames.EDIT_TEXT)
                     ?.editSelected as (() => void) | undefined
 
                   edit?.()

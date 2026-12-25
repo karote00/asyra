@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { InputSystemEvents } from '@asyra/preset'
+import type { SystemContextSnapshotWithDetail } from '@asyra/utils'
+import type { CanvasInput } from '../src/common-apis/interaction.js'
 
 test.describe.configure({ timeout: 0 })
 
@@ -7,27 +10,34 @@ test('registered canvas input preserves native subpixel coordinates in arrival o
 }) => {
   await page.goto('/')
   await expect(page.locator('#status')).toContainText('Ready')
-  await page.evaluate(() => {
-    const manager = window.modelStudio.core.getSessionManager()
-    const input = manager.handleSessionInput.bind(manager)
-    const points: unknown[] = []
+  await page.evaluate((drag) => {
+    const points: CanvasInput['point'][] = []
 
-    manager.handleSessionInput = (name, phase, read, reason) =>
-      input(
-        name,
-        phase,
-        () => {
-          const value = read()
-          const canvas = value.detail?.canvas as { point?: unknown } | undefined
+    const record = (snapshot: SystemContextSnapshotWithDetail) => {
+      const canvas = snapshot.detail?.canvas as CanvasInput
 
-          points.push(canvas?.point)
-          sessionStorage.setItem('canvas-input-points', JSON.stringify(points))
+      points.push(canvas.point)
+    }
 
-          return value
+    window.modelStudio.core.defineFeature('observe-canvas-points', drag, {
+      priority: Number.MAX_SAFE_INTEGER,
+      exclusive: false,
+      session: {
+        onStart(snapshot) {
+          record(snapshot)
+
+          return {}
         },
-        reason
-      )
-  })
+
+        onUpdate: record,
+
+        onEnd(snapshot) {
+          record(snapshot)
+          sessionStorage.setItem('canvas-input-points', JSON.stringify(points))
+        }
+      }
+    })
+  }, InputSystemEvents.INPUT_DRAG)
   const box = await page.locator('#viewport canvas').first().boundingBox()
 
   if (!box) {

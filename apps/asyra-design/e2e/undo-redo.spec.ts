@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { SharedPublication } from '@asyra/core/contracts'
+import type { SharedPublication } from '@asyra/factory'
 import { test, expect } from '@playwright/test'
 import {
   createTestDocumentURL,
@@ -444,12 +444,7 @@ test.describe('Undo/Redo Actions', () => {
     await page.keyboard.press('r')
     await page.waitForTimeout(100)
 
-    const beforeSummary = await page.evaluate(async () => {
-      const core = (await import('../src/testing/runtime-access')).core
-      const stack = core?.deps?.factory?.transact?.undoStack ?? []
-
-      return { count: stack.length }
-    })
+    const beforeCount = await getUndoHistoryDepth(page)
 
     await dragOnCanvas(page, 0.2, 0.2, 0.55, 0.42, 40)
     await expect(async () => {
@@ -479,14 +474,14 @@ test.describe('Undo/Redo Actions', () => {
       )
 
       return {
-        stackCount: stack.length,
+        stackCount: core.getUndoHistoryDepth(),
         changeCount: events.length,
         updatePropertyCount: updatePropertyEvents.length,
         noOpSelectionCount: noOpSelectionEvents.length
       }
     })
 
-    expect(commitSummary.stackCount).toBe(beforeSummary.count + 1)
+    expect(commitSummary.stackCount).toBe(beforeCount + 1)
     expect(commitSummary.noOpSelectionCount).toBe(0)
     expect(commitSummary.updatePropertyCount).toBe(2)
     expect(commitSummary.changeCount).toBeLessThan(10)
@@ -581,7 +576,7 @@ test.describe('Undo/Redo Actions', () => {
       const beforePoint = beforePointRaw
         ? JSON.parse(JSON.stringify(beforePointRaw))
         : null
-      const stackBefore = core.deps.factory.transact.undoStack.length
+      const stackBefore = core.getUndoHistoryDepth()
 
       elementApis.updateVectorAnchorPointPosition(
         elementId,
@@ -618,7 +613,7 @@ test.describe('Undo/Redo Actions', () => {
       return {
         elementId,
         stackBefore,
-        stackAfter: stack.length,
+        stackAfter: core.getUndoHistoryDepth(),
         changeCount: events.length,
         changeTypes: events.map(
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1054,7 +1049,7 @@ test.describe('Undo/Redo Actions', () => {
         vectorId,
         pointId: anchor.id,
         zoom,
-        undoCount: core?.deps?.factory?.transact?.undoStack?.length ?? 0,
+        undoCount: core.getUndoHistoryDepth(),
         point: { x: anchor.x, y: anchor.y },
         anchors,
         rect: {
@@ -1159,7 +1154,7 @@ test.describe('Undo/Redo Actions', () => {
       )
 
       return {
-        undoCount: core?.deps?.factory?.transact?.undoStack?.length ?? 0,
+        undoCount: core.getUndoHistoryDepth(),
         point: point ? { x: point.x, y: point.y } : null,
         anchors,
         rect: {
