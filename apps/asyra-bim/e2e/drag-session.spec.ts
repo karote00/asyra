@@ -1,4 +1,3 @@
-import { resolve } from 'node:path'
 import { expect as baseExpect, test } from './render-test.js'
 import { pickVisibleMember } from './landmark-input.js'
 import { trackNativeWork } from './native-work.js'
@@ -245,60 +244,62 @@ test('moving a member does not snapshot or project unchanged geometry data', asy
     'public-source reconstruction'
   )
   const point = await pickVisibleMember(page)
-  const result = await page.evaluate(
-    async ({ point, coreUrl }) => {
-      const { getPropertyComponentAccessor } = await import(
-        /* @vite-ignore */ coreUrl
-      )
-      const r = window.modelStudio
-      const target = r.core.readElementPropertyTargets([
-        {
-          elementId: point.id,
-          propertyName: 'memberGeometry',
-          path: []
-        }
-      ])[0]
-      const component = getPropertyComponentAccessor().getPropertyById(
-        target.propertyId
-      )
+  const result = await page.evaluate(async (point) => {
+    const r = window.modelStudio
+    const target = r.core.readElementPropertyTargets([
+      {
+        elementId: point.id,
+        propertyName: 'memberGeometry',
+        path: []
+      }
+    ])[0]
+    const component = r.core.deps.props.getPropertyById(target.propertyId)
 
-      if (!component) {
-        throw new Error('Missing geometry property owner')
+    if (!component) {
+      throw new Error('Missing geometry property owner')
+    }
+
+    let snapshots = 0,
+      projections = 0
+    const save = component.save.bind(component)
+    const value = component.getValue.bind(component)
+
+    component.save = () => {
+      snapshots++
+
+      return save()
+    }
+
+    component.getValue = () => {
+      projections++
+
+      return value()
+    }
+
+    try {
+      r.actions.selectMany([point.id])
+      const before = r.model.rows.get(point.id)?.member.position
+
+      if (!before || !(await r.actions.beginGesture(point, point.id))) {
+        throw new Error('Missing member movement session')
       }
 
-      let snapshots = 0,
-        projections = 0
-      const save = component.save.bind(component)
-      const value = component.getValue.bind(component)
+      await r.actions.updateGesture({ x: point.x + 25, y: point.y + 12 })
+      const after = r.model.rows.get(point.id)?.member.position
 
-      component.save = () => {
-        snapshots++
-
-        return save()
+      return {
+        moved: after?.some((value, axis) => value !== before[axis]),
+        snapshots,
+        projections
       }
+    } finally {
+      component.save = save
+      component.getValue = value
+      await r.actions.finishGesture(false)
+    }
+  }, point)
 
-      component.getValue = () => {
-        projections++
-
-        return value()
-      }
-
-      try {
-        r.actions.selectMany([point.id])
-        await r.actions.beginGesture(point, point.id)
-        await r.actions.updateGesture({ x: point.x + 25, y: point.y + 12 })
-
-        return { snapshots, projections }
-      } finally {
-        component.save = save
-        component.getValue = value
-        await r.actions.finishGesture(false)
-      }
-    },
-    { point, coreUrl: '/@fs' + resolve('../../packages/core/dist/index.js') }
-  )
-
-  expect(result).toEqual({ snapshots: 0, projections: 0 })
+  expect(result).toEqual({ moved: true, snapshots: 0, projections: 0 })
 })
 
 test('a front-view drag changes X and Y independently and keeps both in one history entry', async ({
