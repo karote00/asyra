@@ -4,6 +4,8 @@ Never record completed plans here.
 
 ## Current Status
 
+- Active local review: [Design interaction performance](plans/design-interaction-performance.md).
+
 - Planning only: [AI Agent Runtime Ownership Transfer](../../framework/plans/ai-agent-runtime-ownership-transfer-plan.md).
   Framework-owned follow-up to the merged conversation work. Design keeps domain
   actions, context, permissions and Feature/transaction ownership; common host

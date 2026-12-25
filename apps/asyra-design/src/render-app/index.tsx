@@ -1,7 +1,9 @@
+import { PresetSystemPropertyKeys } from '@asyra/preset'
 import { UIItems, UIPart } from '../workspace/ui-parts'
 import { getActiveCollaborationHandle } from '../collaboration/session-observation'
 import React, { useEffect, useRef, useState } from 'react'
 import core from '../contexts'
+import { setHoveredElementId } from '../controllers/hovered-element'
 import {
   AiDocumentInteractionTargetProps,
   CANVAS_BACKGROUND_COLOR
@@ -242,6 +244,11 @@ const RenderApp: React.FC<RenderAppProps> = ({
         ref={renderContainerRef}
         className="absolute inset-0"
         data-testid="canvas-render-container"
+        onPointerLeave={() => {
+          if (!core.getSystemProperty(PresetSystemPropertyKeys.MOUSE_DOWN)) {
+            setHoveredElementId(null)
+          }
+        }}
       />
       <UIPart id="feedback" hidden={hideUI}>
         <UIItems

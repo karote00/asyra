@@ -45,10 +45,8 @@ vi.mock('../../constants', async () => ({
   ...(await import('../../constants/ai-design'))
 }))
 vi.mock('../index', () => ({ inspectionApis: { inspect: vi.fn() } }))
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-
-  yieldToCooperativeHost: async () => undefined,
+vi.mock('@asyra/reactive-events', async (original) => ({
+  ...(await original<typeof import('@asyra/reactive-events')>()),
 
   subscribeToEventBatches: (listener: (events: unknown[]) => void) => {
     observed.computed = listener
@@ -67,7 +65,8 @@ import {
   createInspectionEvidence,
   observeInspectionChanges
 } from '../inspection-evidence'
-import { EventTypes, renderStrategyRegistry } from '@asyra/core'
+import { EventTypes } from '@asyra/reactive-events'
+import { renderStrategyRegistry } from '@asyra/render'
 import { GROUP_RENDER_STRATEGY } from '@asyra/preset'
 import { createInspectionValidationAction } from '../../ai/inspection'
 
@@ -213,8 +212,8 @@ describe('canonical inspection scope coverage', () => {
     requiredIds: string[],
     overviewIds: string[]
   ) => {
-    observed.getElementData.mockReset()
-    observed.getElementData.mockImplementation((id: string) =>
+    observed.getElementMetadata.mockReset()
+    observed.getElementMetadata.mockImplementation((id: string) =>
       Object.hasOwn(parents, id) ? { parentId: parents[id] } : undefined
     )
     const { evidence } = setup()
@@ -247,9 +246,9 @@ describe('canonical inspection scope coverage', () => {
       current: true,
       coverage: { complete: true, missingIds: [], uncoveredIds: [] }
     })
-    expect(observed.getElementData.mock.calls.map(([id]) => id).sort()).toEqual(
-      ['a', 'b', 'tower']
-    )
+    expect(
+      observed.getElementMetadata.mock.calls.map(([id]) => id).sort()
+    ).toEqual(['a', 'b', 'tower'])
     parents.b = 'untouched'
     expect(await verify(parents, ['a', 'b'], ['tower'])).toMatchObject({
       coverage: { complete: false, uncoveredIds: ['b'] }

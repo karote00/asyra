@@ -1,4 +1,4 @@
-import { getSessionManager, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import {
   SessionCancelPolicies,
   type SystemContextSnapshotWithDetail
@@ -31,10 +31,10 @@ export function installOpticalPlacement(core: Core) {
 
   const api = {
     start: (index: number, token: string) =>
-      getSessionManager().handleStart(input, snapshot({ index, token })),
+      core.getSessionManager().handleStart(input, snapshot({ index, token })),
 
     finish: (token: string, head: OpticalHead | null) =>
-      getSessionManager().handleEnd(input, snapshot({ token, head }))
+      core.getSessionManager().handleEnd(input, snapshot({ token, head }))
   }
 
   return core.defineFeature<typeof api, PlacementState>(

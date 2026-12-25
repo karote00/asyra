@@ -1,4 +1,4 @@
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { ComponentTypes, PropertyFields, PropertyNames } from '../constants'
 import { isPlainRecord } from '../domain/records'
 import { validRunReference, type RunReference } from '../init/properties'
@@ -145,7 +145,7 @@ export function attachRunReference(
     return existing.elementId
   }
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.createElementInParent(
       {
         type: ComponentTypes.RUN_REFERENCE,

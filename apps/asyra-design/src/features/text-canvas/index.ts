@@ -1,5 +1,6 @@
+import core from '@asyra/core'
 import { defaultPrimaryTool } from '../../workspace-features'
-import { defineFeature } from '@asyra/core'
+
 import {
   rectFromPoints,
   type SystemContextSnapshot,
@@ -20,7 +21,7 @@ import {
   FEATURE_MOVEMENT_THRESHOLD
 } from '../../constants'
 
-export const textCanvasFeature = defineFeature(
+export const textCanvasFeature = core.defineFeature(
   FeatureNames.EDIT_TEXT,
   InputSystemEvents.INPUT_DOUBLE_CLICK,
   {
@@ -28,6 +29,10 @@ export const textCanvasFeature = defineFeature(
     exclusive: true,
     api: {
       editSelected: () => {
+        if (systemContextApis.getPathEditingMode()) {
+          return
+        }
+
         const ids = selectionApis.getSelectedIds()
 
         if (ids.length === 1) {
@@ -46,6 +51,7 @@ export const textCanvasFeature = defineFeature(
     execution: (snapshot: SystemContextSnapshot) => {
       if (
         snapshot.primaryTool !== PrimaryToolType.SELECT ||
+        systemContextApis.getPathEditingMode() ||
         snapshot.keyMeta ||
         snapshot.keyCtrl ||
         snapshot.keyShift ||
@@ -54,9 +60,7 @@ export const textCanvasFeature = defineFeature(
         return null
       }
 
-      const id = elementApis.getRenderElementIdAtClientPos(
-        snapshot.mousePosition
-      )
+      const id = snapshot.hoveredElementId
 
       if (!id || elementApis.getElementType(id) !== TEXT_COMPONENT_TYPE) {
         return null
@@ -75,7 +79,7 @@ export const textCanvasFeature = defineFeature(
   }
 )
 
-export const createTextFeature = defineFeature(
+export const createTextFeature = core.defineFeature(
   FeatureNames.CREATE_TEXT,
   InputSystemEvents.INPUT_DRAG,
   {
@@ -142,7 +146,7 @@ export const createTextFeature = defineFeature(
   }
 )
 
-export const cancelTextToolFeature = defineFeature(
+export const cancelTextToolFeature = core.defineFeature(
   FeatureNames.CANCEL_TEXT,
   InputSystemEvents.INPUT_SHORTCUT_CANCEL,
   {

@@ -6,7 +6,7 @@ import { PlusIcon } from '../icons'
 
 interface FillListProps {
   fills: FillRowAttrs[]
-  elementIds: string[]
+  ownerElementId: string | null
   mixed: boolean
   onAdd: () => void
   onRemoveFill: (index: number) => void
@@ -14,7 +14,7 @@ interface FillListProps {
 
 const FillList = ({
   fills,
-  elementIds,
+  ownerElementId,
   mixed,
   onAdd,
   onRemoveFill
@@ -70,7 +70,7 @@ const FillList = ({
                 key={primaryFillId}
                 index={index}
                 fillId={primaryFillId}
-                elementIds={elementIds}
+                ownerElementId={ownerElementId}
                 onRemove={() => onRemoveFill(index)}
               />
             )

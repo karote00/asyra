@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { createRoomService } from '../../../server/rooms'
 import { createSession } from '../../init/session'
 import { documentPublication } from '../../persistence/publication'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 
 it('durably orders concurrent retries, reloads after restart and rejects view mutations and invalid input', async () => {
   const root = resolve('.local/test-rooms')

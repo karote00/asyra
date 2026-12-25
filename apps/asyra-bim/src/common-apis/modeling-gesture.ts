@@ -1,11 +1,11 @@
-import type { Core, ComputedUpdateBatch } from '@asyra/core'
+import type { Core } from '@asyra/core'
+import type { ComputedUpdateBatch } from '@asyra/scene-tree'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import type { createMemberCommands } from './members.js'
 import {
-  movementTargets,
-  positionChanges,
+  movementOrigins,
   previewPositions,
-  type MovementTarget
+  type MovementOrigins
 } from './member-movement.js'
 import { dragPlanePoint } from '../domain/drag.js'
 import {
@@ -13,7 +13,7 @@ import {
   type CreationTool,
   type ModelTool
 } from '../domain/tools.js'
-import { positionFields } from '../domain/member-properties.js'
+import { positionFields, coordinateKeys } from '../domain/member-properties.js'
 import type { Member } from '../domain/member.js'
 import {
   createResize,
@@ -36,7 +36,9 @@ export interface ModelingState {
   start: Point
   latest: Point
   preview?: ComputedUpdateBatch
-  targets?: readonly MovementTarget[]
+  lastPointer?: { x: number; y: number }
+  ids?: readonly string[]
+  origins?: MovementOrigins
   tool?: CreationTool
   created?: string
   sizing?: Pick<Member, 'position' | 'scale'>
@@ -74,18 +76,55 @@ export function modelingOperation(
     return end
   }
 
+  function present(g: ModelingState, point: { x: number; y: number }) {
+    if (
+      (!g.origins && !g.ids) ||
+      (g.lastPointer?.x === point.x && g.lastPointer.y === point.y)
+    ) {
+      return
+    }
+
+    const end = intersect(g, point)
+
+    if (!g.origins) {
+      if (!g.ids || end.every((value, i) => value === g.start[i])) {
+        return
+      }
+
+      g.origins = movementOrigins(core, model, g.ids)
+    }
+
+    const updates = previewPositions(
+      g.origins,
+      g.start,
+      g.latest,
+      end,
+      g.preview
+    )
+
+    g.lastPointer = { ...point }
+    if (!updates) {
+      return
+    }
+
+    g.preview = updates
+    g.latest = end
+    core.updateLocalComputedData(updates)
+  }
+
   return {
     beginGesture(
       point: { x: number; y: number },
       hitId: string | null,
-      plane?: Point
+      plane?: Point,
+      selection?: readonly string[]
     ): ModelingState | null {
       const state = read()
       const tool = creationTool(state.tool)
       let offset = 0
       let normal: Point = [0, 1, 0]
       const ray = rayAt(point)
-      let targets: ModelingState['targets']
+      let ids: ModelingState['ids']
 
       if (tool) {
         const direction = state.target.map(
@@ -109,7 +148,10 @@ export function modelingOperation(
           return null
         }
 
-        const ids = state.ids.includes(hitId) ? state.ids : [hitId]
+        const current = selection ?? state.ids
+        const selected = selection !== undefined || current.includes(hitId)
+
+        ids = selected ? current : [hitId]
 
         const anchor =
           plane ??
@@ -132,8 +174,7 @@ export function modelingOperation(
 
         normal = direction.map((value) => value / length) as unknown as Point
         offset = normal.reduce((sum, value, i) => sum + value * anchor[i], 0)
-        targets = movementTargets(core, model, ids)
-        if (!state.ids.includes(hitId)) {
+        if (!selected) {
           select(ids)
         }
       }
@@ -153,7 +194,7 @@ export function modelingOperation(
         offset,
         start,
         latest: start,
-        targets,
+        ids,
         signs: [1, 1, 1],
         fixed: [null, null, null],
         tool: tool?.id,
@@ -189,9 +230,9 @@ export function modelingOperation(
       point: { x: number; y: number },
       click = false
     ) {
-      const end = intersect(g, point)
-
       if (g.tool) {
+        const end = intersect(g, point)
+
         if (!g.resize) {
           throw new Error('Missing creation source')
         }
@@ -218,25 +259,8 @@ export function modelingOperation(
           g.created = commands.add([member])[0]
           select([g.created])
         }
-      } else if (g.targets) {
-        const updates = previewPositions(
-          g.targets,
-          g.start,
-          g.latest,
-          end,
-          g.preview
-        )
-
-        if ('fields' in updates) {
-          g.preview = updates
-        } else if (!updates.length) {
-          return
-        }
-
-        // Record the attempted point before dispatch so cancellation can
-        // also restore a partially observed update if a consumer throws.
-        g.latest = end
-        core.updateLocalComputedData(updates)
+      } else {
+        present(g, point)
       }
     },
 
@@ -247,49 +271,33 @@ export function modelingOperation(
         return
       }
 
-      if (!g.targets) {
-        return
-      }
-
-      const end = release ? intersect(g, release) : g.latest
-
-      // A release-only return to the origin has no authored change for that
-      // axis. Retire its preview without overwriting the original presentation.
       if (release) {
-        const restored: [number, number, number] = [
-          g.latest[0],
-          g.latest[1],
-          g.latest[2]
-        ]
-
-        for (let i = 0; i < 3; i++) {
-          if (end[i] === g.start[i]) {
-            restored[i] = g.start[i]
-          }
-        }
-
-        const reset = positionChanges(g.targets, g.start, g.latest, restored)
-
-        if (reset.length) {
-          core.updateLocalComputedData(reset)
-        }
+        present(g, release)
       }
 
-      const updates = positionChanges(g.targets, g.start, g.start, end)
+      if (g.origins) {
+        const keys = coordinateKeys.filter((_, i) => g.start[i] !== g.latest[i])
 
-      if (updates.length) {
-        commands.move(updates)
+        if (keys.length) {
+          commands.move(g.origins.elementIds, keys)
+        }
       }
     },
 
     cancelGesture(g: ModelingState) {
-      if (!g.targets) {
+      if (!g.origins) {
         return
       }
 
-      const updates = positionChanges(g.targets, g.start, g.latest, g.start)
+      const updates = previewPositions(
+        g.origins,
+        g.start,
+        g.latest,
+        g.start,
+        g.preview
+      )
 
-      if (updates.length) {
+      if (updates) {
         core.updateLocalComputedData(updates)
       }
     }

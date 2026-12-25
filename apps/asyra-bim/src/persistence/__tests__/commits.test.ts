@@ -1,5 +1,6 @@
 import { it, expect, vi } from 'vitest'
-import type { Core, SharedPublication } from '@asyra/core'
+import type { Core } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import { SharedDataChannelNames } from '@asyra/utils'
 import { observeDocumentCommits } from '../commits.js'
 

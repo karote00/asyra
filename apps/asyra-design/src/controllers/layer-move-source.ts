@@ -5,9 +5,6 @@ export type LayerMoveElementDataMap = Record<string, Partial<ElementRawData>>
 export interface ResolvedLayerMoveSource {
   elementIds: string[]
   sourceParentId: string
-  preSessionSelection: string[]
-  requestedSourceSelection: string[]
-  replacesSelection: boolean
 }
 
 export type LayerMoveSourceRejection =
@@ -42,7 +39,7 @@ export const deriveLayerMoveSource = ({
   elementDataMap
 }: DeriveLayerMoveSourceInput): LayerMoveSourceResult => {
   const sourceIsSelected = selectedIds.includes(sourceElementId)
-  const candidateIds = sourceIsSelected ? [...selectedIds] : [sourceElementId]
+  const candidateIds = sourceIsSelected ? selectedIds : [sourceElementId]
   const candidateIdSet = new Set(candidateIds)
 
   if (candidateIdSet.size !== candidateIds.length) {
@@ -66,9 +63,14 @@ export const deriveLayerMoveSource = ({
     return { ok: false, reason: 'workspace-source' }
   }
 
-  const flattenedIdSet = new Set(flattenedIds)
+  for (const id of flattenedIds) {
+    candidateIdSet.delete(id)
+    if (!candidateIdSet.size) {
+      break
+    }
+  }
 
-  if (candidateIds.some((elementId) => !flattenedIdSet.has(elementId))) {
+  if (candidateIdSet.size) {
     return { ok: false, reason: 'stale-source-projection' }
   }
 
@@ -89,11 +91,8 @@ export const deriveLayerMoveSource = ({
   return {
     ok: true,
     source: {
-      elementIds: candidateIds,
-      sourceParentId,
-      preSessionSelection: [...selectedIds],
-      requestedSourceSelection: [...candidateIds],
-      replacesSelection: !sourceIsSelected
+      elementIds: [...candidateIds],
+      sourceParentId
     }
   }
 }

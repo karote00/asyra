@@ -10,7 +10,7 @@ const installations = new WeakMap<Core, () => void>()
 
 /** Install the same canonical scene projection as the drawing defaults, without 2D tools. */
 export function registerSpatialSceneProjection(core: Core): () => void {
-  if (!core.isCompositionOpen() || installations.has(core)) {
+  if (!core.isStartupOpen() || installations.has(core)) {
     throw new Error(
       'Spatial scene projection requires a fresh open composition'
     )

@@ -151,6 +151,7 @@
   },
   "dependencies": {
     "@asyra/factory": "workspace:*",
+    "@asyra/reactive-events": "workspace:*",
     "@asyra/utils": "workspace:*"
   }
 }

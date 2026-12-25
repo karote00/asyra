@@ -1,11 +1,11 @@
+import core from '@asyra/core'
 import {
   type PositionData,
-  type Rect,
   type SystemContextSnapshot,
   type SystemContextSnapshotWithDetail,
   rectFromPoints
 } from '@asyra/utils'
-import { defineFeature } from '@asyra/core'
+
 import { SessionCancelPolicies } from '@asyra/utils'
 import {
   cursorApis,
@@ -21,11 +21,12 @@ import {
   PrimaryToolType
 } from '../../constants'
 import {
-  resolveCanvasHierarchyTargetAtClientPos,
+  captureCanvasSelectionScope,
   resolveContainerChildAtClientPos
 } from '../../controllers/canvas-hierarchy-target'
 
 interface SelectionAPI {
+  selectArea: typeof selectionApis.selectArea
   selectElements: typeof selectionApis.selectElements
   getSelectedIds: () => string[]
   clearSelection: () => void
@@ -44,23 +45,38 @@ interface SelectionAreaState {
   dragStartWorkspacePos: PositionData
   additive: boolean
   initialSelectionIds: string[]
-  hasMoved: boolean
+  scope?: ReadonlySet<string> | null
+  preview?: ReturnType<typeof selectionApis.beginAreaSelection>
   [key: string]: unknown
 }
 
 type SelectionSessionState = SelectionClickState | SelectionAreaState
 
 const api: SelectionAPI = {
-  selectElements: (...args) => selectionApis.selectElements(...args),
+  selectArea: (...args) => {
+    if (!systemContextApis.getPathEditingMode()) {
+      selectionApis.selectArea(...args)
+    }
+  },
+
+  selectElements: (...args) => {
+    if (!systemContextApis.getPathEditingMode()) {
+      selectionApis.selectElements(...args)
+    }
+  },
 
   getSelectedIds: () => selectionApis.getSelectedIds(),
 
   clearSelection: () => {
-    selectionApis.clearSelection()
+    if (!systemContextApis.getPathEditingMode()) {
+      selectionApis.clearSelection()
+    }
   },
 
   toggleSelection: (elementId: string) => {
-    selectionApis.toggleSelection(elementId)
+    if (!systemContextApis.getPathEditingMode()) {
+      selectionApis.toggleSelection(elementId)
+    }
   }
 }
 
@@ -88,37 +104,7 @@ const clearPathEditingIfSelectionChanged = () => {
   systemContextApis.exitPathEditingMode()
 }
 
-export const resolveSelectionIds = (
-  selectionBounds: Rect,
-  baseSelectionIds: string[],
-  mode: 'replace' | 'toggle'
-) => {
-  const areaSelectionIds = elementApis
-    .getElementIdsInBounds(selectionBounds)
-    .filter(
-      (id) =>
-        !elementApis.isElementLocked(id) && elementApis.isElementVisible(id)
-    )
-
-  if (mode === 'replace' || baseSelectionIds.length === 0) {
-    return areaSelectionIds
-  }
-
-  const baseSet = new Set(baseSelectionIds)
-  const result = new Set(baseSelectionIds)
-
-  areaSelectionIds.forEach((id) => {
-    if (baseSet.has(id)) {
-      result.delete(id)
-    } else {
-      result.add(id)
-    }
-  })
-
-  return Array.from(result)
-}
-
-export const selectionFeature = defineFeature<
+export const selectionFeature = core.defineFeature<
   SelectionAPI,
   SelectionSessionState
 >(FeatureNames.SELECTION, InputSystemEvents.INPUT_DRAG, {
@@ -144,7 +130,7 @@ export const selectionFeature = defineFeature<
         return null
       }
 
-      const hoveredElementId = resolveCanvasHierarchyTargetAtClientPos(snapshot)
+      const hoveredElementId = snapshot.hoveredElementId
 
       systemContextApis.clearAreaSelection()
 
@@ -184,8 +170,7 @@ export const selectionFeature = defineFeature<
         additive: snapshot.keyShift,
         initialSelectionIds: snapshot.keyShift
           ? selectionApis.getSelectedIds()
-          : [],
-        hasMoved: false
+          : []
       }
     },
 
@@ -202,7 +187,7 @@ export const selectionFeature = defineFeature<
       }
 
       const hasMoved =
-        state.hasMoved ||
+        state.preview ||
         elementApis.hasMovedBeyondThreshold(
           state.dragStartClientPos,
           snapshot.mousePosition,
@@ -221,22 +206,30 @@ export const selectionFeature = defineFeature<
         return
       }
 
-      state.hasMoved = true
+      if (state.scope === undefined) {
+        state.scope = captureCanvasSelectionScope(
+          state.additive ? state.initialSelectionIds : undefined
+        )
+      }
+
+      if (!state.scope) {
+        return
+      }
+
+      state.preview ??= selectionApis.beginAreaSelection(
+        state.initialSelectionIds,
+        state.scope
+      )
 
       const selectionBounds = rectFromPoints(
         state.dragStartWorkspacePos,
         currentWorkspacePos
       )
-      const nextSelectionIds = resolveSelectionIds(
-        selectionBounds,
-        state.additive ? state.initialSelectionIds : [],
-        state.additive ? 'toggle' : 'replace'
-      )
 
-      api.selectElements(nextSelectionIds, {
-        undoable: false,
-        sharedDelivery: 'immediate'
-      })
+      state.preview.update(
+        selectionBounds,
+        snapshot.keyMeta || snapshot.keyCtrl
+      )
 
       systemContextApis.setAreaSelection({
         dragStart: state.dragStartWorkspacePos,
@@ -255,50 +248,22 @@ export const selectionFeature = defineFeature<
 
       systemContextApis.clearAreaSelection()
 
-      // Area updates already published the current selection. Interruptions
-      // have no release point and must not synthesize an empty-space click.
-      if (snapshot.detail?.cancelled) {
-        return
-      }
-
-      if (!state.hasMoved) {
-        if (state.additive) {
-          return
-        }
-
+      if (state.preview) {
+        state.preview.commit()
+        clearPathEditingIfSelectionChanged()
+      } else if (!snapshot.detail?.cancelled && !state.additive) {
         transactionApis.runTransaction(() => {
           api.selectElements([])
           clearPathEditingIfSelectionChanged()
         })
-
-        return
       }
-
-      const currentWorkspacePos = elementApis.getMousePosInWorkspace(
-        snapshot.mousePosition
-      )
-
-      if (!currentWorkspacePos) {
-        return
-      }
-
-      const selectionBounds = rectFromPoints(
-        state.dragStartWorkspacePos,
-        currentWorkspacePos
-      )
-      const nextSelectionIds = resolveSelectionIds(
-        selectionBounds,
-        state.additive ? state.initialSelectionIds : [],
-        state.additive ? 'toggle' : 'replace'
-      )
-
-      transactionApis.runTransaction(() => {
-        api.selectElements(nextSelectionIds)
-        clearPathEditingIfSelectionChanged()
-      })
     },
 
-    onCancel: (): undefined => {
+    onCancel: (_snapshot, state): undefined => {
+      if (state.mode === 'area') {
+        state.preview?.cancel()
+      }
+
       systemContextApis.clearAreaSelection()
     }
   }
@@ -306,7 +271,7 @@ export const selectionFeature = defineFeature<
 
 export default selectionFeature
 
-export const selectContainerChildFeature = defineFeature(
+export const selectContainerChildFeature = core.defineFeature(
   FeatureNames.SELECT_CONTAINER_CHILD,
   InputSystemEvents.INPUT_DOUBLE_CLICK,
   {
@@ -357,7 +322,7 @@ export const selectContainerChildFeature = defineFeature(
   }
 )
 
-export const clearElementSelectionFeature = defineFeature(
+export const clearElementSelectionFeature = core.defineFeature(
   FeatureNames.CLEAR_ELEMENT_SELECTION,
   InputSystemEvents.INPUT_SHORTCUT_CANCEL,
   {

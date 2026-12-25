@@ -18,7 +18,8 @@ import { createConversationDrafts } from '../../ai/conversation-drafts'
 import { documentInteractionLock } from '../../ai/document-interaction-lock'
 import {
   AI_DOCUMENT_INTERACTION_TARGET_ATTRIBUTE,
-  AiDocumentInteractionTargets
+  AiDocumentInteractionTargets,
+  SystemPropertyKeys
 } from '../../constants'
 import core from '../../contexts'
 import { AiConversationPanel } from '../ai-conversation-panel'
@@ -38,6 +39,7 @@ const createDraftOwner = () => {
 
 afterEach(() => {
   draftOwners.splice(0).forEach((owner) => owner.dispose())
+  core.unregisterSystemProperty(SystemPropertyKeys.CONVERSATION_DRAFTS)
 })
 
 const openHistory = (element: HTMLElement) => {
@@ -737,7 +739,7 @@ describe('AI Agent conversation panel intent boundary', () => {
 
       render(
         <AiConversationPanel
-          drafts={createDraftOwner()}
+          drafts={harness.drafts}
           confirmation={harness.confirmation}
           conversation={{
             ...harness.conversation,

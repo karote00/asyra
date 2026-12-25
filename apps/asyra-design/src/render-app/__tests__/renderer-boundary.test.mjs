@@ -14,13 +14,13 @@ const packageJson = JSON.parse(
 )
 
 test('Asyra Design delegates default renderer ownership to Core', () => {
+  assert.match(renderAppSource, /\bcore\.start\(/)
   assert.doesNotMatch(renderAppSource, /RenderAdapter|core\.setRenderer/)
   assert.doesNotMatch(renderAppSource, /from ['"]@asyra\/render['"]/)
   assert.doesNotMatch(
     renderAppSource,
     /Pixi|@asyra\/render-engine-pixi|from ['"]pixi\.js['"]/i
   )
-  assert.equal(packageJson.dependencies['@asyra/render'], undefined)
   assert.equal(packageJson.dependencies['@asyra/render-engine-pixi'], undefined)
   assert.equal(packageJson.dependencies['@types/pixi.js'], undefined)
 })

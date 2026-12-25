@@ -1,8 +1,9 @@
+import core from '@asyra/core'
 import {
   featureEnabled,
   type DisabledCommandBehavior
 } from '../../workspace-features'
-import { defineFeature } from '@asyra/core'
+
 import { historyApis } from '../../common-apis'
 import { FeatureNames, InputSystemEvents } from '../../constants'
 import type { SystemContextSnapshotWithDetail } from '@asyra/utils'
@@ -20,7 +21,7 @@ export async function runHistoryCommand(
   return direction === 'undo' ? { undid: true } : { redid: true }
 }
 
-export const undoRedoFeature = defineFeature(
+export const undoRedoFeature = core.defineFeature(
   FeatureNames.UNDO_REDO,
   InputSystemEvents.INPUT_SHORTCUT_UNDOREDO,
   {

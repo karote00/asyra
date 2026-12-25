@@ -1,4 +1,3 @@
-import { runTransaction } from '@asyra/core'
 import {
   projectGroupInsertion,
   transformGroupOffset
@@ -210,7 +209,7 @@ export const createPreparedSiblings = (
       return readGeometry(data, meta.type)
     }
   )
-  const ids = runTransaction(() => {
+  const ids = core.runTransaction(() => {
     const values =
       plan.offset.x || plan.offset.y
         ? ds.map((d) => ({

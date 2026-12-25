@@ -88,7 +88,12 @@ export class DataChannelObserverRegistry {
     )
 
     if (this.initialized) {
-      this.activate(registration as DataChannelObserverRegistration<unknown>)
+      try {
+        this.activate(registration as DataChannelObserverRegistration<unknown>)
+      } catch (error) {
+        this.observerRegistrations.delete(registration.name)
+        throw error
+      }
     }
   }
 

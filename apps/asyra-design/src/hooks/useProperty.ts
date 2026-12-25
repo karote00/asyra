@@ -1,42 +1,25 @@
-import { signal, type Signal } from '@preact/signals-react'
-import { useSignals } from '@preact/signals-react/runtime'
-import uiContext, { type PropertyValue } from '@asyra/ui-context'
+import { useCallback, useSyncExternalStore } from 'react'
+import type { PropertyValue } from '@asyra/ui-context'
+import core from '../contexts'
 
-/**
- * React hook to subscribe to a property value.
- * Automatically updates when the property changes.
- *
- * @template T - The property value type
- * @param key - The property key
- * @returns The current property value
- *
- * @example
- * const zoom = useProperty<number>('zoom')
- * const tool = useProperty<string>('primaryTool')
- */
-const propertySignals = new Map<string, Signal<PropertyValue>>()
+export function useProperty<T extends PropertyValue>(
+  key: string,
+  fallback?: T
+): T {
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      const subscription = core.getUIPropertySubject<T>(key)?.subscribe(notify)
 
-const getPropertySignal = <T extends PropertyValue>(key: string): Signal<T> => {
-  const existing = propertySignals.get(key) as Signal<T> | undefined
+      return () => subscription?.unsubscribe()
+    },
+    [key]
+  )
 
-  if (existing) {
-    return existing
+  const getSnapshot = () => {
+    const value = core.getUIProperty<T>(key)
+
+    return (value === undefined ? fallback : value) as T
   }
 
-  const initialValue = uiContext.get<T>(key) as T
-  const propertySignal = signal<T>(initialValue)
-
-  uiContext.onChange<T>(key, (newValue) => {
-    propertySignal.value = newValue
-  })
-
-  propertySignals.set(key, propertySignal as Signal<PropertyValue>)
-
-  return propertySignal
-}
-
-export function useProperty<T extends PropertyValue>(key: string): T {
-  useSignals()
-
-  return getPropertySignal<T>(key).value
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }

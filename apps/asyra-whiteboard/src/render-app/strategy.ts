@@ -9,11 +9,8 @@ import {
   type BoardRenderValues
 } from '../domain/content-bounds'
 import type { Assets } from '../assets/store'
-import type {
-  Core,
-  EngineNeutralRenderStrategy,
-  RenderGraphics
-} from '@asyra/core'
+import type { Core } from '@asyra/core'
+import { type EngineNeutralRenderStrategy, RenderGraphics } from '@asyra/render'
 import { setElementGeometryLocalBounds } from '@asyra/utils'
 import { isFillVisible, type BoardValues, type Point } from '../domain/model'
 
@@ -132,7 +129,8 @@ function strokePolyline(
   })
 }
 
-type BoardView = Pick<BoardGeometry, 'arrowPresentations'>
+type BoardView = Pick<BoardGeometry, 'arrowPresentations'> &
+  Partial<Pick<BoardGeometry, 'labelViewport'>>
 type Strategy = EngineNeutralRenderStrategy<BoardRenderValues>
 type RenderData = Parameters<Strategy>[1]
 
@@ -145,6 +143,7 @@ export const createBoardStrategy = (
 ): EngineNeutralRenderStrategy<BoardRenderValues> => {
   let useMesh: boolean | undefined
 
+  const labels = new WeakMap<RenderGraphics, RenderGraphics>()
   const arrows = new WeakMap<RenderGraphics, RenderData>()
 
   const draw = (
@@ -264,14 +263,24 @@ export const createBoardStrategy = (
       }
     }
 
-    if (
-      labelLayout?.text &&
-      !data.editingText &&
-      (!core || data.labelInViewport)
-    ) {
-      const layout = labelLayout
+    const viewport = projection?.labelViewport
+    const previous = labels.get(g)
 
-      g.text(
+    if (previous) {
+      previous.destroy()
+      labels.delete(g)
+    }
+
+    if (!labelLayout?.text || data.editingText) {
+      viewport?.bind(data.id)
+
+      return
+    }
+
+    const layout = labelLayout
+
+    const drawLabel = (target: RenderGraphics) => {
+      target.text(
         {
           ...layout,
           wordWrap: false,
@@ -285,6 +294,30 @@ export const createBoardStrategy = (
         { color: data.textColor }
       )
     }
+
+    if (!viewport) {
+      drawLabel(g)
+
+      return
+    }
+
+    // Keep the label in its original scene slot. Camera changes only affect
+    // presentation. The board node and its shape are left untouched.
+    viewport.bind(data.id, (visible) => {
+      let label = labels.get(g)
+
+      if (!label && visible) {
+        label = new RenderGraphics()
+        label.eventMode = 'none'
+        drawLabel(label)
+        g.addChild(label)
+        labels.set(g, label)
+      }
+
+      if (label && label.visible !== visible) {
+        label.visible = visible
+      }
+    })
   }
 
   const updateProperty: NonNullable<Strategy['updateProperty']> = (

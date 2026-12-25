@@ -4,15 +4,15 @@ import { observeInspectionChanges } from '../common-apis/inspection-evidence'
 import { elementApis } from '../common-apis/element'
 import { selectionApis } from '../common-apis/selection'
 import core from '../contexts'
-import { useElementSelection } from '../providers'
+import { useSelectionInspector } from '../providers'
 import { featureEnabled } from '../workspace-features'
 import type { InspectorNodeField } from './inspector-contract'
 import { InspectorNumberInput } from './geometry-input'
 
 export function NodeFieldInput({ item }: { item: InspectorNodeField }) {
-  const selection = useElementSelection()
-  const id = selection.size === 1 ? selection.values().next().value : undefined
-  const matches = id && core.getElementMetadata(id)?.type === item.nodeId
+  const inspector = useSelectionInspector()
+  const id = inspector?.ownerId
+  const matches = id && inspector.singleType === item.nodeId
   const subscribe = useCallback(
     (notify: () => void) => {
       if (!id || !matches) {

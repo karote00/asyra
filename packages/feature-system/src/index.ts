@@ -20,6 +20,7 @@ export {
   getFeature,
   invokeFeatureTask,
   cancelFeatureTask,
+  assertFeatureRemovable,
   unregisterFeature,
   getFeatureRegistry,
   getSessionManager,

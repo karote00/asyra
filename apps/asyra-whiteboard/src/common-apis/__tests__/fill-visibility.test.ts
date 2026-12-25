@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { CoreRawData } from '@asyra/utils'
 import { createSession } from '../../init/session'
 import { readPortableDocument } from '../../persistence/document'
@@ -21,7 +21,11 @@ it('toggles mixed fills in one history entry without replacing colors or opacity
     const geometryBuilds = session.projection.geometryBuilds
     const labelBuilds = session.projection.labelBuilds
 
+    const write = vi.spyOn(session.core, 'updateElementProperties')
+
     session.commands.setFillVisibility([a, b], false)
+    expect(write).toHaveBeenCalledOnce()
+    expect(write.mock.calls[0][0]).toHaveLength(2)
     expect(session.core.getUndoHistoryDepth()).toBe(depth + 1)
     expect(session.projection.get(a)).toMatchObject({
       fill: '#f59e0b',

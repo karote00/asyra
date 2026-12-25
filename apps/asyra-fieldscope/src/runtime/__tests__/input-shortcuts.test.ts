@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { InputType, ModifierKey } from '@asyra/utils'
-import { keyMap } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import { createWorkbenchInputKeyCombinations } from '../input-shortcuts'
 
 it('declares history and camera shortcuts as normalized key combinations', () => {

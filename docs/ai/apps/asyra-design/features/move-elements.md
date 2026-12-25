@@ -18,27 +18,24 @@
 - active only when primary tool is `select`
 - blocked when Shift is held (preserves selection-toggle semantics)
 - blocked while path-editing mode is active
-- blocked when hovered element is locked (`lock=true`)
-- drag start inside current selection bounds (even on empty space) moves the
-  existing selection without replacing it
-- if drag starts on an unselected unlocked element, selects that element as the
-  drag target with `undoable: false`
-- resolves unlocked targets once through `movementApis.targets`. Keep authored
-  parent-local coordinates separate from any existing computed overrides.
+- A press on a selected member retains the selection. Without Meta or Ctrl,
+  this also applies to empty space inside the selection box.
+- Otherwise, a visible, unlocked hover target becomes the selection with
+  `undoable: false`. The press does not read element positions.
 - Keep the same Framework session regardless of peer presence.
 
 2. Update
 
 - Admit movement at three CSS pixels from the press. Input System keeps the
-  threshold crossed on reversal. Design opts out of engine move targeting
-  while System Context reports a drag because hover ignores those events.
-  Continue delivering Input System movement and explicit hit tests. Once moving,
+  threshold crossed on reversal. Design sets `enginePointerEvents: 'none'`
+  and uses explicit hit queries. Hover ignores movement while the pointer
+  is down. Once moving,
   compare each delivered workspace point with the previous point before
   building any rows. Skip identical points and retain reversals.
 - Submit only changed axes through
   `core.updateLocalComputedData`. Compute displacement from the authored
-  start. An axis that returns to its start displays its previous evaluated
-  value. Local preview leaves Props, document publication, storage and
+  start. An axis that returns to its start displays its authored value.
+  Local preview leaves Props, document publication, storage and
   History untouched. Preset projects computed data so X and Y
   follow the applied values during a held gesture, including a selected Group.
   The Group stays one UI input. Retain child layout dependencies across root
@@ -50,7 +47,7 @@
 3. End
 
 - Submit the net axes once through
-  `core.updateElementProperties`, including a newer release point. Compare
+  `core.syncComputedToProperty`, including a newer release point. Compare
   against the authored start even if Render already shows the final value.
   A move back to the original point leaves no document edit.
 - Only the completed action is eligible for document publication.
@@ -62,15 +59,20 @@
 - The existing `commit-current` policy finalizes the latest movement on Escape,
   tool switching, pointer cancellation or interruption by another command.
   Undo during movement can replay that gesture through Redo.
+- The drag-start mapping clears the live pressed and dragging flags on
+  pointer cancellation. The session finalizes from its last successful
+  sample so the cancellation event cannot displace the preview.
 - A rejected end or rollback restores displaced local presentation fields.
   Factory owns rollback of canonical writes and selection. No manual history
   record, document snapshot or peer geometry is stored in Awareness.
 
 ## Movement cost and ownership
 
-Read lock and visibility through Core metadata. Reuse the unlocked IDs for
-the bounds check and the session. The common bounds API requests only X, Y,
-width and height. Each accepted position sample retains every changed axis.
+On the first changed workspace point, filter locked members out of the
+selection once. `movementApis.origins` calls `core.readElementPropertyValues`
+for the movable members' authored X and Y coordinates. Reuse the IDs, origins
+and numeric buffers for subsequent samples. Each sample updates only the axes
+that changed since the previous point.
 For homogeneous vector translations, Preset forwards the original XY rows
 through Render to Pixi in one batch per sample. Each graphic still receives
 one native position update. The default UI Context aggregate stops comparing
@@ -106,8 +108,8 @@ additional compositor frames appear in the measurement window.
 
 ## Verification
 
-- The move Feature tests verify changed axes, repeated points, evaluated
-  overrides, return to origin, failure and a peer joining during a gesture.
+- The move Feature tests verify hover reuse, changed axes, repeated points,
+  return to origin, release-only movement and a peer joining during a gesture.
 - The Undo/Redo and collaboration browser cases verify held preview, release,
   interruption, durable replay, and convergence before and after release.
 - The opt-in Taipei area drag case measures the full drawing with both panels,

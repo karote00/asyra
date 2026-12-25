@@ -3,7 +3,7 @@ import {
   VectorPathFeatureNames,
   GradientFeatureNames
 } from '../constants'
-import { getFeatureRegistry, getSessionManager } from '@asyra/core'
+
 import { systemContextApis } from '../common-apis/system-context'
 import { textCanvasApis } from '../common-apis/text-canvas'
 import core from '../contexts'
@@ -45,11 +45,10 @@ function registrationNames(ids: readonly string[]) {
 
 export function configureWorkspaceFeatures(ids: readonly string[]) {
   const names = registrationNames(ids)
-  const registry = getFeatureRegistry()
 
   for (const group of Object.values(registrations)) {
     for (const name of group) {
-      registry.setInteractionEnabled(name, !names.has(name))
+      core.setFeatureInteractionEnabled(name, !names.has(name))
     }
   }
 
@@ -70,7 +69,7 @@ export function configureWorkspaceFeatures(ids: readonly string[]) {
 }
 
 export async function updateWorkspaceFeatures(ids: readonly string[]) {
-  const sessions = getSessionManager()
+  const sessions = core.getSessionManager()
   const primary = core.getSystemProperty<string>(Keys.PRIMARY_TOOL)
 
   if (

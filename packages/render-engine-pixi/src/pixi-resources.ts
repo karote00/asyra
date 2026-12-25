@@ -247,7 +247,20 @@ const createPatternResource = (
   }
 }
 
-const createGradientResource = (data: unknown): PixiOwnedResource => {
+// Native linear gradients sample a one-dimensional color ramp. Placement
+// belongs to each fill, while the texture belongs to all live placements.
+interface LinearRamp {
+  owner: FillGradient
+  users: number
+}
+
+export type LinearRamps = Map<string, LinearRamp>
+
+const createGradientResource = (
+  data: unknown,
+  ramps: LinearRamps,
+  rampKey?: string
+): PixiOwnedResource => {
   const options = parseGradientData(data)
 
   if (options.type !== 'linear') {
@@ -270,24 +283,49 @@ const createGradientResource = (data: unknown): PixiOwnedResource => {
   matrix.scale(Math.max(0.0001, Math.hypot(deltaX, deltaY)), 1)
   matrix.rotate(Math.atan2(deltaY, deltaX))
   matrix.translate(start.x, start.y)
-  const buildGradient = gradient.buildGradient.bind(gradient)
-
-  gradient.buildGradient = () => {
-    buildGradient()
-    gradient.transform = matrix
-  }
+  let ramp: LinearRamp | undefined
 
   return {
-    value: gradient,
+    get value() {
+      if (!ramp) {
+        ramp = rampKey === undefined ? undefined : ramps.get(rampKey)
 
-    destroy: () => gradient.destroy()
+        if (ramp) {
+          gradient.texture = ramp.owner.texture
+          ramp.users++
+        } else {
+          gradient.buildGradient()
+          ramp = { owner: gradient, users: 1 }
+          if (rampKey !== undefined) {
+            ramps.set(rampKey, ramp)
+          }
+        }
+
+        gradient.transform = matrix
+      }
+
+      return gradient
+    },
+
+    destroy() {
+      if (!ramp || rampKey === undefined) {
+        gradient.destroy()
+
+        return
+      }
+
+      if (--ramp.users === 0) {
+        ramps.delete(rampKey)
+        ramp.owner.destroy()
+      }
+    }
   }
 }
 
 /** Value sharing never uses canonical fill IDs or caller object identity. */
-export const getPixiGradientResourceKey = (
+export const getPixiGradientKeys = (
   descriptor: RenderEngineResourceDescriptor
-): string | undefined => {
+): { paint: string; ramp?: string } | undefined => {
   if (descriptor.kind !== 'gradient') {
     return undefined
   }
@@ -327,13 +365,21 @@ export const getPixiGradientResourceKey = (
     return undefined
   }
 
-  return JSON.stringify([
-    options.type,
-    options.textureSpace,
-    options.colorStops.map((stop) => [stop.offset, stop.color]),
-    points.map((point) => (point ? [point.x, point.y] : null)),
-    scalars
-  ])
+  const stops = JSON.stringify(
+    options.colorStops.map((stop) => [stop.offset, stop.color])
+  )
+
+  return {
+    ramp: options.type === 'linear' ? stops : undefined,
+    paint:
+      stops +
+      JSON.stringify([
+        options.type,
+        options.textureSpace,
+        points.map((point) => (point ? [point.x, point.y] : null)),
+        scalars
+      ])
+  }
 }
 
 const createRasterPatternResource = (data: unknown): PixiOwnedResource => {
@@ -369,7 +415,9 @@ const createRasterPatternResource = (data: unknown): PixiOwnedResource => {
 }
 
 export const createPixiOwnedResource = (
-  descriptor: RenderEngineResourceDescriptor
+  descriptor: RenderEngineResourceDescriptor,
+  ramps: LinearRamps,
+  rampKey?: string
 ): PixiOwnedResource => {
   switch (descriptor.kind) {
     case 'texture': {
@@ -383,7 +431,7 @@ export const createPixiOwnedResource = (
     }
 
     case 'gradient':
-      return createGradientResource(descriptor.data)
+      return createGradientResource(descriptor.data, ramps, rampKey)
     case 'raster-pattern':
       return createRasterPatternResource(descriptor.data)
     default:

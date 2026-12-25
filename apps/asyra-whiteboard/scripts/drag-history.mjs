@@ -1,5 +1,8 @@
 /* global window, performance */
-import { undoWithRenderPolicy, redoWithRenderPolicy } from '@asyra/core'
+import {
+  undoWithRenderPolicy,
+  redoWithRenderPolicy
+} from '@asyra/reactive-events'
 
 // Compare replay with a normal plural move on the same document. The control
 // deliberately adds a new action and runs only after both history assertions.

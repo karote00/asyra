@@ -1,3 +1,5 @@
+import { cloneValue } from './value-clone.js'
+import { isDetachedTransactionValue } from '@asyra/reactive-events'
 import type { AllEvent, UpdateTransactionEvent } from '@asyra/reactive-events'
 import type {
   PropsChange,
@@ -197,4 +199,82 @@ export function createStagedFieldBatch(
   stagedPublications.set(batch, forward)
 
   return batch
+}
+
+// Only delivered occurrences participate in history replay. Their admitted
+// evidence already owns the order and inverses, even for repeated fields.
+function retainRecord(
+  record: JournalSharedRecord,
+  seen: WeakMap<object, unknown>
+): JournalSharedRecord {
+  const evidence = cloneValue(record.evidence, seen)
+
+  if (!evidence) {
+    throw new Error('Missing delivered history evidence')
+  }
+
+  return {
+    occurrence: evidence.occurrence,
+    orderedIds: evidence.orderedIds,
+    change: evidence.payload as TransactionPayload,
+    inverseEvents: evidence.inverseEvents,
+    delivered: true,
+    evidence,
+    delivery: cloneValue(record.delivery, seen),
+    batch: cloneValue(record.batch, seen)
+  }
+}
+
+export function retainHistoryEntries(
+  entries: readonly TransactionJournalEntry[]
+) {
+  const captured: TransactionJournalEntry[] = []
+  const seen = new WeakMap<object, unknown>()
+  let issued: readonly UpdateTransactionEvent[] | undefined
+  let firstIndex = 0
+
+  for (const entry of entries) {
+    if (entry.appliedBatch) {
+      issued = isDetachedTransactionValue(entry.appliedBatch)
+        ? entry.appliedBatch
+        : undefined
+      firstIndex = entry.index
+    }
+
+    if (!entry.options.undoable) {
+      continue
+    }
+
+    // A detached owner batch is already a snapshot. Staged fields likewise
+    // own their values and must retain their lazy inverse evidence.
+    const original = issued?.[entry.index - firstIndex]
+
+    if (
+      entry instanceof StagedFieldEntry ||
+      (original &&
+        'payload' in entry.event &&
+        original.payload === entry.event.payload)
+    ) {
+      captured.push(entry)
+      continue
+    }
+
+    const { shared, appliedBatch: _appliedBatch, ...canonical } = entry
+    const copy: TransactionJournalEntry = cloneValue(canonical, seen)
+
+    if (shared) {
+      const { records, ...channel } = shared
+
+      copy.shared = {
+        ...cloneValue(channel, seen),
+        records: records
+          .filter((record) => record.delivered)
+          .map((record) => retainRecord(record, seen))
+      }
+    }
+
+    captured.push(copy)
+  }
+
+  return captured
 }

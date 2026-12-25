@@ -1,4 +1,3 @@
-import { runTransaction } from '@asyra/core'
 import type { EVENT_OPTIONS } from '@asyra/utils'
 import core from '../../contexts'
 import { mutationReceipt } from '../mutation-receipt'
@@ -74,7 +73,7 @@ export const scaleElementAroundCenter = (
     return unavailable()
   }
 
-  const receipt = runTransaction(() =>
+  const receipt = core.runTransaction(() =>
     core.updateElementProperties([{ elementId, values }], options)
   )
 

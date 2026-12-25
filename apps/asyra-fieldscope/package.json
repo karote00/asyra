@@ -28,7 +28,10 @@
   "dependencies": {
     "@asyra/core": "workspace:*",
     "@asyra/fieldscope": "workspace:*",
+    "@asyra/input-system": "workspace:*",
     "@asyra/preset": "workspace:*",
+    "@asyra/props-manager": "workspace:*",
+    "@asyra/reactive-events": "workspace:*",
     "@asyra/render": "workspace:*",
     "@asyra/render-engine": "workspace:*",
     "@asyra/utils": "workspace:*",

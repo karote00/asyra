@@ -103,8 +103,10 @@ it('uses normal Core startup, registered projection, demand frames, public picki
   callback?.(1)
   expect(core.getElementIdAtClientPos({ x: 320, y: 240 })).toBeNull()
   expect(core.getUndoHistoryDepth()).toBe(before)
+  expect(core.isCompositionOpen()).toBe(true)
+  expect(core.isStartupOpen()).toBe(false)
   expect(() => core.setRenderEngineProvider(provider)).toThrow(
-    'permanently closed'
+    expect.objectContaining({ code: 'COMPOSITION_CLOSED' })
   )
   dispose()
   dispose()

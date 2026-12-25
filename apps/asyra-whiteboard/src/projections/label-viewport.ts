@@ -1,4 +1,5 @@
-import { type RenderLayerRegistration, type Core } from '@asyra/core'
+import { type RenderLayerRegistration } from '@asyra/render'
+import { type Core } from '@asyra/core'
 import type { Rect } from '@asyra/utils'
 import { BoundsIndex, expandBounds } from '../domain/bounds-index'
 import { worldBounds } from '../domain/bounds'
@@ -23,19 +24,30 @@ export class LabelViewport {
 
   private capturing = false
 
+  private readonly presenters = new Map<string, (visible: boolean) => void>()
+
+  bind(id: string, present?: (visible: boolean) => void) {
+    if (present) {
+      this.presenters.set(id, present)
+      present(this.visible.has(id))
+    } else {
+      this.presenters.delete(id)
+    }
+  }
+
+  isVisible(id: string) {
+    return this.visible.has(id)
+  }
+
   constructor(
     private core: Pick<
       Core,
-      | 'getCanvasBounds'
-      | 'getViewportPosition'
-      | 'getViewportScale'
-      | 'updateLocalComputedData'
+      'getCanvasBounds' | 'getViewportPosition' | 'getViewportScale'
     >
   ) {}
 
   layer(): RenderLayerRegistration {
-    // Publish label visibility before the scene tree consumes this frame's
-    // pending computed updates. A later overlay would leave one stale frame.
+    // Apply visibility before the scene layer flushes the current frame.
     return {
       layer: {},
 
@@ -67,6 +79,7 @@ export class LabelViewport {
   track(id: string, node?: BoardNode, layout?: LabelLayout) {
     if (!node) {
       this.visible.delete(id)
+      this.presenters.delete(id)
     }
 
     if (!node || !layout?.text) {
@@ -163,31 +176,25 @@ export class LabelViewport {
   }
 
   private present(next: Set<string>) {
-    const updates: {
-      elementId: string
-      values: { labelInViewport: boolean }
-    }[] = []
+    let changed = false
 
-    for (const elementId of this.visible) {
-      if (!next.has(elementId)) {
-        updates.push({ elementId, values: { labelInViewport: false } })
+    for (const id of this.visible) {
+      if (!next.has(id)) {
+        this.presenters.get(id)?.(false)
+        changed = true
       }
     }
 
-    for (const elementId of next) {
-      if (!this.visible.has(elementId)) {
-        updates.push({ elementId, values: { labelInViewport: true } })
+    for (const id of next) {
+      if (!this.visible.has(id)) {
+        this.presenters.get(id)?.(true)
+        changed = true
       }
     }
 
-    if (!updates.length) {
-      return false
-    }
-
-    this.core.updateLocalComputedData(updates)
     this.visible = next
 
-    return true
+    return changed
   }
 
   capture<T>(read: () => T) {
@@ -203,6 +210,7 @@ export class LabelViewport {
   }
 
   dispose() {
+    this.presenters.clear()
     this.visible.clear()
     this.sizes.clear()
     this.index.clear()

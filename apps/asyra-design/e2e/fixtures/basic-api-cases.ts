@@ -293,7 +293,7 @@ export const createBasicApiCases = async () => {
     assert(v >= 5, 'Missing renderer projections')
   )
   add('core', 'hasRenderEngineProvider', {}, eq(true))
-  add('core', 'isCompositionOpen', {}, eq(false))
+  add('core', 'isCompositionOpen', {}, eq(true))
   add('core', 'getRuntimeState', {}, eq('active'))
   add('core', 'getElementMetadata', { elementId: rect }, (v) => {
     equal(v.id, rect)

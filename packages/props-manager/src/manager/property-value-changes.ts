@@ -15,13 +15,9 @@ import {
 } from '@asyra/reactive-events'
 import {
   getPropertyComponent,
-  getPropertyComponentCanonicalChildRelation,
-  getPropertyComponentRegistrationRevision
+  getPropertyComponentCanonicalChildRelation
 } from '../registries/property-component.js'
-import {
-  getPropertySchema,
-  getPropertySchemaRegistrationRevision
-} from '../registries/property-schema.js'
+
 import { isRuntimePropertyFieldValueValid } from '../registries/property-value-kind.js'
 import type {
   PropsManager,
@@ -66,7 +62,8 @@ const fieldHistoryKey = (instance: object, change: UpdatePropertyChange) => {
 export function preparePropertyValueChanges(
   manager: PropsManager,
   request: PropertyMutationBatchRequest,
-  admitted?: readonly PropertyComponentInstanceTypes[]
+  admitted?: readonly PropertyComponentInstanceTypes[],
+  admittedRevision?: number
 ) {
   const contracts = new Map<string, ValueTypeContract>()
 
@@ -79,18 +76,19 @@ export function preparePropertyValueChanges(
 
     const fields = new Map<string, PropertyFieldSchema>()
 
-    for (const field of getPropertySchema(type)?.fields ?? []) {
+    for (const field of manager.registries.schemas.get(type)?.fields ?? []) {
       if (!fields.has(field.key)) {
         fields.set(field.key, field)
       }
     }
 
     const contract = {
-      Constructor: getPropertyComponent(type),
+      Constructor: manager.registries.components.get(type),
       fields,
-      relation: getPropertyComponentCanonicalChildRelation(type),
-      registration: getPropertyComponentRegistrationRevision(type),
-      schemaRegistration: getPropertySchemaRegistrationRevision(type)
+      relation: manager.registries.components.getCanonicalChildRelation(type),
+      registration: manager.registries.components.getRegistrationRevision(type),
+      schemaRegistration:
+        manager.registries.schemas.getRegistrationRevision(type)
     }
 
     contracts.set(type, contract)
@@ -300,9 +298,9 @@ export function preparePropertyValueChanges(
     apply(): PropertyMutationBatchResult {
       for (const [type, contract] of contracts) {
         if (
-          getPropertyComponentRegistrationRevision(type) !==
+          manager.registries.components.getRegistrationRevision(type) !==
             contract.registration ||
-          getPropertySchemaRegistrationRevision(type) !==
+          manager.registries.schemas.getRegistrationRevision(type) !==
             contract.schemaRegistration
         ) {
           throw new Error(
@@ -311,12 +309,15 @@ export function preparePropertyValueChanges(
         }
       }
 
-      // Each unique operation contributes a contiguous run of fields. Check
-      // its binding again at apply time, and each field's own precondition.
+      // Membership covers identity only. Values and registration can change
+      // without replacing a component and still require their own checks.
+      const stable =
+        admittedRevision !== undefined &&
+        manager.activeMembershipRevision === admittedRevision
       let first = 0
 
       for (const { instance, data, end } of groups) {
-        if (manager.getPropertyById(fields[first].id) !== instance) {
+        if (!stable && manager.getPropertyById(fields[first].id) !== instance) {
           throw new Error(
             '[PropsManager] Property mutation prepared no longer matches active state'
           )

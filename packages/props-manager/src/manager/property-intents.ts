@@ -9,14 +9,10 @@ import {
   type EVENT_OPTIONS
 } from '@asyra/utils'
 import * as lodashModule from 'lodash'
-import {
-  getPropertyComponentRegistrationRevision,
-  getPropertyComponentConfigDefinition,
-  resolvePropertyComponentConfigRoles
-} from '../registries/property-component.js'
+import { resolvePropertyComponentConfigRoles } from '../registries/property-component.js'
 import { isRuntimePropertyFieldValueValid } from '../registries/property-value-kind.js'
 import elementPropertyRegistry from '../registries/property-definition.js'
-import { getPropertySchema } from '../registries/property-schema.js'
+
 import { readPropertyInheritanceDependencies } from '../registries/property-inheritance.js'
 import type {
   PropsManager,
@@ -101,9 +97,9 @@ const fail = (message: string): never => {
   throw new Error(`[PropsManager] ${message}`)
 }
 
-const requireCapability = (raw: Raw) => {
-  const config = getPropertyComponentConfigDefinition(raw.type)
-  const schema = getPropertySchema(raw.type)
+const requireCapability = (manager: PropsManager, raw: Raw) => {
+  const config = manager.registries.components.getConfigDefinition(raw.type)
+  const schema = manager.registries.schemas.get(raw.type)
 
   if (!config || !schema) {
     return fail(`Property "${raw.id}" has no declarative intention capability`)
@@ -115,9 +111,10 @@ const requireCapability = (raw: Raw) => {
 // Path validation and logical child binding must agree for reads and writes.
 // Only the mutation owner needs detached field values.
 const createTargetAccess = (
+  manager: PropsManager,
   read: (propertyId: string) => Raw,
   project: (value: unknown) => unknown,
-  configFor = (raw: Raw) => requireCapability(raw).config
+  configFor = (raw: Raw) => requireCapability(manager, raw).config
 ) => {
   // Reuse only the immutable definition resolved by this access scope.
   const persisted = new WeakMap<object, readonly string[]>()
@@ -256,7 +253,7 @@ const createDraft = (manager: PropsManager) => {
 
     const raw = structuredClone(property.save()) as Raw
 
-    requireCapability(raw)
+    requireCapability(manager, raw)
     originals.set(propertyId, structuredClone(raw))
     drafts.set(propertyId, raw)
 
@@ -317,7 +314,7 @@ const createDraft = (manager: PropsManager) => {
     read,
     allocate,
     inherit,
-    ...createTargetAccess(read, (value) => structuredClone(value))
+    ...createTargetAccess(manager, read, (value) => structuredClone(value))
   }
 }
 
@@ -333,14 +330,16 @@ export const readPropertyTargets = (
   >()
 
   function configFor(raw: Raw) {
-    const revision = getPropertyComponentRegistrationRevision(raw.type)
+    const revision = manager.registries.components.getRegistrationRevision(
+      raw.type
+    )
     const cached = configs.get(raw.type)
 
     if (cached?.revision === revision) {
       return cached.config
     }
 
-    const { config } = requireCapability(raw)
+    const { config } = requireCapability(manager, raw)
 
     configs.set(raw.type, { config, revision })
 
@@ -357,7 +356,7 @@ export const readPropertyTargets = (
     // Resolve logical slots from the canonical owner before applying child bindings.
     const raw = (component as unknown as { data: Raw }).data
 
-    if (!getPropertySchema(raw.type)) {
+    if (!manager.registries.schemas.get(raw.type)) {
       return fail(
         `Property "${raw.id}" has no declarative intention capability`
       )
@@ -369,6 +368,7 @@ export const readPropertyTargets = (
   }
 
   const { locate, fields } = createTargetAccess(
+    manager,
     read,
     (value) => value,
     configFor
@@ -549,7 +549,7 @@ export const preparePropertyIntentBatch = (
         expectedSourceId: undefined
       }
       const current = draft.locate(currentTarget).raw
-      const relation = requireCapability(current).config.children
+      const relation = requireCapability(manager, current).config.children
 
       if (
         !relation ||
@@ -657,11 +657,11 @@ export const preparePropertyIntentBatch = (
             values
           })
         } else {
-          const config = getPropertyComponentConfigDefinition(
+          const config = manager.registries.components.getConfigDefinition(
             relation.childType
           )
 
-          if (!config || !getPropertySchema(relation.childType)) {
+          if (!config || !manager.registries.schemas.get(relation.childType)) {
             fail('New local record requires registered declarative capability')
           }
 
@@ -683,7 +683,7 @@ export const preparePropertyIntentBatch = (
             },
             recordId
           )
-          const { schema } = requireCapability(child)
+          const { schema } = requireCapability(manager, child)
 
           for (const [key, value] of Object.entries(values)) {
             const field = schema.fields.find((field) => field.key === key)
@@ -732,7 +732,7 @@ export const preparePropertyIntentBatch = (
         expectedPropertyId: undefined,
         expectedSourceId: undefined
       }).raw
-      const { schema, config } = requireCapability(original)
+      const { schema, config } = requireCapability(manager, original)
       const values = structuredClone(intent.values) as Record<string, unknown>
       const relation = config.children
 
@@ -796,7 +796,7 @@ export const preparePropertyIntentBatch = (
         expectedPropertyId: undefined,
         expectedSourceId: undefined
       })
-      const { schema } = requireCapability(raw)
+      const { schema } = requireCapability(manager, raw)
 
       for (const key of intent.keys) {
         if (!schema.fields.some((field) => field.key === key)) {
@@ -957,7 +957,7 @@ export const preparePropertyIntentBatch = (
   const retainedExistingPropertyIds = new Set<string>()
 
   for (const raw of draft.created.values()) {
-    const relation = requireCapability(raw).config.children
+    const relation = requireCapability(manager, raw).config.children
     const dependencies =
       readPropertyInheritanceDependencies(raw, relation?.key) ??
       (relation && Array.isArray(raw[relation.key])
@@ -1013,7 +1013,7 @@ export const prepareSharedPropertySourceBatch = (
       fail('Invalid shared source values')
     }
 
-    const { schema } = requireCapability(source)
+    const { schema } = requireCapability(manager, source)
 
     for (const [key, value] of Object.entries(update.values)) {
       const field = schema.fields.find((field) => field.key === key)
@@ -1053,13 +1053,16 @@ export const prepareOwnerPropertyMutations = (
   prepareDirect: (
     operations: PropertyMutation[],
     owners: PropertyComponentInstanceTypes[]
-  ) => PreparedPropertyMutationBatch
+  ) => PreparedPropertyMutationBatch,
+  resolved?: readonly PropertyComponentInstanceTypes[]
 ): PreparedPropertyIntentBatch => {
   const intents: PropertyIntent[] = []
   const direct: PropertyMutation[] = []
   const owners: PropertyComponentInstanceTypes[] = []
 
-  for (const { target, mutation } of updates) {
+  for (let index = 0; index < updates.length; index++) {
+    const { target, mutation } = updates[index]
+
     if (
       target.path.length !== 0 ||
       target.root.componentId !== mutation.propertyId
@@ -1067,9 +1070,14 @@ export const prepareOwnerPropertyMutations = (
       fail('Owner mutation requires its exact root target')
     }
 
-    const component = manager.getPropertyById(mutation.propertyId)
+    const component = resolved
+      ? resolved[index]
+      : manager.getPropertyById(mutation.propertyId)
 
-    if (!component) {
+    if (
+      !component ||
+      (resolved && component.get('id') !== mutation.propertyId)
+    ) {
       return fail('Missing owner property')
     }
 
@@ -1078,7 +1086,9 @@ export const prepareOwnerPropertyMutations = (
       target.sharedRoot || !!raw.inheritance || raw.sharedSource === true
 
     if (!isolated && mutation.kind === 'records') {
-      const relation = getPropertyComponentConfigDefinition(raw.type)?.children
+      const relation = manager.registries.components.getConfigDefinition(
+        raw.type
+      )?.children
       const members =
         relation && Array.isArray(raw[relation.key])
           ? (raw[relation.key] as string[])

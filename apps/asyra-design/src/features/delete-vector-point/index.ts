@@ -1,4 +1,5 @@
-import { VECTOR_TOKENS, defineFeature, runTransaction } from '@asyra/core'
+import core from '@asyra/core'
+import { VECTOR_TOKENS } from '@asyra/core'
 import {
   elementApis,
   selectionApis,
@@ -8,7 +9,7 @@ import { FeatureNames, InputSystemEvents } from '../../constants'
 import type { SystemContextSnapshot } from '@asyra/utils'
 import { createStructuralVectorOperationPatchIntent } from '../path-editing-intents'
 
-export const deleteVectorPointFeature = defineFeature(
+export const deleteVectorPointFeature = core.defineFeature(
   FeatureNames.DELETE_VECTOR_POINT,
   InputSystemEvents.INPUT_SHORTCUT_DELETE,
   {
@@ -26,7 +27,7 @@ export const deleteVectorPointFeature = defineFeature(
         return null
       }
 
-      return runTransaction(() => {
+      return core.runTransaction(() => {
         const selectedPoint = selectionApis
           .getSelectedVectorPoints()
           .find((selection) => selection.elementId === pathEditingVectorId)

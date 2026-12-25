@@ -1,4 +1,4 @@
-import { subscribeToEventBatches } from '@asyra/core'
+import { subscribeToEventBatches } from '@asyra/reactive-events'
 import core from '../contexts'
 
 interface EditEvent {

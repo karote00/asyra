@@ -5,44 +5,49 @@ const expect = baseExpect.configure({ timeout: 0 })
 
 test.describe.configure({ timeout: 0 })
 
-/** Count spatial work during pointer capture, excluding hover and the test's reference hit. */
-async function observeGrab(page: Page) {
-  return page.evaluateHandle(() => {
+// Count across hover, press and movement, including an empty selection gap.
+async function observeGrab(page: Page, point: { x: number; y: number }) {
+  const probe = await page.evaluateHandle(({ x, y }) => {
     const { core } = window.modelStudio
     const pick = core.pickSpatialAtClientPoint
     const raycast = core.raycastSpatial
-    let picks = 0
-    let raycasts = 0
+    let picks = 0,
+      raycasts = 0
 
-    document.addEventListener(
-      'pointerdown',
-      () => {
-        core.pickSpatialAtClientPoint = (point) => {
-          picks++
+    core.pickSpatialAtClientPoint = (p) => {
+      if (picks > 0 || (Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1)) {
+        picks++
+      }
 
-          return pick.call(core, point)
-        }
-
-        core.raycastSpatial = (ray) => {
-          raycasts++
-
-          return raycast.call(core, ray)
-        }
-      },
-      { capture: true, once: true }
-    )
-
-    return () => {
-      core.pickSpatialAtClientPoint = pick
-      core.raycastSpatial = raycast
-
-      return { picks, raycasts }
+      return pick.call(core, p)
     }
-  })
+
+    core.raycastSpatial = (ray) => {
+      raycasts++
+
+      return raycast.call(core, ray)
+    }
+
+    return {
+      ready: () => picks > 0,
+
+      stop: () => {
+        core.pickSpatialAtClientPoint = pick
+        core.raycastSpatial = raycast
+
+        return { picks, raycasts }
+      }
+    }
+  }, point)
+
+  await page.mouse.move(point.x, point.y)
+  await page.waitForFunction((handle) => handle.ready(), probe, { timeout: 0 })
+
+  return probe
 }
 
 async function verifyGrab(probe: Awaited<ReturnType<typeof observeGrab>>) {
-  const counts = await probe.evaluate((stop) => stop())
+  const counts = await probe.evaluate((handle) => handle.stop())
 
   await probe.dispose()
   expect(counts).toEqual({ picks: 1, raycasts: 0 })
@@ -89,8 +94,7 @@ test('member move applies the release sample beyond the last pointermove', async
     }
   })
 
-  await page.mouse.move(before.x, before.y)
-  const probe = await observeGrab(page)
+  const probe = await observeGrab(page, before)
 
   await page.mouse.down()
   await page.mouse.move(before.x + 40, before.y, { steps: 4 })
@@ -196,8 +200,7 @@ test('dragging the gap inside selected bounds moves the selected members', async
     return point
   }, before.ids)
 
-  await page.mouse.move(point.x, point.y)
-  const probe = await observeGrab(page)
+  const probe = await observeGrab(page, point)
 
   await page.mouse.down()
   await page.mouse.move(point.x + 40, point.y + 20, { steps: 6 })

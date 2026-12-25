@@ -1,7 +1,5 @@
-import type {
-  ComponentDefinition,
-  EngineNeutralRenderStrategy
-} from '@asyra/core'
+import type { ComponentDefinition } from '@asyra/core'
+import type { EngineNeutralRenderStrategy } from '@asyra/render'
 import {
   PropertyTypes,
   setElementGeometryLocalBounds,

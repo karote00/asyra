@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi, assert } from 'vitest'
 import BaseSelection from '../selections/base-selection.js'
 
 describe('Selection', () => {
@@ -10,6 +10,84 @@ describe('Selection', () => {
       selectAction: 'selectElements',
       eventName: 'selectElements'
     })
+  })
+
+  it('uses only changed ranks for resolution and membership checks across pages', () => {
+    const apply = selection.beginRankedPreview()
+    const resolve = vi.fn((id: string) => (id === 'ignored' ? null : id))
+    const initial = ['held', 'toggle']
+
+    selection.select(initial)
+    const first = apply(
+      {
+        reset: true,
+        removed: [],
+        added: [
+          { rank: 1000000, id: 'end' },
+          { rank: 128, id: 'middle' },
+          { rank: 1, id: 'toggle' },
+          { rank: 0, id: 'ignored' }
+        ]
+      },
+      resolve,
+      initial
+    )
+
+    assert.isDefined(first)
+    const previous = first.current
+
+    expect([...previous]).toEqual(['held', 'middle', 'end'])
+    expect(first.removed).toEqual(['toggle'])
+    const has = vi.spyOn(previous, 'has')
+
+    resolve.mockClear()
+    const next = apply(
+      { reset: false, removed: [0], added: [{ rank: 127, id: 'start' }] },
+      resolve
+    )
+
+    assert.isDefined(next)
+    expect(resolve).toHaveBeenCalledExactlyOnceWith('start')
+    expect(has.mock.calls.flat()).toEqual(['start'])
+    expect([...next.current]).toEqual(['held', 'start', 'middle', 'end'])
+    expect([...previous]).toEqual(['held', 'middle', 'end'])
+    const last = apply(
+      { reset: false, removed: [1, 128, 1000000], added: [] },
+      resolve
+    )
+
+    assert.isDefined(last)
+    expect([...last.current]).toEqual(['held', 'toggle', 'start'])
+    expect(last.added).toEqual(['toggle'])
+    expect(last.removed).toEqual(['middle', 'end'])
+    expect(
+      apply({ reset: false, removed: [], added: [] }, resolve)
+    ).toBeUndefined()
+    expect(
+      apply({ reset: true, removed: [], added: [] }, resolve)?.current.size
+    ).toBe(0)
+  })
+
+  it('reports each changed member once without recording transient snapshots', () => {
+    selection.select(['a', 'b'])
+    const previous = selection.getSelectedIds()
+    const changes = selection.changes.slice()
+
+    expect(selection.preview(['b', 'a', 'a'])).toBeUndefined()
+    expect(selection.getSelectedIds()).toBe(previous)
+    const delta = selection.preview(['b', 'c', 'b'])
+
+    expect(delta).toEqual({
+      previous,
+      current: new Set(['b', 'c']),
+      added: ['c'],
+      removed: ['a']
+    })
+    expect(selection.getPrevSelectedIds()).toBe(previous)
+    expect(selection.getSelectedIds()).toBe(delta?.current)
+    expect(selection.changes).toEqual(changes)
+    selection.preview([])
+    expect([...previous]).toEqual(['a', 'b'])
   })
 
   it('should initialize with no selected ids', () => {

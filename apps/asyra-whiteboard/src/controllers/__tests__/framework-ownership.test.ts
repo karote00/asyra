@@ -55,7 +55,6 @@ it('observes Core selection and camera writes without a second editable snapshot
 })
 
 it('owns a drag in Feature session arbitration and cancels before history', async () => {
-  const { getSessionManager } = await import('@asyra/core')
   const session = createSession()
 
   await session.start(document.createElement('div'))
@@ -64,13 +63,14 @@ it('owns a drag in Feature session arbitration and cancels before history', asyn
   try {
     const id = session.commands.create('rectangle', { x: 100, y: 100 })
 
+    controller.hover({ x: 120, y: 120 })
     await controller.begin({ x: 120, y: 120 })
-    expect(getSessionManager().getAllActiveSessions().size).toBe(1)
+    expect(session.core.getSessionManager().getAllActiveSessions().size).toBe(1)
     await controller.move({ x: 220, y: 120 })
     expect(session.projection.get(id)?.x).toBe(200)
     expect(() => session.commands.create('note')).toThrow(/gesture|busy/i)
     await session.undo()
-    expect(getSessionManager().getAllActiveSessions().size).toBe(0)
+    expect(session.core.getSessionManager().getAllActiveSessions().size).toBe(0)
     expect(session.projection.get(id)).toBeUndefined()
     await controller.end({ x: 220, y: 120 })
     expect(session.projection.get(id)).toBeUndefined()
@@ -107,6 +107,7 @@ it('uses indexed live marquee hits without moving the initial selection', async 
     const index = vi.spyOn(session.core, 'getElementIdsInBounds')
     const scan = vi.spyOn(session.projection.worldNodes, 'values')
 
+    controller.hover({ x: 50, y: 50 })
     await controller.begin({ x: 50, y: 50 }, true)
     await controller.move({ x: 100, y: 120 }, true)
     expect(controller.get('selected')).toEqual([first, second])
@@ -128,11 +129,18 @@ it('uses indexed live marquee hits without moving the initial selection', async 
       height: 150 + MAX_BORDER_WIDTH
     })
     expect(session.core.getUndoHistoryDepth()).toBe(2)
+    controller.hover({ x: 50, y: 50 })
     await controller.begin({ x: 50, y: 50 }, true)
+    await controller.move({ x: 120, y: 120 }, true)
+    expect(controller.get('selected')).toEqual([first])
+    index.mockClear()
     await controller.end({ x: 120, y: 120 }, true)
+    expect(index).not.toHaveBeenCalled()
     expect(controller.get('selected')).toEqual([first])
     session.setReadOnly(true)
+    controller.hover({ x: 200, y: 200 })
     await controller.begin({ x: 200, y: 200 })
+    await controller.move({ x: 120, y: 120 })
     await controller.end({ x: 120, y: 120 })
     expect(controller.get('selected')).toEqual([second])
   } finally {
@@ -143,7 +151,6 @@ it('uses indexed live marquee hits without moving the initial selection', async 
 })
 
 it('restores computed previews when a Feature handler fails', async () => {
-  const { getSessionManager } = await import('@asyra/core')
   const session = createSession()
 
   await session.start(document.createElement('div'))
@@ -158,13 +165,14 @@ it('restores computed previews when a Feature handler fails', async () => {
       throw new Error('Preview producer failed')
     }
 
+    controller.hover({ x: 120, y: 120 })
     await controller.begin({ x: 120, y: 120 })
     await expect(controller.move({ x: 220, y: 120 })).rejects.toThrow(
       'Preview producer failed'
     )
     expect(session.projection.get(id)?.x).toBe(100)
     expect(session.core.getUndoHistoryDepth()).toBe(1)
-    expect(getSessionManager().getAllActiveSessions().size).toBe(0)
+    expect(session.core.getSessionManager().getAllActiveSessions().size).toBe(0)
   } finally {
     await controller.dispose()
     await session.dispose()
@@ -172,7 +180,6 @@ it('restores computed previews when a Feature handler fails', async () => {
 })
 
 it('allows a higher priority Feature to own the same pointer session exclusively', async () => {
-  const { defineFeature, getSessionManager } = await import('@asyra/core')
   const { INTERACTION_INPUT } = await import('../../features/interaction')
   const session = createSession()
 
@@ -180,7 +187,7 @@ it('allows a higher priority Feature to own the same pointer session exclusively
   const controller = createBoardController(session)
   const update = vi.fn()
 
-  defineFeature('board-test-exclusive-tool', INTERACTION_INPUT, {
+  session.core.defineFeature('board-test-exclusive-tool', INTERACTION_INPUT, {
     priority: 100,
     exclusive: true,
     session: {
@@ -191,9 +198,12 @@ it('allows a higher priority Feature to own the same pointer session exclusively
   })
   try {
     await controller.tool('rectangle')
+    controller.hover({ x: 100, y: 100 })
     await controller.begin({ x: 100, y: 100 })
     expect(
-      getSessionManager().isFeatureActive('board-test-exclusive-tool')
+      session.core
+        .getSessionManager()
+        .isFeatureActive('board-test-exclusive-tool')
     ).toBe(true)
     await controller.move({ x: 200, y: 200 })
     await controller.end({ x: 200, y: 200 })
@@ -234,7 +244,7 @@ it('records edit-result selection in the same history entry and restores the pri
 
 it('observes remote membership removal without an echoed local publication', async () => {
   const { documentPublication } = await import('../../persistence/publication')
-  const publications: import('@asyra/core').SharedPublication[] = []
+  const publications: import('@asyra/factory').SharedPublication[] = []
   const session = createSession({
     onPublication: (value) => {
       const publication = documentPublication(value)
@@ -281,6 +291,7 @@ it('publishes transient preview changes through Core without document history or
   const controller = createBoardController(session)
 
   try {
+    controller.hover({ x: 100, y: 100 })
     await controller.begin({ x: 100, y: 100 })
     await controller.move({ x: 200, y: 200 })
     expect(session.core.getSystemProperty('drawingPreview')).toEqual(
@@ -314,7 +325,10 @@ it('excludes locked and hidden objects from a canvas marquee', async () => {
 
     session.core.updateElementData(locked, { lock: true })
     session.core.updateElementData(hidden, { visible: false })
+    controller.hover({ x: 50, y: 50 })
     await controller.begin({ x: 50, y: 50 })
+    await controller.move({ x: 400, y: 200 })
+    expect(controller.get('selected')).toEqual([visible])
     await controller.end({ x: 400, y: 200 })
     expect(controller.get('selected')).toEqual([visible])
   } finally {
@@ -338,6 +352,7 @@ it('keeps toolbar, automatic tool return and external Core changes on one primar
     expect(session.core.getSystemProperty(key)).toBe('rectangle')
     expect(session.core.getUIProperty(key)).toBe('rectangle')
     expect(change).toHaveBeenCalledTimes(1)
+    controller.hover({ x: 100, y: 100 })
     await controller.begin({ x: 100, y: 100 })
     await controller.end({ x: 200, y: 200 })
     expect(session.core.getSystemProperty(key)).toBe('select')
@@ -401,6 +416,7 @@ it('projects live geometry through UI Context during a Feature and restores on c
     const stop = session.core.onUIPropertyChange('width', width)
 
     width.mockClear()
+    controller.hover({ x: 120, y: 120 })
     await controller.begin({ x: 120, y: 120 })
     await controller.move({ x: 220, y: 170 })
     expect(session.core.getUIProperty('y')).toBe(150)

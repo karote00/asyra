@@ -48,6 +48,12 @@ export function supportsInspectorField(
   )
 }
 
+export const SELECTED_GROUP_LAYOUTS = 'selectedGroupLayouts'
+
+export type GroupLayouts = Record<
+  string,
+  { x: number; y: number; width: number; height: number }
+>
 export const INSPECTOR_SELECTION = 'inspectorSelection'
 
 export type InspectorSelection = 'group' | 'arrow' | 'object'
@@ -82,6 +88,27 @@ export function registerInspectorProperties(core: Core) {
     onSelectionChange: true
   }
 
+  // UIContext already tracks nested group layout dependencies. The overlay
+  // consumes that same geometric result, independently of stroke/ink bounds.
+  core.defineUIProperty<GroupLayouts>(SELECTED_GROUP_LAYOUTS, {
+    defaultValue: {},
+    aggregate: true,
+    triggers: { ...triggers, keys: [...geometryFields] },
+
+    compute: ({ elements }) => {
+      const result: GroupLayouts = {}
+
+      if (core.getUIProperty(INSPECTOR_SELECTION) === 'group') {
+        for (const { id, x, y, width, height } of elements) {
+          if (core.getElementMetadata(id)?.type === EntityTypes.GROUP) {
+            result[id] = { x, y, width, height }
+          }
+        }
+      }
+
+      return result
+    }
+  })
   for (const key of styleFields) {
     core.defineUIProperty<
       BoardValues[typeof key] | typeof MIXED_STRING | undefined

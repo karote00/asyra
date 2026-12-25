@@ -17,7 +17,7 @@ import {
 } from '../config/system-properties'
 import type { ViewState } from '../controllers/board'
 import { createNodeRegistry, type NodeDefinition } from '../domain/extensions'
-import { EventTypes } from '@asyra/core/contracts'
+import { EventTypes } from '@asyra/reactive-events'
 import { admittedChanges } from '../collaboration/apply'
 import { idCounter, SharedDataChannelNames } from '@asyra/utils'
 import { referencedAssets, type Assets } from '../assets/store'
@@ -35,11 +35,10 @@ import {
 import { createBoardStrategy } from '../render-app/strategy'
 import { BoardGeometry } from '../projections/board'
 import {
-  getSessionManager,
   undoWithRenderPolicy,
-  redoWithRenderPolicy,
-  type SharedPublication
-} from '@asyra/core'
+  redoWithRenderPolicy
+} from '@asyra/reactive-events'
+import { type SharedPublication } from '@asyra/factory'
 import { applyPreset, PresetDefaults } from '@asyra/preset'
 import type { CoreRawData } from '@asyra/utils'
 import { BOARD_COMPONENT, BOARD_FRAME } from '../domain/model'
@@ -82,6 +81,7 @@ export function createSession(
   let disposal: Promise<void> | undefined
 
   applyPreset(core, {
+    enginePointerEvents: 'move',
     pointerMoveDuringDrag: false,
     defaults: [
       PresetDefaults.BASIC_SHAPES,
@@ -131,6 +131,7 @@ export function createSession(
 
   core.registerRenderLayer(projection.labelViewport.layer())
   const feature = registerBoardFeatures(
+    core,
     createBoardCommands(
       core,
       () => !disposed && !readOnly,
@@ -139,6 +140,14 @@ export function createSession(
       nodes
     )
   )
+  // Only the gesture owner may retain a settlement callback and its origin.
+  const publicCommands = {
+    ...feature.api,
+
+    preview(updates: Parameters<typeof feature.api.preview>[0]) {
+      feature.api.preview(updates)
+    }
+  }
   const storageLocation = options.storageLocation ?? 'device'
   let socket: CollaborationDebugHandle | undefined
   let stopObserving: (() => void) | undefined
@@ -233,7 +242,7 @@ export function createSession(
 
       readOnly = value
       if (value) {
-        return getSessionManager().cancelActiveSessions({
+        return core.getSessionManager().cancelActiveSessions({
           ...core.getSystemContextSnapshot(),
           detail: { cancelled: true, cancelledBy: 'board-read-only' }
         })
@@ -243,21 +252,21 @@ export function createSession(
     },
 
     commands: Object.fromEntries(
-      Object.entries(feature.api).map(([key, action]) => [
+      Object.entries(publicCommands).map(([key, action]) => [
         key,
         (...args: unknown[]) => {
           if (disposed) {
             throw new Error('Board is disposed')
           }
 
-          if (getSessionManager().getAllActiveSessions().size) {
+          if (core.getSessionManager().getAllActiveSessions().size) {
             throw new Error('Board is busy with an active gesture')
           }
 
           return (action as (...args: unknown[]) => unknown)(...args)
         }
       ])
-    ) as typeof feature.api,
+    ) as typeof publicCommands,
     interactionCommands: feature.api,
     projection,
     saveStatus,
@@ -394,7 +403,8 @@ export function createSession(
         return core.start(container, {
           width: 800,
           height: 600,
-          backgroundColor: 0xf8fafc
+          backgroundColor: 0xf8fafc,
+          backgroundAlpha: 0
         })
       })().then(async () => {
         idCounter.setNamespace(options.actorId ?? crypto.randomUUID())
@@ -432,7 +442,7 @@ export function createSession(
         throw new Error('Board is read-only or disposed')
       }
 
-      await getSessionManager().runAfterCancellingActiveSessions(
+      await core.getSessionManager().runAfterCancellingActiveSessions(
         () => core.getSystemContextSnapshot(),
         () => undoWithRenderPolicy({ mode: 'atomic' }),
         'board-undo'
@@ -444,7 +454,7 @@ export function createSession(
         throw new Error('Board is read-only or disposed')
       }
 
-      await getSessionManager().runAfterCancellingActiveSessions(
+      await core.getSessionManager().runAfterCancellingActiveSessions(
         () => core.getSystemContextSnapshot(),
         () => redoWithRenderPolicy({ mode: 'atomic' }),
         'board-redo'

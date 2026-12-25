@@ -1,4 +1,9 @@
 # Package: @asyra/props-manager
+Use `new PropsManager(new PropertyRegistries())` for independent schema and
+property constructor registries. Pass that PropsManager to the corresponding
+SceneTree and Core. The parameterless constructor uses the shared defaults.
+Schema validation, inheritance, type redefinition and cleanup use the same
+registries as the receiving manager.
 
 ## Responsibility
 
@@ -132,12 +137,13 @@ packages/props-manager/src/
 ## Declarative Redefinition Owner
 
 Props Manager owns the low-level definition handoff used by Core's bounded
-pre-start property-type redefinition facade:
+property-type redefinition facade:
 
 - `getDeclarativePropertyTypeDefinition(type)` projects a complete normalized
   config-mode definition and returns a deeply detached value;
-- `commitDeclarativePropertyTypeDefinition(type, definition, manager?)`
-  validates and stages the complete schema/config runtime before atomically
+- `commitDeclarativePropertyTypeDefinition(type, definition, manager?, validateRelations?)`
+  passes the normalized candidate to the optional relation check before
+  staging the complete schema/config runtime and atomically
   committing both registries;
 - active and replay-retained instances reuse the stable
   `PROPERTY_TYPE_IN_USE` registration failure;
@@ -190,6 +196,10 @@ not be reused to implement ordinary position, dimension or other value edits.
   child-first snapshots, registers all new instances through one
   `registerMany(...)` boundary, updates the relationship indexes, and hands one
   ordered evidence batch to the transaction owner.
+- Synchronous field replay resolves adjacent updates to the same property once
+  per batch while active membership stays stable. Each event still invokes the
+  registered setter in order with its own options. A different ID, replacement,
+  staged membership or nested batch cannot reuse a stale component.
 - Add and remove replay are batch-symmetric at the transaction boundary:
   compatible component snapshots from one source payload are handed off once
   in source order, while a batch of one retains the same shape.
@@ -274,7 +284,6 @@ Undo, compensation and remote replay preserve unrelated fields instead of
 replacing an entire override map. Load validates complete structural references
 before replacement; existing scalar load-fallback policy does not authorize
 flattening an invalid inheritance graph. Public App callers use Core coordination.
-
 
 Sharing requires an independent same-type source. A target with explicit overrides
 or child bindings must be reset or detached before rebinding; re-sharing cannot

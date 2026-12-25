@@ -56,7 +56,9 @@
   },
   "dependencies": {
     "@asyra/core": "workspace:*",
+    "@asyra/factory": "workspace:*",
     "@asyra/preset": "workspace:*",
+    "@asyra/reactive-events": "workspace:*",
     "@asyra/render": "workspace:*",
     "@asyra/render-engine": "workspace:*",
     "@asyra/sdk-components": "workspace:*",

@@ -1,10 +1,7 @@
 import { prepareDocumentPublication } from './document-publication.js'
 import type { CollaborationPublicationSource } from '../index.js'
-import type {
-  SharedPublication,
-  SharedPublicationSlice
-} from '@asyra/core/contracts'
-import { EventTypes } from '@asyra/core/contracts'
+import type { SharedPublication, SharedPublicationSlice } from '@asyra/factory'
+import { EventTypes } from '@asyra/reactive-events'
 import { SharedDataChannelNames } from '@asyra/utils'
 export type PublicationObservation = (
   publicationId: string,

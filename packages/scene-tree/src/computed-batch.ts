@@ -11,16 +11,21 @@ import {
   type UpdateElementBatchChange,
   type EVENT_OPTIONS
 } from '@asyra/utils'
-import { applyComputedFields } from './components/element.js'
-import { readComputedField } from './components/computed.js'
+import { applyComputedSample } from './components/element.js'
+import Computed, { type AcceptedField } from './components/computed.js'
 
 // Registration is private to the applying owner. The exact arrays carry
 // evidence only for this dispatch, including nested dispatch and failure.
 type AppliedFields = Readonly<
   Pick<
     PreparedComputedBatch,
-    'owner' | 'rows' | 'keys' | 'before' | 'after' | 'order' | 'translation'
-  >
+    'owner' | 'rows' | 'keys' | 'order' | 'inverseOrder' | 'translation'
+  > & {
+    before: Float64Array[]
+    after: Float64Array[]
+    sample: object
+    prior: readonly (object | undefined)[]
+  }
 >
 
 const active = new WeakMap<object, AppliedFields>()
@@ -32,6 +37,12 @@ export function readAppliedFieldBatch(rows: object) {
 interface NumericFieldValues {
   readonly key: string
   readonly values: Float64Array
+  /** Optional common offset relative to fixed origins. Absolute values remain authoritative. */
+  readonly offset?: {
+    readonly origins: Float64Array
+    readonly from: number
+    readonly to: number
+  }
 }
 
 /** Ordered absolute numeric samples. Values are consumed synchronously. */
@@ -65,7 +76,13 @@ export function validateUpdateBatch({
         c.key in Object.prototype ||
         reservedComputedKeys.has(c.key) ||
         !(c.values instanceof Float64Array) ||
-        c.values.length !== elementIds.length
+        c.values.length !== elementIds.length ||
+        (c.offset !== undefined &&
+          (!c.offset ||
+            !(c.offset.origins instanceof Float64Array) ||
+            c.offset.origins.length !== elementIds.length ||
+            !Number.isFinite(c.offset.from) ||
+            !Number.isFinite(c.offset.to)))
     ) ||
     new Set(fields.map((field) => field.key)).size !== fields.length
   ) {
@@ -78,11 +95,9 @@ export function validateUpdateBatch({
 export class PreparedComputedBatch {
   order: object = {}
 
-  readonly keys: [string, string]
+  inverseOrder: object = {}
 
-  readonly before: readonly [Float64Array, Float64Array]
-
-  readonly after: readonly [Float64Array, Float64Array]
+  keys: readonly string[] = []
 
   readonly rows: UpdateElementBatchChange[] = []
 
@@ -96,30 +111,126 @@ export class PreparedComputedBatch {
     return this.ids
   }
 
+  /** A synchronous projection may already have the same effective values.
+   * Never use a receipt after a setter, replacement, reordering or reentry. */
+  matchesProjection(input: ComputedUpdateBatch) {
+    const previous = this.previous
+
+    if (
+      !previous ||
+      this.busy ||
+      this.members.revision !== this.revision ||
+      input.elementIds.length !== this.ids.length
+    ) {
+      return false
+    }
+
+    for (const { key, values } of input.fields) {
+      const prior = previous.get(key)
+
+      if (!prior) {
+        return false
+      }
+
+      for (let i = 0; i < values.length; i++) {
+        if (values[i] !== prior.values[i]) {
+          return false
+        }
+      }
+    }
+
+    for (let i = 0; i < this.ids.length; i++) {
+      if (this.ids[i] !== input.elementIds[i]) {
+        return false
+      }
+    }
+
+    return Computed.stillOwnsSamples(
+      this.targets,
+      this.membership,
+      this.reversed
+    )
+  }
+
+  private readonly indexOf = new Map<string, number>()
+
   private readonly targets: ElementInstanceTypes[] = []
 
-  translation: readonly [number, number] | undefined
+  translation: readonly number[] | undefined
 
   private readonly revision: number
 
   private busy = false
+
+  private readonly membership = {}
+
+  private previous?: Map<string, AcceptedField>
+
+  private reversed = false
+
+  private sampleBefore: Float64Array[] = []
+
+  private sampleAfter: Float64Array[] = []
+
+  private prepareEvents() {
+    const n = this.ids.length
+
+    // One descriptor for the sequence. Keep changes enumerable for
+    // ordinary object spread and durable observer copies.
+    const read = (id: string): UpdateElementBatchChange['changes'] => {
+      const index = this.indexOf.get(id)
+
+      if (index === undefined) {
+        throw new Error('Unknown computed batch member')
+      }
+
+      const i = this.reversed ? n - 1 - index : index
+
+      return this.keys.map((key, j) => ({
+        owner: 'computed',
+        key,
+        before: this.sampleBefore[j][i],
+        after: this.sampleAfter[j][i]
+      }))
+    }
+
+    const descriptor = {
+      enumerable: true,
+
+      get(this: UpdateElementBatchChange) {
+        return read(this.id)
+      }
+    }
+
+    for (let index = 0; index < n; index++) {
+      const row = Object.defineProperty(
+        {
+          action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
+          eventName: EventTypes.UPDATE_COMPUTED_DATA,
+          id: this.ids[index]
+        },
+        'changes',
+        descriptor
+      ) as UpdateElementBatchChange
+
+      this.rows.push(row)
+      this.events.push({
+        projectionOwner: this.owner,
+        type: EventTypes.UPDATE_COMPUTED_DATA,
+        payload: row
+      })
+    }
+  }
 
   constructor(
     readonly owner: symbol,
     private readonly members: MembershipMap<string, ElementInstanceTypes>,
     input: ComputedUpdateBatch
   ) {
-    const {
-      elementIds,
-      fields: [a, b]
-    } = input
-    const n = elementIds.length
+    const { elementIds } = input
 
-    this.keys = [a.key, b.key]
     this.revision = members.revision
-    this.before = [new Float64Array(n), new Float64Array(n)]
-    this.after = [new Float64Array(n), new Float64Array(n)]
-    const seen = new Set<string>()
+    const seen = this.indexOf
 
     for (const id of elementIds) {
       if (typeof id !== 'string' || !id || seen.has(id)) {
@@ -128,7 +239,7 @@ export class PreparedComputedBatch {
         )
       }
 
-      seen.add(id)
+      seen.set(id, this.ids.length)
       const target = members.get(id)
 
       if (!target || target.get('type') === EntityTypes.WORKSPACE) {
@@ -144,23 +255,13 @@ export class PreparedComputedBatch {
 
   reuse(
     members: MembershipMap<string, ElementInstanceTypes>,
-    { elementIds, fields }: ComputedUpdateBatch
+    { elementIds }: ComputedUpdateBatch
   ) {
     if (
       this.busy ||
       members !== this.members ||
       this.revision !== members.revision ||
       this.ids.length !== elementIds.length
-    ) {
-      return false
-    }
-
-    const swap =
-      this.keys[0] === fields[1].key && this.keys[1] === fields[0].key
-
-    if (
-      !swap &&
-      (this.keys[0] !== fields[0].key || this.keys[1] !== fields[1].key)
     ) {
       return false
     }
@@ -176,22 +277,22 @@ export class PreparedComputedBatch {
 
     // Replay commonly traverses both owners and fields in reverse. Keep the
     // validated bindings but retire the old order before a consumer sees it.
-    if (reverse || swap) {
-      this.order = {}
-    }
-
     if (reverse) {
+      const inverse = this.inverseOrder
+
+      this.inverseOrder = this.order
+      this.order = inverse
+      if (this.previous) {
+        for (const { values } of this.previous.values()) {
+          values.reverse()
+        }
+      }
+
+      this.reversed = !this.reversed
       this.ids = this.ids.slice().reverse()
       this.targets.reverse()
       this.rows.reverse()
       this.events.reverse()
-    }
-
-    if (swap) {
-      this.keys.reverse()
-      for (const row of this.rows) {
-        row.changes.reverse()
-      }
     }
 
     return true
@@ -217,118 +318,104 @@ export class PreparedComputedBatch {
     current: () => boolean,
     options?: EVENT_OPTIONS
   ) {
-    const [a, b] = this.keys
-    const [oldA, oldB] = this.before,
-      [newA, newB] = this.after
-    let da = 0,
-      db = 0,
-      rigid = true,
-      unchanged = false
     const n = this.ids.length
+    const target = this.targets
+    const result = Computed.prepareSamples(
+      target,
+      fields,
+      this.previous,
+      this.membership,
+      this.reversed
+    )
 
-    for (let i = 0; i < n; i++) {
-      const target = this.targets[i],
-        source = target.computed
-      const x = fields[0].values[i],
-        y = fields[1].values[i]
-      const x0 = readComputedField(source, a),
-        y0 = readComputedField(source, b)
-
-      if (
-        typeof x0 !== 'number' ||
-        typeof y0 !== 'number' ||
-        !Number.isFinite(x0) ||
-        !Number.isFinite(y0) ||
-        !Number.isFinite(x) ||
-        !Number.isFinite(y)
-      ) {
-        return false
-      }
-
-      if (i === 0) {
-        unchanged = x0 === x && y0 === y
-      }
-
-      if (unchanged) {
-        if (x0 !== x || y0 !== y) {
-          return false
-        }
-
-        continue
-      }
-
-      if (x0 === x || y0 === y) {
-        return false
-      }
-
-      oldA[i] = x0
-      oldB[i] = y0
-      newA[i] = x
-      newB[i] = y
-      if (i === 0) {
-        da = x - x0
-        db = y - y0
-      } else if (rigid && (da !== x - x0 || db !== y - y0)) {
-        rigid = false
-      }
-    }
-
-    if (!current() || this.revision !== this.members.revision) {
+    if (!result || !current() || this.revision !== this.members.revision) {
       return false
     }
 
-    if (unchanged) {
+    if (result.changesFor) {
+      this.previous = undefined
+      const { changesFor } = result
+
+      return target.map((element, index) => ({
+        element,
+        elementId: this.ids[index],
+        changes: changesFor(index)
+      }))
+    }
+
+    const {
+      keys,
+      before: activeBefore,
+      after: activeAfter,
+      retained,
+      translation
+    } = result
+
+    if (!keys.length) {
       return true
     }
 
-    // Only an admitted, changed sample needs event storage. Seed it with the
-    // actual fields, then retain each row for subsequent synchronous dispatch.
-    const initialize = !this.rows.length
+    this.keys = Object.freeze(keys)
+    this.sampleBefore = activeBefore
+    this.sampleAfter = activeAfter
 
-    if (initialize) {
-      for (let i = 0; i < n; i++) {
-        const row: UpdateElementBatchChange = {
-          action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
-          eventName: EventTypes.UPDATE_COMPUTED_DATA,
-          id: this.ids[i],
-          changes: [
-            { owner: 'computed', key: a, before: oldA[i], after: newA[i] },
-            { owner: 'computed', key: b, before: oldB[i], after: newB[i] }
-          ]
-        }
-
-        this.rows.push(row)
-        this.events.push({
-          projectionOwner: this.owner,
-          type: EventTypes.UPDATE_COMPUTED_DATA,
-          payload: row
-        })
-      }
-    }
-
-    this.translation = rigid ? [da, db] : undefined
     try {
+      if (!this.rows.length) {
+        this.prepareEvents()
+      }
+
+      // The original index identifies the member across both orders. The token
+      // must not retain rows, other elements, or the batch through its getter.
+      let reusable = true
+
+      this.previous = undefined
       for (let i = 0; i < n; i++) {
-        const target = this.targets[i]
-        const changes = this.rows[i].changes
-
-        if (!initialize) {
-          changes[0].before = oldA[i]
-          changes[1].before = oldB[i]
-          changes[0].after = newA[i]
-          changes[1].after = newB[i]
-        }
-
         if (options) {
           this.events[i].options = options
         }
 
-        applyComputedFields(target, changes, options)
+        if (
+          !applyComputedSample(
+            target[i],
+            keys,
+            activeBefore,
+            activeAfter,
+            i,
+            this.membership,
+            this.reversed ? n - 1 - i : i,
+            options
+          )
+        ) {
+          reusable = false
+        }
       }
 
-      this.deliver()
+      // An opaque identity per accepted sample allows a recipient to prove
+      // its own continuity independently for each field, including reversals.
+      const sample = {}
+      const prior = keys.map((key) => retained.get(key)?.sample)
+
+      for (let j = 0; j < keys.length; j++) {
+        const key = keys[j]
+
+        retained.set(key, {
+          values: activeAfter[j],
+          spare: activeBefore[j],
+          sample
+        })
+      }
+
+      if (reusable) {
+        this.previous = retained
+      }
+
+      this.translation = translation
+      this.deliver(activeBefore, activeAfter, sample, prior)
 
       return true
+    } catch (error) {
+      this.rows.length = this.events.length = 0
+      throw error
     } finally {
       if (options) {
         for (const event of this.events) {
@@ -338,21 +425,34 @@ export class PreparedComputedBatch {
     }
   }
 
-  private deliver() {
+  private deliver(
+    before: Float64Array[],
+    after: Float64Array[],
+    sample: object,
+    prior: readonly (object | undefined)[]
+  ) {
     const { events, rows } = this
     let saved: UpdateComputedDataBatchEvent[] | undefined
 
     const retain = () =>
       (saved ??= events.map((event) => ({
         ...event,
-        payload: {
-          ...event.payload,
-          changes: event.payload.changes.map((field) => ({ ...field }))
-        }
+        payload: { ...event.payload }
       })))
 
-    const { owner, order, before, after, keys, translation } = this
-    const view = { owner, order, before, after, keys, translation, rows }
+    const { owner, order, keys, translation } = this
+    const view = {
+      owner,
+      order,
+      inverseOrder: this.inverseOrder,
+      before,
+      after,
+      keys: [...keys],
+      sample,
+      prior,
+      translation,
+      rows
+    }
 
     active.set(events, view)
     active.set(rows, view)

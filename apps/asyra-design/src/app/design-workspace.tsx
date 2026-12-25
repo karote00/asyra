@@ -18,7 +18,7 @@ import {
   createAiPanelCommandDescriptor,
   matchesAiPanelToggleShortcut
 } from '../config/ai-panel-command'
-import type { GroupCommandPlatform } from '../constants'
+import { GroupCommandIds, type GroupCommandPlatform } from '../constants'
 import { deriveGroupCommandState } from '../controllers/group-commands'
 import {
   useElementDataMap,
@@ -91,26 +91,6 @@ export const DesignWorkspace: React.FC<WorkspaceProps> = ({
   const aiFocusReturnRef = useRef<HTMLElement | null>(null)
   const [aiOpen, setAiOpen] = useState(false)
   const contextMenu = useAppContextMenuSession()
-  const elementSelection = useElementSelection()
-  const flattenedIds = useFlattenedIdsData()
-  const elementDataMap = useElementDataMap()
-  const groupCommandState = useMemo(
-    () =>
-      deriveGroupCommandState(
-        [...elementSelection],
-        flattenedIds,
-        elementDataMap
-      ),
-    [elementDataMap, elementSelection, flattenedIds]
-  )
-  const groupCommandDescriptors = useMemo(
-    () =>
-      createGroupCommandDescriptors({
-        platform: groupCommandPlatform,
-        state: groupCommandState
-      }),
-    [groupCommandPlatform, groupCommandState]
-  )
   const getCanvasHost = useCallback(
     () =>
       appRootRef.current?.querySelector<HTMLElement>(
@@ -178,15 +158,11 @@ export const DesignWorkspace: React.FC<WorkspaceProps> = ({
       toggleAiPanel
     ]
   )
-  const contextMenuDescriptors = useMemo(
-    () =>
-      ai
-        ? [aiPanelCommandDescriptor, ...groupCommandDescriptors]
-        : groupCommandDescriptors.filter(
-            ({ id }) => !disabledFeatures?.includes(id) && featureEnabled(id)
-          ),
-    [ai, aiPanelCommandDescriptor, disabledFeatures, groupCommandDescriptors]
-  )
+  const hasCommands =
+    ai ||
+    Object.values(GroupCommandIds).some(
+      (id) => !disabledFeatures?.includes(id) && featureEnabled(id)
+    )
 
   useEffect(() => {
     if (!ai) {
@@ -256,9 +232,7 @@ export const DesignWorkspace: React.FC<WorkspaceProps> = ({
         session={session}
         hideUI={hideUI}
         onContextMenuRequest={
-          !showMenu || !contextMenuDescriptors.length
-            ? undefined
-            : contextMenu.open
+          !showMenu || !hasCommands ? undefined : contextMenu.open
         }
         onCanvasHostTeardown={handleCanvasHostTeardown}
       />
@@ -296,25 +270,17 @@ export const DesignWorkspace: React.FC<WorkspaceProps> = ({
                 slotRef={slots?.['properties.top']}
               />
             ),
-            canvasMenu: (
-              <GroupContextMenu
-                session={showMenu ? contextMenu.session : null}
-                descriptors={contextMenuDescriptors}
+            canvasMenu: showMenu && contextMenu.session && (
+              <WorkspaceMenu
+                session={contextMenu.session}
                 onDismiss={contextMenu.dismiss}
+                groupCommandPlatform={groupCommandPlatform}
+                disabledFeatures={disabledFeatures}
+                aiCommand={ai ? aiPanelCommandDescriptor : undefined}
               />
             ),
             selectionMenu: slots && (
-              <div
-                ref={slots.selectionMenu}
-                hidden={elementSelection.size === 0}
-                data-ui-slot="selectionMenu"
-                style={{
-                  gridArea: 'canvas',
-                  alignSelf: 'start',
-                  justifySelf: 'center',
-                  zIndex: 10
-                }}
-              />
+              <SelectionMenuSlot slotRef={slots.selectionMenu} />
             )
           }}
         />
@@ -325,5 +291,73 @@ export const DesignWorkspace: React.FC<WorkspaceProps> = ({
         style={{ gridArea: 'canvas' }}
       />
     </div>
+  )
+}
+
+function WorkspaceMenu({
+  groupCommandPlatform,
+  disabledFeatures,
+  aiCommand,
+  session,
+  onDismiss
+}: Omit<React.ComponentProps<typeof GroupContextMenu>, 'descriptors'> & {
+  groupCommandPlatform: GroupCommandPlatform
+  disabledFeatures?: readonly string[]
+  aiCommand?: ReturnType<typeof createAiPanelCommandDescriptor>
+}) {
+  const elementSelection = useElementSelection()
+  const flattenedIds = useFlattenedIdsData()
+  const elementDataMap = useElementDataMap()
+  const groupCommandState = useMemo(
+    () =>
+      deriveGroupCommandState(
+        [...elementSelection],
+        flattenedIds,
+        elementDataMap
+      ),
+    [elementDataMap, elementSelection, flattenedIds]
+  )
+  const groupCommandDescriptors = useMemo(
+    () =>
+      createGroupCommandDescriptors({
+        platform: groupCommandPlatform,
+        state: groupCommandState
+      }),
+    [groupCommandPlatform, groupCommandState]
+  )
+  const descriptors = aiCommand
+    ? [aiCommand, ...groupCommandDescriptors]
+    : groupCommandDescriptors.filter(
+        ({ id }) => !disabledFeatures?.includes(id) && featureEnabled(id)
+      )
+
+  return (
+    <GroupContextMenu
+      session={session}
+      descriptors={descriptors}
+      onDismiss={onDismiss}
+    />
+  )
+}
+
+function SelectionMenuSlot({
+  slotRef
+}: {
+  slotRef: WorkspaceSlots['selectionMenu']
+}) {
+  const selection = useElementSelection()
+
+  return (
+    <div
+      ref={slotRef}
+      hidden={selection.size === 0}
+      data-ui-slot="selectionMenu"
+      style={{
+        gridArea: 'canvas',
+        alignSelf: 'start',
+        justifySelf: 'center',
+        zIndex: 10
+      }}
+    />
   )
 }

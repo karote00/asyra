@@ -79,7 +79,7 @@ describe('Neutral spatial presentation admission', () => {
     const source = lighting()
     const result = resolvePresetRequest(
       {
-        isCompositionOpen: () => true,
+        isStartupOpen: () => true,
 
         hasRenderEngineProvider: () => false
       },

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { EntityTypes, setElementGeometryLocalBounds } from '@asyra/utils'
-import { RenderGraphics, type RenderLayerRegistration } from '@asyra/core'
+import { RenderGraphics, type RenderLayerRegistration } from '@asyra/render'
 import { registerSelectionOverlayRenderLayer } from '../render-layers/selection-overlay-render-layer.js'
 import { PresetSystemPropertyKeys } from '../system-property-keys.js'
 

@@ -19,9 +19,9 @@ const mocks = vi.hoisted(() => ({
   moveElements: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-  defineFeature: mocks.defineFeature
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  default: { defineFeature: mocks.defineFeature }
 }))
 
 vi.mock('../../../controllers/element-selection', () => ({
@@ -49,10 +49,7 @@ import {
 
 const source: ResolvedLayerMoveSource = {
   elementIds: ['b', 'a'],
-  sourceParentId: 'workspace',
-  preSessionSelection: ['other'],
-  requestedSourceSelection: ['b', 'a'],
-  replacesSelection: true
+  sourceParentId: 'workspace'
 }
 
 const pointer = (

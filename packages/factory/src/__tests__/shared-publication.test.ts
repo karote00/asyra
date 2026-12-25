@@ -2283,8 +2283,9 @@ describe('Factory action-level shared publication', () => {
       rootParentChildrenAfter: unknown
     }
 
-    expect(restoredProperties.data[0]).toBe(propertyData)
-    expect(restoredSubtree.rootParentChildrenAfter).toBe(
+    expect(restoredProperties.data[0]).toEqual(propertyData)
+    expect(restoredProperties.data[0]).not.toBe(propertyData)
+    expect(restoredSubtree.rootParentChildrenAfter).toEqual(
       rootParentChildrenAfter
     )
   })
@@ -2687,7 +2688,7 @@ describe('Factory action-level shared publication', () => {
     expect(later).toHaveBeenCalledTimes(1)
   })
 
-  it('preserves nested value identity across read-only publication subscribers and Undo', () => {
+  it('shares local publication values but detaches nested History from the original action', () => {
     const factory = new Factory()
 
     factory.registerSharedDataChannel(
@@ -2748,15 +2749,18 @@ describe('Factory action-level shared publication', () => {
     ])
 
     laterPublications.length = 0
+    before.value = 99
+    after.value = 99
     factory.undo()
-    expect(observedValues[1]).toBe(before)
+    expect(observedValues[1]).toEqual({ value: 0 })
+    expect(observedValues[1]).not.toBe(before)
     expect(
       (
         publicationDeliveries(laterPublications[0])[0].payload as {
           after: unknown
         }
       ).after
-    ).toBe(before)
+    ).toBe(observedValues[1])
 
     expect(laterPublications).toEqual([
       expect.objectContaining({ origin: 'undo' })

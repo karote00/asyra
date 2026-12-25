@@ -2,6 +2,8 @@ export const collaborationBootstrapPhases = [
   'socket-open',
   'bootstrap-received',
   'checkpoint-ready',
+  'payload-ready',
+  'payload-received',
   'bootstrap-decoded'
 ] as const
 
@@ -41,6 +43,8 @@ export const CollaborationMessageTypes = {
   SOURCE_PUBLICATION_SETTLEMENT: 'source-publication-settlement',
   SOURCE_FRAME_ADMITTED: 'source-frame-admitted',
   SOURCE_PUBLICATION_PROPOSED: 'source-publication-proposed',
+  BOOTSTRAP_CHECKPOINT_TRANSFER: 'bootstrap-checkpoint-transfer',
+  BOOTSTRAP_PAYLOAD_READY: 'bootstrap-payload-ready',
   BOOTSTRAP_CHECKPOINT_READY: 'bootstrap-checkpoint-ready',
   READY: 'ready',
   RESPONSE: 'response',
@@ -244,6 +248,10 @@ export interface ConnectionErrorMessage extends ProviderFailureMessage {
 }
 
 export type CollaborationServerMessage =
+  | {
+      readonly type: typeof CollaborationMessageTypes.BOOTSTRAP_CHECKPOINT_TRANSFER
+    }
+  | { readonly type: typeof CollaborationMessageTypes.BOOTSTRAP_PAYLOAD_READY }
   | BootstrapCheckpointReadyMessage
   | ReadyMessage
   | SuccessfulResponseMessage
@@ -526,16 +534,12 @@ export const isSharedPublication = (
   return deliveryIds.size > 0
 }
 
-type JsonTransportTraversalFrame =
-  | {
-      readonly kind: 'value'
-      readonly depth: number
-      readonly value: unknown
-    }
-  | {
-      readonly kind: 'leave'
-      readonly value: object
-    }
+interface JsonTransportTraversalFrame {
+  readonly value: object
+  readonly keys: (string | symbol)[]
+  readonly arrayLength: number | undefined
+  next: number
+}
 
 interface JsonTransportAnalysis {
   readonly maximumDepth: number
@@ -548,34 +552,14 @@ const analyzeFiniteTransportValue = (
   rejectNegativeZero = true
 ): JsonTransportAnalysis | null => {
   const ancestors = new Set<object>()
-  const frames: JsonTransportTraversalFrame[] = [
-    { depth: 0, kind: 'value', value }
-  ]
+  // Retain one cursor per active container. A wide record must not queue a
+  // second object graph of pending values before validation even starts.
+  const frames: JsonTransportTraversalFrame[] = []
   let maximumDepth = 0
+  let child = value
 
-  while (frames.length > 0) {
-    const frame = frames.pop()
-
-    if (!frame) {
-      return null
-    }
-
-    if (frame.kind === 'leave') {
-      ancestors.delete(frame.value)
-      continue
-    }
-
-    maximumDepth = Math.max(maximumDepth, frame.depth)
-    const child = frame.value
-
-    if (
-      child === null ||
-      typeof child === 'string' ||
-      typeof child === 'boolean'
-    ) {
-      continue
-    }
-
+  for (;;) {
+    maximumDepth = Math.max(maximumDepth, frames.length)
     if (typeof child === 'number') {
       if (
         !Number.isFinite(child) ||
@@ -583,33 +567,56 @@ const analyzeFiniteTransportValue = (
       ) {
         return null
       }
-
-      continue
-    }
-
-    if (typeof child !== 'object' || ancestors.has(child)) {
-      return null
-    }
-
-    ancestors.add(child)
-    frames.push({ kind: 'leave', value: child })
-
-    if (Array.isArray(child)) {
-      const keys = Reflect.ownKeys(child)
-
-      if (keys.length !== child.length + 1) {
+    } else if (child !== null && typeof child === 'object') {
+      if (ancestors.has(child)) {
         return null
       }
 
-      const values = new Array<unknown>(child.length)
+      const arrayLength = Array.isArray(child) ? child.length : undefined
 
-      for (const key of keys) {
+      if (arrayLength === undefined) {
+        const prototype = Object.getPrototypeOf(child)
+
+        if (prototype !== Object.prototype && prototype !== null) {
+          return null
+        }
+      }
+
+      const keys = Reflect.ownKeys(child)
+
+      if (arrayLength !== undefined && keys.length !== arrayLength + 1) {
+        return null
+      }
+
+      ancestors.add(child)
+      frames.push({ value: child, keys, arrayLength, next: 0 })
+    } else if (
+      child !== null &&
+      typeof child !== 'string' &&
+      typeof child !== 'boolean'
+    ) {
+      return null
+    }
+
+    let frame = frames[frames.length - 1]
+
+    while (frame) {
+      if (frame.next === frame.keys.length) {
+        ancestors.delete(frame.value)
+        frames.pop()
+        frame = frames[frames.length - 1]
+        continue
+      }
+
+      const key = frame.keys[frame.next++]
+
+      if (typeof key !== 'string') {
+        return null
+      }
+
+      if (frame.arrayLength !== undefined) {
         if (key === 'length') {
           continue
-        }
-
-        if (typeof key !== 'string') {
-          return null
         }
 
         const index = Number(key)
@@ -617,58 +624,25 @@ const analyzeFiniteTransportValue = (
         if (
           !Number.isInteger(index) ||
           index < 0 ||
-          index >= child.length ||
+          index >= frame.arrayLength ||
           String(index) !== key
         ) {
           return null
         }
-
-        const descriptor = Object.getOwnPropertyDescriptor(child, key)
-
-        if (!descriptor?.enumerable || !('value' in descriptor)) {
-          return null
-        }
-
-        values[index] = descriptor.value
       }
 
-      for (let index = values.length - 1; index >= 0; index -= 1) {
-        frames.push({
-          depth: frame.depth + 1,
-          kind: 'value',
-          value: values[index]
-        })
-      }
-
-      continue
-    }
-
-    const prototype = Object.getPrototypeOf(child)
-
-    if (prototype !== Object.prototype && prototype !== null) {
-      return null
-    }
-
-    const keys = Reflect.ownKeys(child)
-
-    for (let index = keys.length - 1; index >= 0; index -= 1) {
-      const key = keys[index]
-
-      if (typeof key !== 'string') {
-        return null
-      }
-
-      const descriptor = Object.getOwnPropertyDescriptor(child, key)
+      const descriptor = Object.getOwnPropertyDescriptor(frame.value, key)
 
       if (!descriptor?.enumerable || !('value' in descriptor)) {
         return null
       }
 
-      frames.push({
-        depth: frame.depth + 1,
-        kind: 'value',
-        value: descriptor.value
-      })
+      child = descriptor.value
+      break
+    }
+
+    if (!frame) {
+      break
     }
   }
 
@@ -1975,6 +1949,8 @@ const collaborationControlMessageTypes = new Set<string>([
   CollaborationMessageTypes.SOURCE_PUBLICATION_SETTLEMENT,
   CollaborationMessageTypes.SOURCE_FRAME_ADMITTED,
   CollaborationMessageTypes.SOURCE_PUBLICATION_PROPOSED,
+  CollaborationMessageTypes.BOOTSTRAP_CHECKPOINT_TRANSFER,
+  CollaborationMessageTypes.BOOTSTRAP_PAYLOAD_READY,
   CollaborationMessageTypes.BOOTSTRAP_CHECKPOINT_READY,
   CollaborationMessageTypes.READY,
   CollaborationMessageTypes.RESPONSE,
@@ -2274,6 +2250,8 @@ export const parseCollaborationServerMessage = (
   }
 
   switch (value.type) {
+    case CollaborationMessageTypes.BOOTSTRAP_CHECKPOINT_TRANSFER:
+    case CollaborationMessageTypes.BOOTSTRAP_PAYLOAD_READY:
     case CollaborationMessageTypes.BOOTSTRAP_CHECKPOINT_READY:
       return hasExactOwnKeys(value, ['type']) ? { type: value.type } : undefined
     case CollaborationMessageTypes.READY: {

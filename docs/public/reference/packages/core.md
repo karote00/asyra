@@ -5,7 +5,7 @@ Framework capabilities.
 
 ## Owns
 
-- composition closure, startup ordering, readiness, and teardown coordination
+- registration timing, startup ordering, readiness, and teardown coordination
 - curated package facades for registration, canonical operations, load/save,
   input, rendering, optional Collaboration, and diagnostics
 - one pre-start render-engine provider and an engine-neutral default adapter
@@ -32,8 +32,9 @@ branch as a public server/headless lifecycle.
   independent backends
 - `@asyra/core/canvas-pipeline-debugger` - opt-in visual diagnostics facade
 
-Current visual startup requires the browser/Core host contract and a provider
-for visual output. Registration occurs before the first `core.start(...)`.
+Visual startup requires a browser host and a render provider. Configure the
+provider before `core.start(...)`. Register Features before startup or once
+Core is ready.
 
 For local data that must follow one live element instance, use
 `core.getElementLifetimeToken(id)` as a WeakMap key. It returns `undefined`
@@ -42,12 +43,19 @@ Use document IDs for storage and transport.
 
 ## Lifecycle, inputs, outputs, and failure
 
-Startup closes/validates composition, prepares optional Collaboration,
-initializes the renderer/provider, activates input when a canvas exists,
-initializes observers, loads canonical data, initializes Features, activates
-Collaboration, then publishes readiness. Provider, engine, renderer, load,
-Feature, or collaboration activation failure prevents false ready and tears
-down owned work. Post-start registration/replacement fails explicitly.
+During startup, Core pauses registration, validates the composition, prepares
+optional Collaboration, initializes the renderer, attaches input when a canvas
+exists, starts observers and loads canonical data.
+
+Keep the cleanup function returned by `core.registerInputKeyCombinations(...)`.
+Calling it during startup throws `COMPOSITION_CLOSED` and leaves the mappings
+intact. You can retry after startup succeeds or fails.
+
+`core.start(...)` then passes the Core instance's Input System, System Context
+and Render to its Feature System. Pending Features bind to those instances
+before Collaboration activates and Core publishes readiness. A binding failure
+prevents readiness. Features registered after startup use the same instances
+without a separate initialization call.
 
 Complete replacement is explicit: `await current.resetRuntime()` terminates the
 exclusive runtime and returns a fresh, unstarted Core for composition and load.

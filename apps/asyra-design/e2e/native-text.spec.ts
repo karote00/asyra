@@ -226,3 +226,97 @@ test('native text stays editable and survives undo, redo and save', async ({
     fullPage: true
   })
 })
+
+test('overview navigation keeps the glyphs drawn when text is created', async ({
+  page
+}) => {
+  await page.goto(createTestDocumentIdentity().url)
+  await waitForAppReady(page)
+
+  const result = await page.evaluate(async () => {
+    const { core } = await import('../src/testing/runtime-access')
+    const { transactionApis } = await import('../src/common-apis/transaction')
+    const { viewportApis } = await import('../src/common-apis/viewport')
+    const parent = core.getCurrentWorkspaceId()
+    const strings = Array.from({ length: 32 }, (_, i) => 'Caption' + i)
+    const drawn: string[] = []
+
+    const frame = () =>
+      new Promise<void>((resolve) => {
+        const off = core.subscribeToFrameComplete(() => {
+          off()
+          resolve()
+        })
+      })
+
+    if (!parent) {
+      throw new Error('Missing workspace')
+    }
+
+    const prototype = CanvasRenderingContext2D.prototype
+    const original = prototype.fillText
+
+    prototype.fillText = function (...args) {
+      if (strings.includes(args[0])) {
+        drawn.push(args[0])
+      }
+
+      original.apply(this, args)
+    }
+
+    try {
+      viewportApis.zoomToCenter(0.049, 0, 0)
+      viewportApis.panTo(320, 120)
+      const created = frame()
+
+      transactionApis.runTransaction(() => {
+        for (const [i, text] of strings.entries()) {
+          core.createElementInParent(
+            {
+              type: 'text',
+              x: 0,
+              y: i * 60,
+              width: 160,
+              height: 40,
+              text,
+              fontSize: 20,
+              lineHeight: 26,
+              fontFamily: 'Arial'
+            },
+            parent
+          )
+        }
+      })
+      await created
+      const prepared = new Set(drawn).size
+      const depth = core.getUndoHistoryDepth()
+      const scales = [0.051, 0.053, 0.055, 0.056, 0.049]
+      const actual = []
+
+      drawn.length = 0
+      for (const scale of scales) {
+        const presented = frame()
+
+        viewportApis.zoomToCenter(scale, 320, 120)
+        await presented
+        actual.push(viewportApis.getScale())
+      }
+
+      return {
+        prepared,
+        count: strings.length,
+        redrawn: drawn.length,
+        historyChange: core.getUndoHistoryDepth() - depth,
+        actual,
+        scales
+      }
+    } finally {
+      prototype.fillText = original
+    }
+  })
+
+  expect(result.prepared).toBe(result.count)
+  expect(result.actual).toEqual(result.scales)
+  expect(result.redrawn).toBe(0)
+  expect(result.historyChange).toBe(0)
+})

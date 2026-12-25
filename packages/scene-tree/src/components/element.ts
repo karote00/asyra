@@ -270,4 +270,49 @@ export function applyComputedFields(
   }
 }
 
+// Admission has already checked each effective field. Custom setters and
+// listeners still own their per-field delivery and any nested mutation.
+export function applyComputedSample(
+  element: IElement,
+  keys: readonly string[],
+  before: readonly Float64Array[],
+  after: readonly Float64Array[],
+  index: number,
+  token: object,
+  member: number,
+  options?: EvnetOptions
+) {
+  const builtin =
+    element instanceof Element &&
+    element.updateComputedData === Element.prototype.updateComputedData
+  const component = element.computed
+
+  if (
+    builtin &&
+    component instanceof Computed &&
+    component.get === Computed.prototype.get &&
+    component.set === Computed.prototype.set &&
+    component.applyValue === Computed.prototype.applyValue
+  ) {
+    component.applySample(keys, before, after, index, token, member, options)
+
+    return true
+  }
+
+  for (let j = 0; j < keys.length; j++) {
+    const key = keys[j] as keyof ComputedAttrs
+    const value = after[j][index]
+
+    if (builtin) {
+      writeComputedValue(element, key, value, undefined, options)
+    } else if (options) {
+      element.updateComputedData(key, value, options)
+    } else {
+      element.updateComputedData(key, value)
+    }
+  }
+
+  return false
+}
+
 export default Element

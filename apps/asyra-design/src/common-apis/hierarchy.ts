@@ -1,5 +1,5 @@
 import { CommonApiInputError } from './common-api-input-error'
-import { runTransaction } from '@asyra/core'
+
 import {
   groupElements,
   moveElementsWithGroupGeometry,
@@ -109,5 +109,5 @@ export const hierarchyApis = {
     elementId: string,
     options?: EVENT_OPTIONS
   ): RemoveSubtreeResult =>
-    runTransaction(() => core.removeSubtree(elementId, options))
+    core.runTransaction(() => core.removeSubtree(elementId, options))
 }

@@ -231,7 +231,6 @@ export const basicApiDispositions = [
       'registerRenderInteractionHandler',
       'unregisterRenderInteractionHandler',
       'sceneTreeInit',
-      'initFeatureSystem',
       'getSessionManager',
       'invokeFeatureTask',
       'cancelFeatureTask',
@@ -242,6 +241,7 @@ export const basicApiDispositions = [
       'unregisterSystemProperty',
       'deps',
       'registerRuntimeCleanup',
+      'isStartupOpen',
       'resetRuntime',
       'setRenderer',
       'destroyRenderer',
@@ -326,6 +326,9 @@ export const basicApiDispositions = [
       'preflightRestoreSubtree',
       'applyRestoreSubtree',
       'updateLocalComputedData',
+      'syncComputedToProperty',
+      'beginSelectionPreview',
+      'getElementChangesInBounds',
       'patchLocalComputedData',
       'projectLocalComputedDataFromPropertyIds',
       'projectLocalComputedDataForElements',
@@ -359,9 +362,28 @@ export const basicApiDispositions = [
       'Internal gesture preview/drag threshold and normalization owner. Normal document edits already invoke required normalization.',
     methods: [
       'discardTransientVectorPreviews',
+      'commitVectorPreview',
       'normalizeGroupGeometryForElements',
       'hasMovedBeyondThreshold'
     ]
+  },
+  {
+    owner: 'selection',
+    reason:
+      'Interactive selection uses a live gesture and a hit-test scope. Use the element selection action for document commands.',
+    methods: ['beginAreaSelection', 'getAreaMembers']
+  },
+  {
+    owner: 'fills',
+    reason:
+      'Local paint previews are owned by pointer gestures. Use the fill edit actions.',
+    methods: ['previewFill', 'previewFills', 'discardPaintPreview']
+  },
+  {
+    owner: 'strokes',
+    reason:
+      'Local paint previews are owned by pointer gestures. Use the stroke edit actions.',
+    methods: ['previewStroke', 'discardPaintPreview']
   },
   {
     owner: 'transaction',

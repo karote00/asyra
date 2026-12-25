@@ -1,4 +1,5 @@
-import { getFeature } from '@asyra/core'
+import core from '@asyra/core'
+
 import { FeatureNames } from '../constants'
 import type {
   GroupCommand,
@@ -13,7 +14,7 @@ export const runGroupCommand = (
   command: GroupCommand
 ): GroupCommandExecutionResult | null => {
   try {
-    const featureApi = getFeature(
+    const featureApi = core.getFeature(
       FeatureNames.GROUP_ELEMENTS
     ) as GroupCommandFeatureAPI
 

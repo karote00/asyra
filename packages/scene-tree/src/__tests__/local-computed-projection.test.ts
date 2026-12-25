@@ -646,7 +646,208 @@ describe('SceneTree local computed projection', () => {
     expect(sceneTree.getElementById('c')?.computed.get('x')).toBe(0)
   })
 
+  it('keeps scalar property projection independent of the current member sequence', () => {
+    const target = createElement('single')
+    const id = target.props.getPropId(PropertyTypes.POSITION)
+
+    if (!id) {
+      throw new Error('Missing registered position')
+    }
+
+    const bulk = vi.spyOn(sceneTree, 'updateLocalComputedData')
+
+    try {
+      sceneTree.projectLocalComputedDataFromChanges([
+        { id, key: 'x', before: 0, after: 4 }
+      ])
+      sceneTree.projectLocalComputedDataFromChanges([
+        { id, key: 'x', before: 4, after: 5 },
+        { id, key: 'y', before: 0, after: 6 }
+      ])
+      expect(target.computed.get('x')).toBe(5)
+      expect(target.computed.get('y')).toBe(6)
+      expect(bulk).not.toHaveBeenCalled()
+    } finally {
+      bulk.mockRestore()
+    }
+  })
+
+  it('copies each caller field only once and retains an independent previous sample', () => {
+    const ids = ['first-sample', 'second-sample']
+    const members = ids.map((id) => createElement(id))
+    const values = Float64Array.of(6, 8)
+
+    const send = () =>
+      sceneTree.updateLocalComputedData({
+        elementIds: ids,
+        fields: [{ key: 'width', values }]
+      })
+
+    send()
+    values.fill(9)
+    const copy = vi.spyOn(Float64Array.prototype, 'set')
+
+    try {
+      send()
+      expect(
+        copy.mock.calls.filter(([source]) => source.length === 2).length
+      ).toBeLessThanOrEqual(1)
+      copy.mockClear()
+      send()
+      expect(copy).not.toHaveBeenCalled()
+    } finally {
+      copy.mockRestore()
+    }
+
+    values.fill(100)
+    expect(members.map((m) => m.computed.get('width'))).toEqual([9, 9])
+  })
+
+  it('does not resubmit already effective fields and still applies an independent change', () => {
+    const members = ['live-a', 'live-b'].map((id) => createElement(id))
+    const elementIds = members.map((m) => m.get('id'))
+    const propertyIds = members.map((member) => {
+      const id = member.props.getPropId(PropertyTypes.POSITION)
+
+      if (!id) {
+        throw new Error('Missing registered position')
+      }
+
+      return id
+    })
+
+    sceneTree.updateLocalComputedData({
+      elementIds,
+      fields: [{ key: 'x', values: Float64Array.of(1, 2) }]
+    })
+    const submit = vi.spyOn(sceneTree, 'updateLocalComputedData')
+    const changes = propertyIds.map((id, i) => ({
+      id,
+      key: 'x',
+      before: 0,
+      after: i + 1
+    }))
+
+    try {
+      sceneTree.projectLocalComputedDataFromChanges(changes)
+      expect(submit).not.toHaveBeenCalled()
+      members[0].computed.set('x', 15)
+      sceneTree.projectLocalComputedDataFromChanges(changes)
+      expect(members.map((member) => member.computed.get('x'))).toEqual([1, 2])
+      sceneTree.projectLocalComputedDataFromChanges(
+        changes.map((c) => ({ ...c, before: c.after, after: c.after + 2 }))
+      )
+      expect(members.map((m) => m.computed.get('x'))).toEqual([3, 4])
+    } finally {
+      submit.mockRestore()
+    }
+  })
+
+  it('reads each field once when only some members change and leaves equal members untouched', () => {
+    const members = ['mixed-a', 'mixed-b', 'mixed-c'].map((id) =>
+      createElement(id)
+    )
+    const ids = members.map((m) => m.get('id'))
+    const reads = members.map((m) => vi.spyOn(m.computed, 'get'))
+    const writes = members.map((m) => vi.spyOn(m.computed, 'set'))
+    const initialWidth = members[0].computed.get('width')
+
+    for (const read of reads) {
+      read.mockClear()
+    }
+
+    try {
+      sceneTree.updateLocalComputedData({
+        elementIds: ids,
+        fields: [
+          { key: 'height', values: Float64Array.of(41, 42, 43) },
+          {
+            key: 'width',
+            values: Float64Array.of(initialWidth, 22, initialWidth)
+          },
+          { key: 'y', values: Float64Array.of(1, 0, 3) }
+        ]
+      })
+      expect(reads.map((read) => read.mock.calls.map(([key]) => key))).toEqual(
+        members.map(() => ['height', 'width', 'y'])
+      )
+      expect(
+        writes.map((write) => write.mock.calls.map(([key]) => key))
+      ).toEqual([
+        ['height', 'y'],
+        ['height', 'width'],
+        ['height', 'y']
+      ])
+    } finally {
+      for (const spy of [...reads, ...writes]) {
+        spy.mockRestore()
+      }
+    }
+  })
+
+  it('recognizes a shared fractional change only when every absolute sample agrees', async () => {
+    const { subscribeToAppliedEventBatches } =
+      await import('@asyra/reactive-events')
+    const elementIds = ['first', 'second']
+
+    for (const id of elementIds) {
+      createElement(id)
+    }
+
+    const origins = new Float64Array([7, 10000])
+    const key = 'width'
+
+    sceneTree.updateLocalComputedData({
+      elementIds,
+      fields: [{ key, values: origins }]
+    })
+    const seen: unknown[] = []
+    const sub = subscribeToAppliedEventBatches(
+      (events) => {
+        const applied = sceneTree.getAppliedFieldBatch(events)
+
+        if (applied) {
+          seen.push(applied.translation)
+        }
+      },
+      { synchronous: true }
+    )
+
+    try {
+      const send = (from: number, to: number, extra = 0) => {
+        const values = origins.map((origin, i) => origin + to + (i ? extra : 0))
+        const field = { key, values, offset: { origins, from, to } }
+
+        sceneTree.updateLocalComputedData({ elementIds, fields: [field] })
+      }
+
+      const step = 584.439024390244
+
+      send(0, step)
+      send(step, step * 2)
+      send(step * 2, step, 1e-10)
+      send(step, 0)
+      expect(seen).toEqual([[step], [step], undefined, undefined])
+    } finally {
+      sub.unsubscribe()
+    }
+  })
+
   const batchCases = createComputedBatchCases(createElement)
+
+  it(
+    'retires evidence after a custom writer and after component swaps',
+    batchCases.replaceWriter
+  )
+
+  it(
+    'retires the previous sample on an independent write or a custom reader',
+    batchCases.refreshFieldEvidence
+  )
+  it(
+    'retains admitted owners across arbitrary field shapes without emitting unchanged keys',
+    batchCases.varyFields
+  )
 
   it(
     'uses the component getter for each field before applying either representation',

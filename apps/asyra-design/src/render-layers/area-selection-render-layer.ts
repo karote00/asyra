@@ -1,8 +1,8 @@
 import {
   createOverlayLayerRegistration,
-  type OverlayCanvas,
-  type RegisterRenderLayer
-} from '@asyra/core'
+  type OverlayCanvas
+} from '@asyra/render'
+import { type RegisterRenderLayer } from '@asyra/core'
 import { rectFromPoints, type PositionData, type Rect } from '@asyra/utils'
 import type { AreaSelectionState } from '../common-apis/system-context'
 import type { SystemPropertyReader } from './system-property-reader'

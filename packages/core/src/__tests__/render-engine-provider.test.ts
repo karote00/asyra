@@ -31,7 +31,6 @@ const createCoreForTest = () => {
   })
 
   core.setupInputSystem = vi.fn()
-  core.initFeatureSystem = vi.fn()
   core.renderIsReady = vi.fn()
 
   return { core, renderCleanup, setEngineProvider }
@@ -127,20 +126,20 @@ describe('Core render-engine provider facade', () => {
     expect(core.hasRenderEngineProvider()).toBe(false)
   })
 
-  it('rejects provider mutation after the first start closes composition', async () => {
+  it('rejects provider mutation after the first start', async () => {
     const { core, setEngineProvider } = createCoreForTest()
 
     core.setRenderer(createRenderer())
     await core.start(document.createElement('div'), { width: 1, height: 1 })
 
     expect(() => core.setRenderEngineProvider(() => ({}) as never)).toThrow(
-      'Registration composition is permanently closed'
+      'Renderer configuration requires an unstarted Core'
     )
     expect(setEngineProvider).not.toHaveBeenCalled()
-    expect(core.isCompositionOpen()).toBe(false)
+    expect(core.isCompositionOpen()).toBe(true)
   })
 
-  it('reports permanently closed composition after failed startup entry', async () => {
+  it('reports closed composition after failed startup', async () => {
     const { core } = createCoreForTest()
     const failure = new Error('startup failed')
 

@@ -1,7 +1,8 @@
 import type { GroupExtents } from './position-extents.js'
 import type { MemberCoordinates } from '../domain/member-properties.js'
 import { fillValue, type FillFields } from '../domain/fill.js'
-import type { Core, RenderGraphics } from '@asyra/core'
+import type { Core } from '@asyra/core'
+import type { RenderGraphics } from '@asyra/render'
 import {
   SpatialBoundsOwner,
   type SpatialBounds,
@@ -103,6 +104,37 @@ export class MemberGeometry {
 
   private readonly extents = new SpatialBoundsOwner()
 
+  private readonly groupBounds = new Map<
+    string,
+    { members: readonly string[]; bounds: SpatialBounds | null }
+  >()
+
+  invalidateBounds(id: string) {
+    if (!this.groupBounds.size) {
+      return
+    }
+
+    let current = this.hierarchy.rows.get(id)?.parentId
+
+    while (current) {
+      this.groupBounds.delete(current)
+      current = this.hierarchy.rows.get(current)?.parentId
+    }
+  }
+
+  invalidatePositions(graphics: readonly RenderGraphics[]) {
+    if (!this.groupBounds.size) {
+      return
+    }
+
+    for (const graphic of graphics) {
+      this.invalidateBounds(graphic.label)
+      if (!this.groupBounds.size) {
+        break
+      }
+    }
+  }
+
   groupExtents?: ReadonlyMap<string, GroupExtents>
 
   triangleCount = 0
@@ -153,6 +185,8 @@ export class MemberGeometry {
         return
       }
 
+      this.groupBounds.clear()
+      this.groupExtents = undefined
       for (const id of ids) {
         if (this.hierarchy.rows.has(id)) {
           continue
@@ -193,11 +227,38 @@ export class MemberGeometry {
     return bounds
   }
 
+  /** Rotation changes extents, never the tessellation or signed scale. */
+  rotateGraphic(graphic: RenderGraphics, rotation: Member['rotation']) {
+    const row = this.graphics.get(graphic)
+
+    if (!row) {
+      throw new Error('Expected a prepared member graphic')
+    }
+
+    this.invalidateBounds(row.id)
+    const linearBounds = this.localBounds(
+      row.shape,
+      row.shapeInput.member.scale,
+      rotation
+    )
+
+    Object.assign(row, { linearBounds })
+  }
+
   /** Initial admission or a geometry-affecting field. Never called on translation. */
-  prepareGraphic(graphic: RenderGraphics, id: string) {
+  prepareGraphic(
+    graphic: RenderGraphics,
+    id: string,
+    change?:
+      | { key: 'scale'; value: Member['scale'] }
+      | { key: 'geometry'; value: Member['geometry'] }
+  ) {
+    this.invalidateBounds(id)
     const old = this.graphics.get(graphic)
     const member = old?.member ?? memberFields(this.core, id)
-    const { geometry, scale, rotation } = member
+    const geometry = change?.key === 'geometry' ? change.value : member.geometry
+    const scale = change?.key === 'scale' ? change.value : member.scale
+    const rotation = member.rotation
     const previous = old?.shapeInput
     const receipt =
       previous &&
@@ -289,7 +350,23 @@ export class MemberGeometry {
         return row.bounds
       }
 
-      target = this.hierarchy.rows.get(target)?.members ?? []
+      const members = this.hierarchy.rows.get(target)?.members
+
+      if (!members) {
+        return null
+      }
+
+      const entry = this.groupBounds.get(target)
+
+      if (entry?.members === members) {
+        return entry.bounds
+      }
+
+      const bounds = this.readBounds(members)
+
+      this.groupBounds.set(target, { members, bounds })
+
+      return bounds
     }
 
     const min: [number, number, number] = [Infinity, Infinity, Infinity]
@@ -316,11 +393,12 @@ export class MemberGeometry {
       const group = this.hierarchy.rows.get(id)
 
       if (group?.group) {
-        for (const child of group.members) {
-          const entry = this.rows.get(child)
+        const bounds = this.readBounds(id)
 
-          if (entry) {
-            include(entry)
+        if (bounds) {
+          for (let axis = 0; axis < 3; axis++) {
+            min[axis] = Math.min(min[axis], bounds.min[axis])
+            max[axis] = Math.max(max[axis], bounds.max[axis])
           }
         }
       }
@@ -330,6 +408,7 @@ export class MemberGeometry {
   }
 
   reset() {
+    this.groupBounds.clear()
     this.groupExtents = undefined
     this.graphics = new WeakMap()
     this.triangleCount = 0

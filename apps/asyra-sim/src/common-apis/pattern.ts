@@ -1,7 +1,7 @@
 import { baseProgram } from '../analysis/program/catalog'
 import { compile } from '../analysis/program/sequence'
 import { resolveMethods } from '../analysis/program/model'
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { ComponentTypes, PropertyFields, patternId } from '../constants'
 import {
   defaultStudy,
@@ -11,7 +11,7 @@ import {
 import { validStudyRun, type StudyRun } from '../analysis/pattern/search'
 
 export function createPattern(core: Core) {
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.createElement({
       id: patternId,
       name: 'Patterned wafer',
@@ -48,7 +48,7 @@ export function editPattern(core: Core, source: PatternStudy) {
     return
   }
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.updateElementProperties([
       { elementId: patternId, values: { [PropertyFields.PATTERN]: source } }
     ])
@@ -64,7 +64,7 @@ export function retainPattern(core: Core, run: StudyRun) {
     throw Error('Study no longer matches the active recipe')
   }
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.createElementInParent(
       {
         id: run.id,

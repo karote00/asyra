@@ -349,21 +349,43 @@ test('invalid files and quota errors preserve the live and saved documents', asy
   })
   await expect(page.locator('#status')).toContainText('Not applied')
   expect((await state(page)).members).toEqual(before.members)
-  await page.evaluate(() => {
-    Object.assign(window, { originalSetItem: Storage.prototype.setItem })
-    Storage.prototype.setItem = () => {
+  // Fail the journal head write in the active storage transaction. The
+  // attempted tail entry must roll back with it before the document reopens.
+  const restoreStorage = await page.evaluateHandle(() => {
+    const original = IDBObjectStore.prototype.put
+
+    IDBObjectStore.prototype.put = function () {
       throw new DOMException('Quota exceeded', 'QuotaExceededError')
     }
+
+    return () => {
+      IDBObjectStore.prototype.put = original
+    }
   })
-  await page.locator('[name="geometry-height"]').fill('7')
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#save-error')).toContainText('Quota exceeded')
-  await expect(page.locator('#saved')).toHaveText('Unsaved changes')
-  await page.evaluate(() => {
-    Storage.prototype.setItem = (
-      window as unknown as { originalSetItem: Storage['setItem'] }
-    ).originalSetItem
-  })
+
+  try {
+    await page.locator('[name="geometry-height"]').fill('7')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#save-error')).toContainText('Quota exceeded')
+    await expect(page.locator('#saved')).toHaveText('Unsaved changes')
+  } finally {
+    await restoreStorage.evaluate((restore) => restore())
+    await restoreStorage.dispose()
+  }
+
+  const live = (await state(page)).members
+
+  expect(live[0].geometry).toHaveProperty('height', 7)
+  await page.click('#reopen')
+  await expect(page.locator('#status')).toHaveText(
+    'Not applied - Quota exceeded'
+  )
+  expect((await state(page)).members).toEqual(live)
+  await page.reload()
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  expect((await state(page)).members).toEqual(before.members)
   await page.click('#reopen')
   await expect(page.locator('#status')).toHaveText('Saved model reopened')
   expect((await state(page)).members).toEqual(before.members)

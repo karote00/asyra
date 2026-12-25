@@ -1,4 +1,5 @@
-import { defineFeature } from '@asyra/core'
+import core from '@asyra/core'
+
 import { SessionCancelPolicies } from '@asyra/utils'
 import type { SystemContextSnapshotWithDetail } from '@asyra/utils'
 import { hierarchyApis, selectionApis } from '../../common-apis'
@@ -48,7 +49,7 @@ export const layerHierarchyMoveSession = {
       return null
     }
 
-    const requestedSelection = detail.source.requestedSourceSelection
+    const requestedSelection = detail.source.elementIds
 
     if (!idsEqual(selectionApis.getSelectedIds(), requestedSelection)) {
       selectElements([...requestedSelection])
@@ -89,7 +90,7 @@ export const layerHierarchyMoveFeatureDefinition = {
   session: layerHierarchyMoveSession
 }
 
-export const layerHierarchyMoveFeature = defineFeature<
+export const layerHierarchyMoveFeature = core.defineFeature<
   Record<string, unknown>,
   LayerHierarchyMoveState
 >(

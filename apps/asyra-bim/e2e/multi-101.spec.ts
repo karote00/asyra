@@ -202,10 +202,12 @@ for (const independent of [true, false]) {
           })
 
           try {
-            const span = await driver.measure(driver.move)
+            const intervals: number[] = []
+            const span = await driver.measure(driver.move, intervals)
 
             return {
               span,
+              intervals,
               firstMovementFrame,
               frames,
               stale,

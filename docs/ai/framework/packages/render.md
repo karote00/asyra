@@ -457,25 +457,32 @@ capability rejects explicitly. Results are visible, renderable projected
 identities in child-before-parent document order. Bounds intersections are
 conservative candidates, not path-level hit tests or occlusion decisions.
 
-The runtime owns a lazy multilevel spatial hash with one cell per node. Extents
-use document coordinates consistent with `elementLocalToWorkspace`, including
-the workspace origin but excluding viewport pan/zoom. Geometry invalidates the
-changed node, ancestors and descendants whose dimension scaling can change;
-transforms schedule descendant invalidation. At query time, retained exact
-workspace-relative matrices stop traversal through unchanged subtrees, including
-world-position-preserving reparenting. `RenderNode.getTransformRelativeTo(ancestor)`
-returns the same detached affine matrix used by `getBoundsRelativeTo`; an ancestor
-outside the parent chain rejects. Independently changed descendant geometry
-or transforms remain dirty and are processed even under an unchanged ancestor.
-No tolerance-based equality or canonical state is introduced. Membership/reorder
-invalidates ordering separately. Queries reuse
-unchanged extents; disposal/replacement retires the runtime's index. No index is
-serialized and no rendering, resolution or tile policy changes.
+Render owns a lazy multilevel spatial hash with one cell per indexed node and
+query purpose. It supplies ordered candidates for workspace queries. Engines
+can perform precise point picking on those candidates. Viewport culling alone
+does not cover queries outside the visible canvas.
 
-Permanent proofs: `region-index.test.ts`, `scene-region-query.test.ts`, and Design
-`indexed-design-query.spec.ts`. Diagnostic counters distinguish bounds reads,
-order visits, cell visits and candidate checks; CI assertions use work counts,
-not elapsed-time budgets.
+Workspace coordinates include the workspace origin and exclude camera pan and
+zoom. `RenderNode.getTransformRelativeTo(ancestor)` returns a detached affine
+matrix and rejects an ancestor outside the parent chain. The query shares
+workspace transforms across interaction and content lookups. Each purpose
+retains its own measured extrema and last indexed translation.
+
+On the next lookup, settle ancestor transforms before pending leaf translations.
+Reuse unchanged linear extrema with the current absolute translation, preserving
+the arithmetic of `getBoundsRelativeTo`. Returning to the last indexed position
+before a lookup needs no relocation. Geometry changes still invalidate local
+measurements even at the same position. Linear changes can affect descendants.
+Independent changes remain pending when an ancestor keeps its workspace
+transform, including during reparenting. A new membership or order invalidates
+document ordering separately. Removal retires a member and replacing or
+disposing of the workspace retires the query. No query state is serialized.
+
+Permanent checks cover `region-index.test.ts`, `region-invalidation.test.ts`,
+`scene-region-query.test.ts` and Design's `indexed-design-query.spec.ts`.
+The `region-query:bounds-read` counter counts fresh local projections.
+Relocations using retained extrema still write the spatial index. Tests count
+those writes separately from measurements, order visits and candidate checks.
 
 ## Explicit projection identity
 
@@ -512,7 +519,23 @@ Workspace native-resolution/region capture and an empty scene are unsupported;
 explicit element snapshots retain their existing detail behavior. Target resolution
 is local to snapshot and does not add the workspace to ordinary element lookup.
 
+## Strategy changes
+
+On successful strategy registration or removal, the active scene projection
+queues matching retained elements for the existing frame flush. Repeated
+changes to the same element coalesce. The mirror supplies current computed
+data without rereading Scene Tree or rewriting the document.
+
 ## Layer registration
+
+`Render.setLayerOrder(name, zIndex)` updates the cached evaluation order and
+the attached visual roots together. A finite order applies to a registered
+`RenderContainer`. Missing names and callback-only registrations reject the
+request. Equal values keep registration order. A repeated value schedules no
+work. A changed value requests a frame and preserves the existing handles.
+The registry takes the initial order from `registration.zIndex` and retains the
+original registration as the receiver for `shouldUpdate` and `update`. The same
+effective order drives updates, root attachment and frame diagnostics.
 
 Identify the App or builtin owner and register through Core's
 `registerRenderLayer`. Keep engine-specific primitives inside the render adapter.

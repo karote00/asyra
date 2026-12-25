@@ -31,6 +31,7 @@ export function drawGraphics(
     alpha: number
   }
 ): THREE.Group {
+  // Keep every screen primitive in the same pass so opacity never overrides hierarchy order.
   const group = new THREE.Group()
   let path = new THREE.ShapePath()
   let previousPaint:
@@ -138,7 +139,8 @@ export function drawGraphics(
                 new THREE.MeshBasicMaterial({
                   color: paint.color,
                   opacity: paint.alpha,
-                  transparent: paint.alpha < 1,
+                  transparent: true,
+                  depthWrite: false,
                   side: THREE.DoubleSide,
                   depthTest: false
                 })
@@ -174,7 +176,8 @@ export function drawGraphics(
                   new THREE.LineBasicMaterial({
                     color: paint.color,
                     opacity: paint.alpha,
-                    transparent: paint.alpha < 1,
+                    transparent: true,
+                    depthWrite: false,
                     linewidth: op.width,
                     depthTest: false
                   })

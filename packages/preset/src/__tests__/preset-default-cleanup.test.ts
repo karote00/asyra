@@ -1,5 +1,6 @@
 // @vitest-environment node
-import runtimeCore, { BaseSelection } from '@asyra/core'
+import runtimeCore from '@asyra/core'
+import { BaseSelection } from '@asyra/selection'
 import { PropertyTypes, type RegistrationNodeMetadata } from '@asyra/utils'
 import { describe, expect, it, vi } from 'vitest'
 import { createOwnedStateCleanup } from '../defaults/owned-state.js'

@@ -113,5 +113,4 @@ Business logic belongs to feature handlers.
 
 ## Boundary Note
 
-Key mapping should use `@asyra/core` facade exports (e.g. `keyMap`)
-instead of internal package paths.
+Import `keyMap` from `@asyra/input-system`.

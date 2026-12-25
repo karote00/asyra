@@ -27,6 +27,7 @@
       "frameworkDependencies": [
         "@asyra/core",
         "@asyra/factory",
+        "@asyra/reactive-events",
         "@asyra/utils"
       ],
       "guideId": "reference/packages/collaboration",
@@ -59,7 +60,7 @@
       "sourceDigests": {
         "contract": "b24c7bbe3156cfbe54478d07e22937d3d238028faf4dafc4390a7fe236a88851",
         "guide": "d5c02cd500a886596e0c5514f5e12cdef59ad1bfb106e416490c9358d3c0c61a",
-        "manifest": "a234fe16f37461f03894555182a8e63509ec17adcdf388d546a2a6b6969b2bc2"
+        "manifest": "8834e3212318b5cb9b41bb93d247eb930a25aa88acf9ace4217987ca4b635359"
       },
       "version": "0.6.1"
     },
@@ -92,8 +93,8 @@
         "./contracts"
       ],
       "sourceDigests": {
-        "contract": "12667bd9a438cfd80a426fce0ad9b7f96a0fab79ec1449241a60de60c0229f57",
-        "guide": "5cdc3549cf67720c07de9e780a685cc036e37e2d154a4ce10f8f273c5dacc793",
+        "contract": "401f84b8e5f2f6d83d99345a3fd6e25961c30317220edeb3874129b6269f2792",
+        "guide": "e44a73d61f27cb9d36c7bd2833b0a633dc611f6249b23b25f63e9d2bd387b432",
         "manifest": "c73f0b67160b5bfbdce27d66fd2fc93c0d35c222accd5df0f98e3e64d23effd9"
       },
       "version": "0.6.1"
@@ -136,7 +137,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "c019778248491a99eab22bc04ad532402cb8de09aead2a4fb6d7b78de32f0dc0",
+        "contract": "b352244d2233fb05e3c9deeb28616456dfa7383ee23a353fdab29358d3fffd02",
         "guide": "02994e43617958975caf5d8cfa2f190cdcff3e98f999c5216f4cc327e81c6202",
         "manifest": "9f6a847f6633f9054f6d4b3714c41b051958d70863e8333fcdc9bee49e3ab86d"
       },
@@ -158,8 +159,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "2c90314c5885b24f62cb8bf0ad26e948cb79b69a50991013a4413a2f02e8bea5",
-        "guide": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",
+        "contract": "f082844285dc7156d5dfd86888e3e8d2e3c3c537878b2367e96e3dd30d980638",
+        "guide": "a4f883594030a37e554b2a6f6ccca3c1faf657f3d4d2a4e302ce2d04d6a0fa78",
         "manifest": "2f95d87a74c9d600cb7d5ed649a9baa03b0f4ba8e17960a0509b408d13914341"
       },
       "version": "0.6.1"
@@ -180,8 +181,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "b9ecfb5769331f21d772b57f72166e5c9fb2fec53793dbfbae86b4990651677a",
-        "guide": "bfd2afc95abddaab01c9e6aeb23155c57fdda37d777da83f2b68a944627fcc9e",
+        "contract": "f18b75e4f1ef12a9fd92b5bca8fcaf4787f8ca8ccc93ec940a79fe0cd1b6a25a",
+        "guide": "15ce900e8ec4ec302fd14aeb0fc3af636857d3bf20b6af0ccf8a9899b665fb51",
         "manifest": "5e1f8c729055b6f7baa180f07be1c7ef3a210ff114463e48402034beb2a319b5"
       },
       "version": "0.6.1"
@@ -212,10 +213,12 @@
       "directory": "preset",
       "frameworkDependencies": [
         "@asyra/core",
+        "@asyra/props-manager",
         "@asyra/reactive-events",
         "@asyra/render",
         "@asyra/render-engine",
         "@asyra/render-engine-pixi",
+        "@asyra/selection",
         "@asyra/ui-context",
         "@asyra/utils"
       ],
@@ -235,9 +238,9 @@
         "./spatial-engine"
       ],
       "sourceDigests": {
-        "contract": "04f5648623e895e9d58eb0e8d84a2ca547a42fd14c447aa8c1b7396f6f34ed17",
+        "contract": "73bd1e0932a0eda3698dc6a2a43626b1cc091a43d6001316219d53ab632aeffb",
         "guide": "ee9c0b16a8f8f222307896edcaf49b56ff1af46e1d8dcef97ee635728046c321",
-        "manifest": "906e4e5e2ab0c5e315a89ba2e19609c1ba4705ddae94973cfaef80cf125e25a6"
+        "manifest": "a67e8c6d46d9f2c0bd02bdb583eb329671aaf50c0675cae6c996b5223e282171"
       },
       "version": "0.6.1"
     },
@@ -257,7 +260,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "506602d0d70040b2a450429f4d0bc8c18bf10c91046a6c706ce1c9e4d17b17f0",
+        "contract": "821bf95f71f3b3f7e735b195108c5c8bbf3cfca348feca3e48cef2b08a70cdda",
         "guide": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",
         "manifest": "4d487dd52b62161bd2f85b6bc1dcbf077cd209d87fc0b3da1ea482faa4d0072b"
       },
@@ -279,8 +282,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "3ae454c156718762b37892825d9940c4b861cf27c4d83507c5c44332bc4e0ff0",
-        "guide": "534d53e7eae5e7f38ddbf2977688a63af2857553e1246ef4f77d5b9eb40df275",
+        "contract": "e3808c4fcb9699c5c8222403baa0ba4059541ecf04c0acb657ad06d85e889677",
+        "guide": "cba1a6092942a57d503a3f3a5062211537760a11fd42080b58b5968ad4caf25c",
         "manifest": "35713ffcc8d951b58457674346012fe127fbdbbe43e6db6f4eba236703679b47"
       },
       "version": "0.6.1"
@@ -306,8 +309,8 @@
         "./canvas-pipeline-debugger"
       ],
       "sourceDigests": {
-        "contract": "814bf8447517702411b0f45faf6bc046b5032e6f897154ac8fe1ece7349c86c3",
-        "guide": "e6c45a89c783f3d679026099c6080d901b7e37903e09ebe7365844e26cb40016",
+        "contract": "e12f29221b0f2b882c678c489313e74c7de3b218d20d74869821ba348b7a0192",
+        "guide": "12c7373151578bf676a6199dc307dbeaa537bf3ea8e19933018d06e255b53ef2",
         "manifest": "2aaaffcd1ab81aba923f9f1f3996e7b20534fa164ad3db7044c89c525b8e4fbb"
       },
       "version": "0.6.1"
@@ -347,7 +350,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "9bf0fe915b2c49cc594e490774bda980389bce71141f49a8c59d6a5889754d0e",
+        "contract": "3c65553e7079417dd3aa80f9dbea100031957d92766632be738759a471bf5100",
         "guide": "bda603adab842985f9e6e646ac357c9b582ab61bb480eb773b3980e77ed74c4d",
         "manifest": "24678471bb43dcb8f83467a70c7831d12261a6eeb8c0d17c82c183e534ce965e"
       },
@@ -370,7 +373,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "3a2872cac537f24e865cca8ba4214e08f6bb683dc14c291024b1d98d66f8fae3",
+        "contract": "63d016206c4c296ad352f240a0dbb50ab42176d4906c73cca604d29e79a62c35",
         "guide": "df054f56c5451d58709b0297d01ca3c805ba37838b2c1f430c5e5a599e672e1e",
         "manifest": "27a92536daca468d9f5fcbf4d7e7b715df121aa905ab6bb096c711e17bb2de77"
       },
@@ -412,8 +415,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "26ba1f7738f232375482ad2cfb44e821051b6acc72f147e4d4beaeba06f0244f",
-        "guide": "1a44b5d648932ba135940c17f0a9b9a78e2035363b74c055d5f2b9eb1d78f2d7",
+        "contract": "563b454e6ac23e815216370c78c6e1e3d265a1b3904fad87e6c07bfd7c0e0311",
+        "guide": "90cf61fca0c7f611dc7b1ae87323c5f16d5c40fb4003bf6b2d5ca25dddeffc32",
         "manifest": "018a3d8504e665fdc425a77f8e18b1ae7b95686883a6eeb7af671f5b1ad57983"
       },
       "version": "0.6.1"
@@ -435,7 +438,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "681a3674a1e40d84f05151184c6eaae8ada7d922b63d4c5901aa800cbc892bbb",
+        "contract": "ee16ddf9333935b8b7d43c3c955912dba7d7de666d4c2c283cb213d4d8787115",
         "guide": "725af7355ab70e385c25cc31ed98d4ee4d78567e08c5e80057a16f65911dcfa3",
         "manifest": "3929333e3a0573195a2264489a2c197a74143b4ec53c2ec619ab88b136e656e5"
       },

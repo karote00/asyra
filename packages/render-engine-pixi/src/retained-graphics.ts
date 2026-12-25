@@ -15,11 +15,55 @@ const pipeName = 'retained-graphics'
 
 export class RetainedGraphics extends Graphics {
   override readonly renderPipeId = pipeName
+
+  // WebGL paint uses the renderer's texture batch. Preserve the caller's
+  // isolation policy independently of the native tessellation batch mode.
+  private paintMode?: 'auto' | 'no-batch'
+
+  get isolatedPaint() {
+    return this.paintMode === 'no-batch'
+  }
+
+  useTextureBatch() {
+    if (this.context.batchMode === 'batch') {
+      return
+    }
+
+    this.paintMode = this.context.batchMode
+    this.context.batchMode = 'batch'
+    this.context.dirty = true
+  }
+
+  get usesTextureBatch() {
+    return this.paintMode !== undefined
+  }
+
+  setPaintBatching(mode: 'auto' | 'no-batch') {
+    if (this.paintMode !== mode) {
+      this.paintMode = mode
+      this.onViewUpdate()
+    }
+  }
+
+  override clear(): this {
+    if (this.paintMode) {
+      this.context.batchMode = this.paintMode
+      this.paintMode = undefined
+    }
+
+    return super.clear()
+  }
 }
 
 interface Slot {
   batch: BatchableGraphics
   indices: number[]
+}
+
+function hasNoPaint(graphic: Graphics) {
+  return (
+    !graphic.context.customShader && graphic.context.instructions.length === 0
+  )
 }
 
 /** Native tessellation remains authoritative. A single solid stroke can reuse
@@ -31,7 +75,9 @@ export class RetainedGraphicsPipe implements RenderPipe<RetainedGraphics> {
     name: pipeName
   }
 
-  private slots = new WeakMap<Graphics, Slot>()
+  // null owns no draw instruction. Pixi still visits children and applies
+  // their parent's transform, effects and interaction rules.
+  private slots = new WeakMap<Graphics, Slot | null>()
 
   constructor(private readonly renderer: WebGLRenderer | WebGPURenderer) {}
 
@@ -63,12 +109,27 @@ export class RetainedGraphicsPipe implements RenderPipe<RetainedGraphics> {
     }
   }
 
-  addRenderable(graphic: Graphics, instructions: InstructionSet) {
+  addRenderable(graphic: RetainedGraphics, instructions: InstructionSet) {
+    if (hasNoPaint(graphic)) {
+      this.slots.set(graphic, null)
+
+      return
+    }
+
     const source = this.stroke(graphic)
 
     if (!source) {
       this.slots.delete(graphic)
-      this.renderer.renderPipes.graphics.addRenderable(graphic, instructions)
+      const { batch, graphics } = this.renderer.renderPipes
+
+      if (graphic.isolatedPaint) {
+        batch.break(instructions)
+      }
+
+      graphics.addRenderable(graphic, instructions)
+      if (graphic.isolatedPaint) {
+        batch.break(instructions)
+      }
 
       return
     }
@@ -87,6 +148,14 @@ export class RetainedGraphicsPipe implements RenderPipe<RetainedGraphics> {
 
   validateRenderable(graphic: Graphics) {
     const slot = this.slots.get(graphic)
+
+    if (slot === null) {
+      return !hasNoPaint(graphic)
+    }
+
+    if (hasNoPaint(graphic)) {
+      return true
+    }
 
     if (!slot) {
       return this.renderer.renderPipes.graphics.validateRenderable(graphic)
@@ -122,6 +191,10 @@ export class RetainedGraphicsPipe implements RenderPipe<RetainedGraphics> {
 
   updateRenderable(graphic: Graphics) {
     const slot = this.slots.get(graphic)
+
+    if (slot === null) {
+      return
+    }
 
     if (slot) {
       slot.batch._batcher.updateElement(slot.batch)

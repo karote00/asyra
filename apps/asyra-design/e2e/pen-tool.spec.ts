@@ -1419,6 +1419,20 @@ test.describe('Pen Tool - Editing Flow', () => {
     await page.keyboard.press('v')
     await expect.poll(() => getActiveTool(page)).toBe('select')
 
+    const other = page
+      .locator('[data-layer-element][data-selected="false"]')
+      .first()
+
+    await expect(other).toBeVisible()
+    const row = await other.boundingBox()
+
+    if (!row) {
+      throw new Error('Missing rectangle row')
+    }
+
+    await page.mouse.click(row.x + row.width / 2, row.y + row.height / 2)
+    await expect(other).toBeVisible()
+
     const rectanglePos = await getCanvasPosition(page, 0.72, 0.28)
 
     await page.mouse.move(rectanglePos.x, rectanglePos.y)

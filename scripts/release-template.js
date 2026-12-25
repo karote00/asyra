@@ -20,6 +20,7 @@
  *   - Optional verbose output
  */
 
+import { copyTemplateSources } from './copy-template-sources.mjs'
 import fs from 'fs'
 import path from 'path'
 import { sync as globSync } from 'glob'
@@ -130,33 +131,7 @@ if (VERBOSE) {
   console.log('Copying files...')
 }
 
-fs.cpSync(SRC_DIR, DEST_DIR, {
-  recursive: true,
-
-  filter: (src) => {
-    const relPath = path.relative(SRC_DIR, src)
-
-    if (
-      config.editor &&
-      [
-        '.local',
-        'node_modules',
-        'dist',
-        '.turbo',
-        'test-results',
-        'playwright-report'
-      ].includes(relPath)
-    ) {
-      return false
-    }
-
-    if (relPath === 'CHANGELOG.md') {
-      return false
-    } // skip changelog
-
-    return true
-  }
-})
+copyTemplateSources(SRC_DIR, DEST_DIR, config.editor)
 
 // ----------------------
 // Remove unnecessary files

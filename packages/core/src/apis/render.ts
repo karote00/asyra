@@ -16,7 +16,12 @@ import type {
 } from '../types/render.js'
 
 export interface RenderRequests {
-  getElementIdsInBounds: (bounds: import('@asyra/utils').Rect) => string[]
+  getElementChangesInBounds: (
+    bounds: import('@asyra/render').TrackedRegion
+  ) => import('@asyra/render').RegionChanges
+  getElementIdsInBounds: (
+    bounds: import('@asyra/render').RenderRegion
+  ) => string[]
   suspendElementPresentation: (elementId: string) => (() => void) | null
   measureText: (
     layout: import('@asyra/render-engine').RenderEngineTextLayout
@@ -40,6 +45,7 @@ export interface RenderRequests {
     options?: RegisterRenderLayerOptions
   ) => void
   unregisterRenderLayer: (name: string) => boolean
+  setRenderLayerOrder: (name: string, zIndex: number) => void
   createRenderGradientFillStyle: (
     options: CreateRenderGradientFillOptions
   ) => RenderFillStyle
@@ -71,7 +77,9 @@ export interface RenderRequests {
 
 export const createRenderAPIs = (requests: RenderRequests) => {
   return {
-    getElementIdsInBounds(bounds: import('@asyra/utils').Rect) {
+    getElementChangesInBounds: requests.getElementChangesInBounds,
+
+    getElementIdsInBounds(bounds: import('@asyra/render').RenderRegion) {
       return requests.getElementIdsInBounds(bounds)
     },
 
@@ -111,6 +119,10 @@ export const createRenderAPIs = (requests: RenderRequests) => {
       options?: RegisterRenderLayerOptions
     ) {
       requests.registerRenderLayer(registration, options)
+    },
+
+    setRenderLayerOrder(name: string, zIndex: number) {
+      requests.setRenderLayerOrder(name, zIndex)
     },
 
     unregisterRenderLayer(name: string) {

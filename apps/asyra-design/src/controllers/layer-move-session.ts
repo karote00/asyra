@@ -1,4 +1,5 @@
-import { getSessionManager } from '@asyra/core'
+import core from '@asyra/core'
+
 import type { SystemContextSnapshotWithDetail } from '@asyra/utils'
 import { systemContextApis } from '../common-apis'
 import { InputSystemEvents } from '../constants'
@@ -32,7 +33,7 @@ export const startLayerHierarchyMoveSession = (
   pointerSession: LayerPointerSession,
   source: ResolvedLayerMoveSource
 ): Promise<boolean> =>
-  getSessionManager().handleStart(
+  core.getSessionManager().handleStart(
     InputSystemEvents.INPUT_LAYER_HIERARCHY_MOVE,
     createSnapshot({
       layerHierarchyMove: {
@@ -47,7 +48,7 @@ export const updateLayerHierarchyMoveSession = (
   pointerSession: LayerPointerSession,
   dropIntent: LayerDropIntent | null
 ): Promise<void> =>
-  getSessionManager().handleUpdate(
+  core.getSessionManager().handleUpdate(
     InputSystemEvents.INPUT_LAYER_HIERARCHY_MOVE,
     createSnapshot({
       layerHierarchyMove: {
@@ -62,7 +63,7 @@ export const endLayerHierarchyMoveSession = (
   pointerSession: LayerPointerSession,
   dropIntent: LayerDropIntent | null
 ): Promise<void> =>
-  getSessionManager().handleEnd(
+  core.getSessionManager().handleEnd(
     InputSystemEvents.INPUT_LAYER_HIERARCHY_MOVE,
     createSnapshot({
       layerHierarchyMove: {
@@ -76,7 +77,7 @@ export const endLayerHierarchyMoveSession = (
 export const cancelLayerHierarchyMoveSession = (
   reason: LayerPointerCancellationReason
 ): Promise<void> =>
-  getSessionManager().cancelActiveSessions(
+  core.getSessionManager().cancelActiveSessions(
     createSnapshot({
       cancelled: true,
       cancelledBy: `layer-hierarchy-move.${reason}`,

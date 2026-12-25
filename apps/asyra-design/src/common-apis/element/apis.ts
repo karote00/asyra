@@ -4,7 +4,7 @@ import { nodeCreation, requireNodeFields } from '../../workspace/nodes'
  * Used in: create-element, and future features
  */
 
-import { runTransaction, type ElementPropertyPatchUpdate } from '@asyra/core'
+import { type ElementPropertyPatchUpdate } from '@asyra/core'
 import {
   moveElementsWithGroupGeometry,
   normalizeGroupsForElements
@@ -30,6 +30,7 @@ import type {
 } from './types'
 import { vectorApis } from './vector-apis'
 import { updateElementProperties as applyElementPropertyUpdate } from './update-element-properties'
+import { hierarchyApis } from '../hierarchy'
 import { viewportApis } from '../viewport'
 import { mutationReceipt, type MutationReceipt } from '../mutation-receipt'
 
@@ -53,45 +54,46 @@ export type ElementFlagResult = 'changed' | 'unchanged' | 'unavailable'
 const setElementFlags = (
   elementIds: readonly string[],
   key: 'lock' | 'visible',
-  value: boolean,
+  value: boolean | 'toggle',
   options?: EVENT_OPTIONS
 ): ElementFlagResult[] => {
-  const changes = new Set<string>()
-  const targets = new Map<string, ElementFlagResult>()
+  const targets = new Map<string, boolean | 'unchanged' | 'unavailable'>()
+  let changed = false
   const result = elementIds.map((elementId): ElementFlagResult => {
-    if (changes.has(elementId)) {
+    const previous = targets.get(elementId)
+
+    if (previous !== undefined) {
+      return typeof previous === 'boolean' ? 'unchanged' : previous
+    }
+
+    const element = core.getElementMetadata(elementId)
+
+    if (!element || element.type === EntityTypes.WORKSPACE) {
+      targets.set(elementId, 'unavailable')
+
+      return 'unavailable'
+    }
+
+    if (element[key] === value) {
+      targets.set(elementId, 'unchanged')
+
       return 'unchanged'
     }
 
-    const previous = targets.get(elementId)
+    changed = true
+    targets.set(elementId, value === 'toggle' ? !element[key] : value)
 
-    if (previous) {
-      return previous
-    }
-
-    const element = core.getElementData(elementId)
-    let status: ElementFlagResult = 'changed'
-
-    if (!element || element.type === EntityTypes.WORKSPACE) {
-      status = 'unavailable'
-    } else if (element[key] === value) {
-      status = 'unchanged'
-    }
-
-    targets.set(elementId, status)
-    if (status === 'changed') {
-      changes.add(elementId)
-    }
-
-    return status
+    return 'changed'
   })
 
-  if (changes.size) {
+  if (changed) {
     const resolvedOptions = resolveEventOptions(options)
 
-    runTransaction(() => {
-      for (const elementId of changes) {
-        core.updateElementData(elementId, { [key]: value }, resolvedOptions)
+    core.runTransaction(() => {
+      for (const [elementId, next] of targets) {
+        if (typeof next === 'boolean') {
+          core.updateElementData(elementId, { [key]: next }, resolvedOptions)
+        }
       }
     })
   }
@@ -109,7 +111,7 @@ const setElementFlag = (
 const setElementFlagReceipt = (
   elementId: string,
   key: 'lock' | 'visible',
-  value: boolean,
+  value: boolean | 'toggle',
   options?: EVENT_OPTIONS
 ): MutationReceipt<boolean> => {
   const status = setElementFlags([elementId], key, value, options)[0]
@@ -146,67 +148,39 @@ const isContainerType = (type: string): boolean => {
   return core.isContainerType(type)
 }
 
-const getElementChildren = (element: unknown): string[] => {
-  const value = (element as { children?: unknown } | null)?.children
-
-  if (!Array.isArray(value)) {
-    return []
+const firstWorkspaceHit = (
+  parentId: string,
+  point: PositionData,
+  count: number
+): string | null => {
+  if (!count) {
+    return null
   }
 
-  return value.filter(
-    (childId): childId is string => typeof childId === 'string'
-  )
-}
+  const { elementIds } = core.getElementChildren(parentId, 0, count)
 
-const getWorkspaceOrderedElementIds = (): string[] => {
-  const workspaceId = core.getCurrentWorkspaceId()
-  const workspace = core.getElementData(workspaceId)
+  for (let i = elementIds.length - 1; i >= 0; i--) {
+    const id = elementIds[i]
+    const element = core.getElementMetadata(id)
 
-  if (!workspace) {
-    return []
-  }
-
-  const orderedIds: string[] = []
-
-  const visit = (elementId: string) => {
-    const element = core.getElementData(elementId)
-
-    if (!element) {
-      return
+    if (!element || element.type === EntityTypes.WORKSPACE) {
+      continue
     }
 
-    const elementType = element.type as string
-    const isContainer = isContainerType(elementType)
+    if (elementApis.isPointInsideElement(id, point)) {
+      return id
+    }
 
-    if (isContainer) {
-      const canReadChildren = Object.prototype.hasOwnProperty.call(
-        element,
-        'children'
-      )
+    if (element.childCount) {
+      const nested = firstWorkspaceHit(id, point, element.childCount)
 
-      if (canReadChildren) {
-        const children = getElementChildren(element)
-
-        if (children.length > 0) {
-          children.forEach((childId) => visit(childId))
-        }
+      if (nested) {
+        return nested
       }
-
-      orderedIds.push(elementId)
-
-      return
     }
-
-    orderedIds.push(elementId)
   }
 
-  const workspaceChildren = getElementChildren(workspace)
-
-  if (workspaceChildren.length > 0) {
-    workspaceChildren.forEach((childId) => visit(childId))
-  }
-
-  return orderedIds
+  return null
 }
 
 const createElementAtWorkspacePos = (
@@ -226,13 +200,13 @@ const createElementAtWorkspacePos = (
   let targetIndex: number | null = null
 
   if (parentId !== workspaceId) {
-    const parent = core.getElementData(parentId)
+    const parent = core.getElementMetadata(parentId)
 
     if (parent?.type !== EntityTypes.GROUP) {
       return null
     }
 
-    targetIndex = getElementChildren(parent).length
+    targetIndex = parent.childCount
   }
 
   const createDirectlyInParent =
@@ -247,7 +221,7 @@ const createElementAtWorkspacePos = (
       }
     : workspacePos
 
-  return runTransaction(() => {
+  return core.runTransaction(() => {
     const elementId = core.createElementInParent(
       {
         type,
@@ -286,28 +260,13 @@ export const elementApis = {
   },
 
   getElementIdAtWorkspacePos: (workspacePos: PositionData): string | null => {
-    const orderedIds = getWorkspaceOrderedElementIds()
+    const root = core.getCurrentWorkspaceId()
 
-    for (let i = orderedIds.length - 1; i >= 0; i -= 1) {
-      const elementId = orderedIds[i]
-      const element = core.getElementData(elementId)
-
-      if (!element) {
-        continue
-      }
-
-      const type = element.type
-
-      if (type === EntityTypes.WORKSPACE) {
-        continue
-      }
-
-      if (elementApis.isPointInsideElement(elementId, workspacePos)) {
-        return elementId
-      }
-    }
-
-    return null
+    return firstWorkspaceHit(
+      root,
+      workspacePos,
+      core.getElementMetadata(root)?.childCount ?? 0
+    )
   },
 
   getElementIdsInBounds: (bounds: ElementBounds): string[] =>
@@ -328,11 +287,16 @@ export const elementApis = {
   },
 
   getRenderElementIdAtClientPos: (clientPos: PositionData): string | null => {
-    return core.getElementIdAtClientPos(clientPos)
+    const elements = hierarchyApis.getElementDataMap()
+
+    return core.getElementIdAtClientPos(
+      clientPos,
+      (id) => elements[id]?.lock !== true
+    )
   },
 
   getElementType: (elementId: string): string | undefined => {
-    return core.getElementData(elementId)?.type
+    return core.getElementMetadata(elementId)?.type
   },
 
   isElementLocked: (elementId: string): boolean => {
@@ -373,37 +337,14 @@ export const elementApis = {
   toggleElementLock: (
     elementId: string,
     options?: EVENT_OPTIONS
-  ): MutationReceipt<boolean> => {
-    const element = core.getElementData(elementId)
-
-    if (!element || element.type === EntityTypes.WORKSPACE) {
-      return mutationReceipt(false, { acceptedIds: [], changed: false }, [
-        elementId
-      ])
-    }
-
-    return setElementFlagReceipt(elementId, 'lock', !element.lock, options)
-  },
+  ): MutationReceipt<boolean> =>
+    setElementFlagReceipt(elementId, 'lock', 'toggle', options),
 
   toggleElementVisible: (
     elementId: string,
     options?: EVENT_OPTIONS
-  ): MutationReceipt<boolean> => {
-    const element = core.getElementData(elementId)
-
-    if (!element || element.type === EntityTypes.WORKSPACE) {
-      return mutationReceipt(false, { acceptedIds: [], changed: false }, [
-        elementId
-      ])
-    }
-
-    return setElementFlagReceipt(
-      elementId,
-      'visible',
-      !element.visible,
-      options
-    )
-  },
+  ): MutationReceipt<boolean> =>
+    setElementFlagReceipt(elementId, 'visible', 'toggle', options),
 
   getElementBounds: (elementId: string): ElementBounds | null => {
     const computed = core.getElementComputedData(elementId, [
@@ -511,7 +452,7 @@ export const elementApis = {
       }
     }
 
-    const parent = core.getElementData(parentId)
+    const parent = core.getElementMetadata(parentId)
 
     if (parent?.type !== EntityTypes.GROUP) {
       return null
@@ -600,7 +541,7 @@ export const elementApis = {
       return []
     }
 
-    return runTransaction(() => {
+    return core.runTransaction(() => {
       const result: (string | null)[] = []
       let offset = 0
 
@@ -703,20 +644,20 @@ export const elementApis = {
   },
 
   deleteElements: (elementIds: readonly string[], options?: EVENT_OPTIONS) =>
-    runTransaction(() => ({
+    core.runTransaction(() => ({
       removed: core
         .removeSubtrees(elementIds, options)
         .map((elementId) => ({ elementId }))
     })),
 
   deleteElement: (elementId: string, options?: EVENT_OPTIONS): boolean => {
-    const element = core.getElementData(elementId)
+    const element = core.getElementMetadata(elementId)
 
     if (!element || element.type === EntityTypes.WORKSPACE) {
       return false
     }
 
-    return runTransaction(
+    return core.runTransaction(
       () => core.removeSubtree(elementId, options).removed.length > 0
     )
   },
@@ -766,7 +707,7 @@ export const elementApis = {
       return mutationReceipt(null, { acceptedIds: [], changed: false })
     }
 
-    return runTransaction(() => {
+    return core.runTransaction(() => {
       const acceptedIds: string[] = []
       const unavailableIds: string[] = []
       const propertyUpdates: {
@@ -834,7 +775,7 @@ export const elementApis = {
     patches: readonly ElementPropertyPatchUpdate[],
     options?: EVENT_OPTIONS
   ) =>
-    runTransaction(() => {
+    core.runTransaction(() => {
       for (const patch of patches) {
         requireNodeFields(
           [patch.elementId],

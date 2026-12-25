@@ -321,6 +321,9 @@ export const createAPIs = (
   }
 
   const renderRequests: RenderRequests = {
+    getElementChangesInBounds: (bounds) =>
+      render.getElementChangesInBounds(bounds),
+
     getElementIdsInBounds: (bounds) => render.getElementIdsInBounds(bounds),
 
     suspendElementPresentation: (elementId) =>
@@ -345,6 +348,8 @@ export const createAPIs = (
       render.registerLayer(registration, options),
 
     unregisterRenderLayer: (name: string) => render.unregisterLayer(name),
+
+    setRenderLayerOrder: (name, zIndex) => render.setLayerOrder(name, zIndex),
 
     createRenderGradientFillStyle,
     createEvenOddFillStyle,
@@ -588,8 +593,8 @@ export const createAPIs = (
         props.applyPreparedPropertyMutationBatch(prepared)
     }),
     ...createElementPropertyAPIs({
-      resolveElementPropertyTargets: (requests) =>
-        sceneTree.resolveElementPropertyTargets(requests),
+      resolveElementPropertyTargets: (requests, readOwner) =>
+        sceneTree.resolveElementPropertyTargets(requests, readOwner),
 
       getElementPropertyRelations: (id) =>
         sceneTree.getElementPropertyRelations(id),
@@ -609,7 +614,11 @@ export const createAPIs = (
       applyPreparedPropertyMutationBatch: (preparedBatch) =>
         props.applyPreparedPropertyMutationBatch(preparedBatch)
     }),
-    ...createElementSelectionAPIs(selection, factory),
+    ...createElementSelectionAPIs(
+      selection,
+      factory,
+      sceneTree.projectionOwner
+    ),
     ...createUIContextAPIs(uiContext),
     ...createSystemPropertyAPIs(systemContext),
     applyCanonicalChanges,

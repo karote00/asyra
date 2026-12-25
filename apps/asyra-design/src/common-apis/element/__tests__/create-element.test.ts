@@ -29,13 +29,9 @@ const mocks = vi.hoisted(() => ({
   workspaceToElementLocal: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-  runTransaction: mocks.runTransaction
-}))
-
 vi.mock('../../../contexts', () => ({
   default: {
+    runTransaction: mocks.runTransaction,
     createElement: mocks.createElement,
     createElementInParent: mocks.createElementInParent,
     createElementsInParent: mocks.createElementsInParent,
@@ -43,7 +39,7 @@ vi.mock('../../../contexts', () => ({
     getElementComputedData: vi.fn((elementId: string) =>
       mocks.getElementById(elementId)?.getAllComputedData?.()
     ),
-    getElementData: vi.fn((elementId: string) => {
+    getElementMetadata: vi.fn((elementId: string) => {
       const element = mocks.getElementById(elementId)
 
       if (!element) {
@@ -52,7 +48,7 @@ vi.mock('../../../contexts', () => ({
 
       return {
         visible: element.get('visible'),
-        children: element.get('children'),
+        childCount: element.get('children')?.length ?? 0,
         type: element.get('type')
       }
     }),

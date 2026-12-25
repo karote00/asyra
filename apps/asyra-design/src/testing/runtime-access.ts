@@ -8,7 +8,7 @@ import { readDocumentPublicationSlices } from '@asyra/collaboration/document/doc
 export { prepareDocumentPublication } from '@asyra/collaboration/document/document-publication'
 export { createPublicationProcessor } from '@asyra/collaboration/document/publication-processor'
 import core from '../contexts'
-export { getSessionManager, subscribeToEventBatches } from '@asyra/core'
+export { subscribeToEventBatches } from '@asyra/reactive-events'
 import {
   getActiveAiDrawingPerformanceProfile,
   type AiDrawingPerformanceProfile
@@ -187,7 +187,7 @@ export {
   subscribeToRedo,
   yieldToCooperativeHost,
   waitForCooperativePaint
-} from '@asyra/core'
+} from '@asyra/reactive-events'
 export { historyApis } from '../common-apis/history'
 
 export { textCanvasApis } from '../common-apis/text-canvas'
@@ -198,3 +198,5 @@ export {
   readRenderSnapshot,
   readVector
 } from './scene-observation'
+
+export const getSessionManager = () => core.getSessionManager()

@@ -5,7 +5,7 @@ import { IndexedProjectRepository } from '../../storage/indexed-db'
 import { ProjectSession } from '../../storage/project-session'
 import { restoreJournal } from '../../storage/publication-journal'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import core, { getSessionManager } from '@asyra/core'
+import core from '@asyra/core'
 import * as workcellQueries from '../../common-apis/workcell'
 import { bootstrap, type SimRuntime } from '../bootstrap'
 import { ThreeEngine, type GraphicsDriver } from '../../engine/three-engine'
@@ -209,7 +209,7 @@ describe('App composition lifetime', () => {
       name: 'Action A'
     })
     const depth = runtime.getHistoryDepth()
-    const manager = getSessionManager()
+    const manager = core.getSessionManager()
     const onCancel = vi.fn(),
       onEnd = vi.fn()
 

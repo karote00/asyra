@@ -2,15 +2,15 @@ import {
   type AddElementEvent,
   type RemoveElementEvent,
   subscribeToAddElement,
-  subscribeToEventBatches,
   subscribeToFileLoadComplete,
   subscribeToRemoveElement,
   subscribeToSceneTreeLoadComplete
-} from '@asyra/core'
+} from '@asyra/reactive-events'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import { readVectorChangeId } from '../vector-change'
 import core from '../../contexts'
-import { elementApis } from '../../common-apis'
+import { hierarchyApis } from '../../common-apis'
+import { isVectorTopology } from '../../common-apis/element/vector-topology'
 import { UI_PROPERTIES } from '../../constants'
 import { buildVectorIconPath } from '../../utils/vector-icon-path'
 
@@ -19,125 +19,25 @@ type VectorIconInvalidationEvent = AddElementEvent | RemoveElementEvent
 
 const VECTOR_ICON_KEYS = new Set(['points', 'segments', 'networks', 'closed'])
 
-const isVectorElement = (elementId: string): boolean => {
-  return core.getElementData(elementId)?.type === 'vector'
-}
+const readVectorIconPath = (elementId: string): string | null => {
+  const reader = core.getElementComputedReader(elementId)
 
-let iconPathMap: VectorIconPathMap = {}
-const pendingElementIds = new Set<string>()
-let pendingFlushHandle: number | ReturnType<typeof setTimeout> | null = null
-let pendingRebuildAfterEdit = false
-
-const isPathEditingActive = () =>
-  (core.getSystemProperty<boolean>(
-    PresetSystemPropertyKeys.PATH_EDITING_MODE
-  ) ?? false) === true
-
-const scheduleFlush = () => {
-  if (pendingFlushHandle !== null) {
-    return
+  if (reader?.type !== 'vector') {
+    return null
   }
 
-  const schedule =
-    typeof requestAnimationFrame === 'function'
-      ? requestAnimationFrame
-      : (callback: FrameRequestCallback) =>
-          setTimeout(() => callback(Date.now()), 16)
-
-  pendingFlushHandle = schedule(() => {
-    pendingFlushHandle = null
-    if (isPathEditingActive()) {
-      pendingElementIds.clear()
-      pendingRebuildAfterEdit = true
-
-      return
-    }
-
-    if (pendingElementIds.size === 0) {
-      return
-    }
-
-    let changed = false
-    const nextMap = { ...iconPathMap }
-
-    pendingElementIds.forEach((elementId) => {
-      pendingElementIds.delete(elementId)
-      if (!isVectorElement(elementId)) {
-        if (elementId in nextMap) {
-          // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-          delete nextMap[elementId]
-          changed = true
-        }
-
-        return
-      }
-
-      const path = buildVectorIconPath(elementApis.getVectorTopology(elementId))
-
-      if (path === null) {
-        if (elementId in nextMap) {
-          // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-          delete nextMap[elementId]
-          changed = true
-        }
-
-        return
-      }
-
-      if (nextMap[elementId] !== path) {
-        nextMap[elementId] = path
-        changed = true
-      }
-    })
-
-    if (changed) {
-      setIconPathMap(nextMap)
-    }
-  })
-}
-
-const setIconPathMap = (next: VectorIconPathMap) => {
-  iconPathMap = next
-  core.setUIProperty(UI_PROPERTIES.VECTOR_ICON_PATH_MAP, next)
-}
-
-const enqueueElementIconPathUpdate = (elementId: string) => {
-  if (isPathEditingActive()) {
-    pendingRebuildAfterEdit = true
-
-    return
+  const topology = {
+    points: reader.get('points'),
+    segments: reader.get('segments'),
+    networks: reader.get('networks')
   }
 
-  pendingElementIds.add(elementId)
-  scheduleFlush()
-}
-
-const enqueueElementIconPathUpdateFromEvent = (
-  event: VectorIconInvalidationEvent
-): void => {
-  const elementId = event.payload.data.id
-
-  if (typeof elementId === 'string' && elementId.length > 0) {
-    enqueueElementIconPathUpdate(elementId)
+  if (!isVectorTopology(topology)) {
+    return null
   }
-}
 
-const rebuildIconPathMap = () => {
-  const nextMap: VectorIconPathMap = {}
-
-  core.getAllElementData().forEach(({ elementId, data }) => {
-    if (data.type !== 'vector') {
-      return
-    }
-
-    const path = buildVectorIconPath(elementApis.getVectorTopology(elementId))
-
-    if (path !== null) {
-      nextMap[elementId] = path
-    }
-  })
-
-  setIconPathMap(nextMap)
+  // The icon path already centers the topology in the icon viewport.
+  return buildVectorIconPath(topology)
 }
 
 export const initVectorIconData = (): void => {
@@ -145,42 +45,116 @@ export const initVectorIconData = (): void => {
     defaultValue: {}
   })
 
-  rebuildIconPathMap()
-
-  // Core persistence load does not emit sceneTreeLoadComplete; use fileLoadComplete.
-  subscribeToFileLoadComplete(() => {
-    rebuildIconPathMap()
-  })
-
-  subscribeToSceneTreeLoadComplete(() => {
-    rebuildIconPathMap()
-  })
-
-  const pathEditingObservable = core.getSystemPropertyObservable<boolean>(
+  const pendingElementIds = new Set<string>()
+  const mode = core.getSystemPropertyObservable<boolean>(
     PresetSystemPropertyKeys.PATH_EDITING_MODE
   )
+  let editing = mode?.getValue() === true
+  let scheduled = false
 
-  if (pathEditingObservable) {
-    let previous = pathEditingObservable.getValue()
+  const rebuild = () => {
+    pendingElementIds.clear()
+    const next: VectorIconPathMap = {}
+    const rows = hierarchyApis.getElementDataMap()
 
-    pathEditingObservable.subscribe((next) => {
-      const wasEditing = previous === true
-
-      previous = next
-      if (wasEditing && next === false) {
-        if (pendingRebuildAfterEdit) {
-          pendingRebuildAfterEdit = false
-          pendingElementIds.clear()
-          rebuildIconPathMap()
-        }
+    for (const id in rows) {
+      if (rows[id].type !== 'vector') {
+        continue
       }
-    })
+
+      const path = readVectorIconPath(id)
+
+      if (path !== null) {
+        next[id] = path
+      }
+    }
+
+    core.setUIProperty(UI_PROPERTIES.VECTOR_ICON_PATH_MAP, next)
   }
+
+  const flush = () => {
+    if (editing || !pendingElementIds.size) {
+      return
+    }
+
+    const current =
+      core.getUIProperty<VectorIconPathMap>(
+        UI_PROPERTIES.VECTOR_ICON_PATH_MAP
+      ) ?? {}
+    let next: VectorIconPathMap | undefined
+
+    for (const id of pendingElementIds) {
+      const path = readVectorIconPath(id)
+
+      if ((current[id] ?? null) === path) {
+        continue
+      }
+
+      next ??= { ...current }
+      if (path === null) {
+        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+        delete next[id]
+      } else {
+        next[id] = path
+      }
+    }
+
+    pendingElementIds.clear()
+    if (next) {
+      core.setUIProperty(UI_PROPERTIES.VECTOR_ICON_PATH_MAP, next)
+    }
+  }
+
+  const enqueueElementIconPathUpdate = (id: string) => {
+    pendingElementIds.add(id)
+    if (editing || scheduled) {
+      return
+    }
+
+    scheduled = true
+
+    const onFrame = () => {
+      scheduled = false
+      flush()
+    }
+
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(onFrame)
+    } else {
+      setTimeout(onFrame, 16)
+    }
+  }
+
+  const enqueueElementIconPathUpdateFromEvent = (
+    event: VectorIconInvalidationEvent
+  ) => {
+    const id = event.payload.data.id
+
+    if (typeof id === 'string' && id) {
+      enqueueElementIconPathUpdate(id)
+    }
+  }
+
+  rebuild()
+  subscribeToFileLoadComplete(rebuild)
+  subscribeToSceneTreeLoadComplete(rebuild)
+  mode?.subscribe((active) => {
+    const wasEditing = editing
+
+    editing = active === true
+    if (wasEditing && !editing) {
+      flush()
+    }
+  })
 
   subscribeToAddElement(enqueueElementIconPathUpdateFromEvent)
   subscribeToRemoveElement(enqueueElementIconPathUpdateFromEvent)
 
-  subscribeToEventBatches((events) => {
+  core.subscribeToAppliedChanges((events, batch) => {
+    if (batch && !batch.keys.some((key) => VECTOR_ICON_KEYS.has(key))) {
+      return
+    }
+
     events.forEach((event) => {
       const id = readVectorChangeId(event, VECTOR_ICON_KEYS)
 

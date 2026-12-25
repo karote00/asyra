@@ -1,4 +1,4 @@
-import type { OverlayCanvas } from '@asyra/core'
+import type { OverlayCanvas } from '@asyra/render'
 import type { Point } from '../domain/district'
 import { point as p } from '../domain/district'
 import type { Frame } from '../domain/model'

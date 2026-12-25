@@ -87,3 +87,90 @@ it('retains admitted samples without scattered scalar writes and isolates edits,
     engine.destroy()
   }
 })
+it('uses one live binding for both directions and updates only supplied named values', () => {
+  const engine = new RecordingRenderEngine({ name: 'mesh-order' })
+  const root = engine.initialize({ host: {}, width: 10, height: 10 })
+  const runtime = new RenderObjectRuntime(engine, root.root)
+  const a = new RenderMesh(),
+    b = new RenderMesh(),
+    c = new RenderMesh()
+  const direct = Object.freeze([a, b, c])
+  const inverse = Object.freeze([c, b, a])
+  const first = {},
+    last = {}
+  let accepted = true
+
+  ;(engine as RenderEngine).updateMeshCoordinates = () => accepted
+  direct.forEach((mesh) => runtime.attachNode(mesh))
+  const get = vi.spyOn(a, 'getEngineHandle')
+
+  const slot = () => (a as unknown as { coordinateSlot: object }).coordinateSlot
+
+  const send = (
+    list: readonly RenderMesh[],
+    reversed: boolean,
+    keys: string[],
+    values: number[][]
+  ) =>
+    RenderMesh.updateCoordinates(
+      list,
+      list.map(() => ({ changes: [] })),
+      { angle: 'a', scale: 's', depth: 'd' },
+      {
+        keys,
+        after: values.map((v) => Float64Array.from(v)),
+        order: reversed ? last : first,
+        inverseOrder: reversed ? first : last
+      }
+    )
+
+  try {
+    expect(
+      send(
+        direct,
+        false,
+        ['angle', 'scale'],
+        [
+          [1, 2, 3],
+          [4, 5, 6]
+        ]
+      )
+    ).toBe(true)
+    const previous = slot()
+
+    expect(previous).toBeDefined()
+    expect(
+      send(
+        inverse,
+        true,
+        ['scale', 'angle'],
+        [
+          [7, 8, 9],
+          [12, 13, 14]
+        ]
+      )
+    ).toBe(true)
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(slot()).toBe(previous)
+    expect(send(direct, false, ['depth'], [[20, 21, 22]])).toBe(true)
+    expect(slot()).toBe(previous)
+    expect(a.getEngineProperties()).toMatchObject({ a: 14, s: 9, d: 20 })
+    expect(c.getEngineProperties()).toMatchObject({ a: 12, s: 7, d: 22 })
+    accepted = false
+    expect(send(inverse, true, ['angle'], [[100, 101, 102]])).toBe(false)
+    expect(a.getEngineProperties()).toMatchObject({ a: 14, s: 9, d: 20 })
+    accepted = true
+    expect(send([b, a, c], true, ['scale'], [[35, 36, 37]])).toBe(true)
+    expect(get).toHaveBeenCalledTimes(2)
+    a.update({ a: 55 })
+    expect(send(direct, false, ['depth'], [[81, 82, 83]])).toBe(true)
+    expect(a.getEngineProperties()).toMatchObject({ a: 55, s: 36, d: 81 })
+    expect(b.getEngineProperties()).toMatchObject({ a: 13, s: 35, d: 82 })
+    c.unbindRuntime()
+    expect(send(inverse, true, ['angle'], [[91, 92, 93]])).toBe(false)
+    expect(c.getEngineProperties()).toMatchObject({ a: 12, s: 37, d: 83 })
+  } finally {
+    get.mockRestore()
+    engine.destroy()
+  }
+})

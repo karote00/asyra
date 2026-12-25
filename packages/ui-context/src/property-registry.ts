@@ -1,6 +1,7 @@
 import { BehaviorSubject } from 'rxjs'
 import type {
   SceneTreeYjsChange,
+  SelectionDelta,
   ComputedAttrs,
   RegistrationDefinitionMetadata
 } from '@asyra/utils'
@@ -36,11 +37,30 @@ export interface TriggerConfig {
   onSelectionChange?: boolean
 }
 
+export type SelectionInput =
+  | ComputedAttrs
+  | {
+      get<K extends keyof ComputedAttrs>(
+        key: K,
+        optional: true
+      ): ComputedAttrs[K] | undefined
+    }
+
+/** Returning false completes just this field. Custom collectors restart by default. */
+export interface PropertyAggregate<T> {
+  /** Opt into incremental collection. A completed field must remain conclusive on additions. */
+  canExtend?(delta: SelectionDelta): boolean
+  add(input: SelectionInput, id: string): boolean | undefined
+  result(): T
+}
+
 export interface PropertyComputeContext<
   TElementData extends object = Record<never, never>
 > {
   selectedIds: Set<string>
   elements: (ComputedAttrs & TElementData)[]
+  /** Resolve the current component once for all active aggregates. */
+  getComputed?: (id: string) => SelectionInput | undefined
 }
 
 /** Preserve default-facade assignability while retaining app callback input. */
@@ -60,6 +80,8 @@ export interface PropertyRegistration<
    * The system will automatically compute shared values (MIXED if different).
    */
   aggregate?: boolean
+  /** Combine related aggregates in a single traversal, preserving compute priority. */
+  collect?: (context: PropertyComputeContext) => PropertyAggregate<T>
   /**
    * Optional computed key for aggregate properties.
    * Defaults to the property key when omitted.
@@ -92,6 +114,14 @@ export class PropertyRegistry {
 
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous property types */
   private registrations = new Map<string, PropertyRegistration<any, any>>()
+
+  private readonly selectionRegistrations = new Set<(key: string) => void>()
+
+  onSelectionPropertyRegistered(listener: (key: string) => void): () => void {
+    this.selectionRegistrations.add(listener)
+
+    return () => this.selectionRegistrations.delete(listener)
+  }
 
   private subscriptions = new Map<string, import('rxjs').Subscription>()
 
@@ -129,6 +159,15 @@ export class PropertyRegistry {
       })
 
       this.subscriptions.set(key, subscription)
+    }
+
+    if (config.triggers?.onSelectionChange) {
+      try {
+        this.selectionRegistrations.forEach((listener) => listener(key))
+      } catch (error) {
+        this.unregister(key)
+        throw error
+      }
     }
   }
 
@@ -245,6 +284,7 @@ export class PropertyRegistry {
   }
 
   unregister(key: string): void {
+    const subject = this.properties.get(key)
     const subscription = this.subscriptions.get(key)
 
     subscription?.unsubscribe()
@@ -252,6 +292,7 @@ export class PropertyRegistry {
     this.properties.delete(key)
     this.registrations.delete(key)
     this.yjsFilters.delete(key)
+    subject?.complete()
   }
 
   clear(): void {
@@ -263,6 +304,7 @@ export class PropertyRegistry {
   }
 
   resetRuntime(): void {
+    this.selectionRegistrations.clear()
     const subscriptions = [...this.subscriptions.values()]
     const subjects = [...this.properties.values()]
 

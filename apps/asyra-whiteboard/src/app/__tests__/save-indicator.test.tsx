@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import { observableValue } from '../../projections/value'
 import { createSaveQueue } from '../../persistence/journal'
 import type { SaveState } from '../../persistence/save-state'

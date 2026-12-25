@@ -23,11 +23,6 @@ const mocks = vi.hoisted(() => ({
   setVectorElementPosition: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (original) => ({
-  ...(await original<typeof import('@asyra/core')>()),
-  runTransaction: mocks.runTransaction
-}))
-
 vi.mock('@asyra/preset', async (original) => ({
   ...(await original<typeof import('@asyra/preset')>()),
   InputSystemEvents: {},
@@ -72,6 +67,7 @@ vi.mock('../../../contexts', () => {
 
   return {
     default: {
+      runTransaction: mocks.runTransaction,
       elementLocalToWorkspace: mocks.elementLocalToWorkspace,
       workspaceToElementLocal: mocks.workspaceToElementLocal,
       getCanvasBounds: vi.fn(() => ({
@@ -94,9 +90,26 @@ vi.mock('../../../contexts', () => {
 
         return undefined
       }),
-      getElementMetadata: vi.fn((id: string) => ({
-        type: id === 'group-1' ? 'group' : 'rect'
-      })),
+
+      getCurrentWorkspaceId: () => 'workspace',
+
+      getElementChildren: vi.fn(() => ({ elementIds: ['rect-1', 'group-1'] })),
+      getElementMetadata: vi.fn((id: string) => {
+        if (id === 'missing') {
+          return undefined
+        }
+
+        const types: Record<string, string> = {
+          'group-1': 'group',
+          'frame-1': 'frame',
+          workspace: 'workspace'
+        }
+
+        return {
+          childCount: id === 'workspace' ? 2 : 0,
+          type: types[id] ?? 'rect'
+        }
+      }),
       getElementData: vi.fn((elementId: string) => {
         if (elementId === 'frame-1') {
           return { type: 'frame' }
@@ -214,7 +227,32 @@ describe('Group geometry mutation handoff', () => {
     expect(mocks.updateElementProperties).not.toHaveBeenCalled()
   })
 
+  it('avoids geometry and layout queries for an unrelated property', () => {
+    vi.mocked(core.getElementMetadata).mockClear()
+    updateElementProperties(['rect-1'], { opacity: 0.5 })
+    expect(core.getElementMetadata).not.toHaveBeenCalled()
+    expect(core.getElementData).not.toHaveBeenCalled()
+  })
+
+  it('stops a workspace query at the frontmost hit without reading the rest of the hierarchy', () => {
+    const hit = vi
+      .spyOn(elementApis, 'isPointInsideElement')
+      .mockReturnValue(true)
+
+    try {
+      expect(elementApis.getElementIdAtWorkspacePos({ x: 6, y: 7 })).toBe(
+        'group-1'
+      )
+      expect(hit).toHaveBeenCalledOnce()
+      expect(core.getElementMetadata).not.toHaveBeenCalledWith('rect-1')
+      expect(core.getElementData).not.toHaveBeenCalled()
+    } finally {
+      hit.mockRestore()
+    }
+  })
+
   it('reads flags and drag bounds without requesting the document or complete vector data', () => {
+    expect(elementApis.getElementType('rect-1')).toBe('rect')
     expect(elementApis.isElementLocked('rect-1')).toBe(false)
     expect(elementApis.isElementVisible('rect-1')).toBe(true)
     expect(core.getElementData).not.toHaveBeenCalled()
@@ -256,7 +294,10 @@ describe('Group geometry mutation handoff', () => {
   it('submits child geometry directly without Group projection', () => {
     const options = { undoable: true } as const
 
+    vi.mocked(core.getElementMetadata).mockClear()
     updateElementProperties(['rect-1'], { width: 45 }, options)
+    expect(core.getElementMetadata).toHaveBeenCalledOnce()
+    expect(core.getElementData).not.toHaveBeenCalled()
 
     expect(mocks.projectGroupGeometryPropertyUpdates).not.toHaveBeenCalled()
     expect(mocks.updateElementProperties).toHaveBeenCalledOnce()

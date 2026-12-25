@@ -18,7 +18,12 @@ export interface RegisterRenderLayerOptions {
 }
 
 export interface RenderRawAPIs {
-  getElementIdsInBounds: (bounds: import('@asyra/utils').Rect) => string[]
+  getElementChangesInBounds: (
+    bounds: import('@asyra/render').TrackedRegion
+  ) => import('@asyra/render').RegionChanges
+  getElementIdsInBounds: (
+    bounds: import('@asyra/render').RenderRegion
+  ) => string[]
   suspendElementPresentation: (elementId: string) => (() => void) | null
   measureText: (
     layout: import('@asyra/render-engine').RenderEngineTextLayout
@@ -41,6 +46,7 @@ export interface RenderRawAPIs {
     options?: RegisterRenderLayerOptions
   ) => void
   unregisterRenderLayer: (name: string) => boolean
+  setRenderLayerOrder: (name: string, zIndex: number) => void
   createRenderGradientFillStyle: (
     options: CreateRenderGradientFillOptions
   ) => RenderFillStyle

@@ -1,4 +1,4 @@
-import type { SharedPublication } from '@asyra/core/contracts'
+import type { SharedPublication } from '@asyra/factory'
 import type { Bootstrap, RoomEvent } from './protocol'
 
 export function openRoomStorage(identity: string) {

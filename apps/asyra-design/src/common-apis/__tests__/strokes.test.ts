@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   changeComputedData: vi.fn(),
+  preview: vi.fn(),
   commitPropertyChanges: vi.fn(),
   getElementById: vi.fn(),
   patchElementProperties: vi.fn(),
@@ -12,13 +13,14 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../contexts', () => ({
   default: {
+    updateLocalComputedData: mocks.preview,
     changeComputedData: mocks.changeComputedData,
     commitPropertyChanges: mocks.commitPropertyChanges,
 
     getElementComputedData: (elementId: string) =>
       mocks.getElementById(elementId)?.getAllComputedData(),
 
-    getElementData: (elementId: string) => {
+    getElementMetadata: (elementId: string) => {
       const element = mocks.getElementById(elementId)
 
       return element
@@ -575,4 +577,25 @@ it('retains Stroke creation, unavailable removal and unchanged batch evidence', 
       { elementId: 'missing', strokeId: 'missing', patch: {} }
     ])
   ).toThrow()
+})
+
+it('previews a stroke without submitting its fields or replacing sibling strokes', () => {
+  vi.clearAllMocks()
+  const strokes = [
+    { id: 'a', width: 1 },
+    { id: 'b', width: 4 }
+  ]
+
+  mocks.getElementById.mockReturnValue({
+    getAllComputedData: () => ({ strokes })
+  })
+  strokeApis.previewStroke('element', 'a', { width: 3 })
+  expect(mocks.preview).toHaveBeenCalledExactlyOnceWith([
+    {
+      elementId: 'element',
+      values: { strokes: [{ id: 'a', width: 3 }, strokes[1]] }
+    }
+  ])
+  expect(mocks.patchElementProperties).not.toHaveBeenCalled()
+  expect(strokes[0].width).toBe(1)
 })

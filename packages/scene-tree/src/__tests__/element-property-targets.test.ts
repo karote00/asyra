@@ -111,6 +111,79 @@ describe('SceneTree element-property target resolution', () => {
     )
   })
 
+  it('reads requested live keys once in order during multi-owner admission', () => {
+    const get = vi.fn((key: string) => ({ x: 4, width: 12, height: 8 })[key])
+    const ids = ['element-2', 'element-1']
+
+    for (const id of ids) {
+      const element = sceneTree.getElementById(id)
+
+      if (!element) {
+        throw new Error('Missing test element')
+      }
+
+      Object.assign(element, { computed: { get } })
+    }
+
+    const lookup = vi.spyOn(sceneTree, 'getElementById')
+    const resolved = sceneTree.resolveElementPropertyTargets({
+      elementIds: ids,
+      keys: ['width', 'x']
+    })
+
+    expect(lookup.mock.calls).toEqual(ids.map((id) => [id]))
+    expect(get.mock.calls).toEqual([['width'], ['x'], ['width'], ['x']])
+    expect(resolved.orderedElementIds).toEqual(ids)
+    expect(resolved.mutations.map((m) => m.values)).toEqual([
+      { width: 12 },
+      { x: 4 },
+      { width: 12 },
+      { x: 4 }
+    ])
+  })
+
+  it('refuses a computed input batch if a getter changes membership during admission', () => {
+    const element = sceneTree.getElementById('element-1')
+
+    if (!element) {
+      throw new Error('Missing test element')
+    }
+
+    Object.assign(element, {
+      computed: {
+        get: () => {
+          sceneTree._elements.delete('element-1')
+
+          return 12
+        }
+      }
+    })
+    expect(() =>
+      sceneTree.resolveElementPropertyTargets({
+        elementIds: ['element-1'],
+        keys: ['width']
+      })
+    ).toThrow(/Membership changed/)
+  })
+
+  it('rejects invalid live values from a registered input before mutation', () => {
+    const element = sceneTree.getElementById('element-1')
+
+    if (!element) {
+      throw new Error('Missing test element')
+    }
+
+    for (const value of [undefined, Infinity, NaN]) {
+      Object.assign(element, { computed: { get: () => value } })
+      expect(() =>
+        sceneTree.resolveElementPropertyTargets({
+          elementIds: ['element-1'],
+          keys: ['width']
+        })
+      ).toThrow(/computed field/i)
+    }
+  })
+
   it('resolves an owner once for all requested aliases without serializing identities', () => {
     const stringify = vi.spyOn(JSON, 'stringify')
     let resolved: ReturnType<SceneTree['resolveElementPropertyTargets']>

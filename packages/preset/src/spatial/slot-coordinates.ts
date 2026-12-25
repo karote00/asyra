@@ -33,28 +33,36 @@ export class SlotCoordinates {
   write(
     indices: readonly number[],
     slots: readonly number[],
-    a: number,
-    b: number,
-    first: Float64Array,
-    second: Float64Array,
+    axes: readonly number[],
+    values: readonly Float64Array[],
     buffer: Float32Array,
     bounds: SlotBounds,
-    uploads: number[]
+    uploads: number[],
+    reversedSize = 0
   ) {
-    const mask = (1 << a) | (1 << b)
+    let mask = 0
+
+    for (const axis of axes) {
+      mask |= 1 << axis
+    }
 
     for (let i = 0; i < indices.length; i++) {
-      const slot = slots[i],
-        j = indices[i],
-        x = first[j],
-        y = second[j]
+      // Keep duplicate occurrences in input order, including when a
+      // partition occupies only a subset of a reversed global sequence.
+      const row = reversedSize ? indices.length - 1 - i : i
+      const slot = slots[row],
+        index = reversedSize ? reversedSize - 1 - indices[row] : indices[row]
 
-      this.values[slot * 3 + a] = x
-      this.values[slot * 3 + b] = y
+      for (let j = 0; j < axes.length; j++) {
+        const axis = axes[j]
+        const value = values[j][index]
+
+        this.values[slot * 3 + axis] = value
+        buffer[slot * 16 + 12 + axis] = value
+      }
+
       this.pending[slot] |= mask
-      buffer[slot * 16 + 12 + a] = x
-      buffer[slot * 16 + 12 + b] = y
-      bounds.setAxes(slot, this.linear, a, b, x, y)
+      bounds.setAxes(slot, this.linear, axes, this.values)
       uploads.push(slot)
     }
   }

@@ -1,4 +1,4 @@
-import { cancelFeatureTask, invokeFeatureTask, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import type { ExperimentSnapshot } from '../analysis/contracts'
 import type { LivePlaybackRunner } from '../analysis/live/runner'
 import { FeatureNames } from '../constants'
@@ -30,7 +30,7 @@ export function installLivePlaybackFeature(
       time: number,
       options?: { signal?: AbortSignal }
     ) =>
-      invokeFeatureTask<
+      core.invokeFeatureTask<
         { snapshot: ExperimentSnapshot; time: number },
         undefined
       >(
@@ -57,7 +57,7 @@ export function installLivePlaybackFeature(
     subscribeRecords: (listener: () => void) =>
       core.onUIPropertyChange<number>(RECORDS_REVISION_PROPERTY, listener),
 
-    cancel: () => cancelFeatureTask(FeatureNames.LIVE_PLAYBACK)
+    cancel: () => core.cancelFeatureTask(FeatureNames.LIVE_PLAYBACK)
   }
 
   core.defineFeature(FeatureNames.LIVE_PLAYBACK, undefined, {

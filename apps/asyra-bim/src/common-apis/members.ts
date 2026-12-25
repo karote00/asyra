@@ -2,10 +2,9 @@ import {
   startTransaction,
   endTransaction,
   rollbackTransaction,
-  runTransaction,
-  EventTypes,
-  type Core
-} from '@asyra/core'
+  EventTypes
+} from '@asyra/reactive-events'
+import { type Core } from '@asyra/core'
 import {
   id,
   IDTypes,
@@ -29,13 +28,14 @@ import {
   ModelLimits,
   type PreparedMember
 } from '../geometry/prepare.js'
-import { assertMovable, type MemberPositionUpdate } from './member-movement.js'
+import { assertMovable } from './member-movement.js'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import {
   MemberPropertyOwners,
   coordinateKeys,
   ownerValues,
   positionFields,
+  type CoordinateKey,
   type MemberCoordinates
 } from '../domain/member-properties.js'
 
@@ -50,7 +50,7 @@ type MemberEdit = Partial<Member & MemberCoordinates & FillFields>
 
 export function createMemberCommands(core: Core, model: MemberGeometry) {
   const transaction = <T>(work: () => T) =>
-    runTransaction(work, { failureKind: 'handler-error' })
+    core.runTransaction(work, { failureKind: 'handler-error' })
 
   const assertUnlocked = (ids: readonly string[]) => {
     if (ids.some((id) => model.hierarchy.isLocked(id))) {
@@ -246,19 +246,19 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
       rollbackTransaction()
     },
 
-    move(updates: readonly MemberPositionUpdate[]) {
-      for (const { elementId } of updates) {
+    move(elementIds: readonly string[], keys: readonly CoordinateKey[]) {
+      for (const elementId of elementIds) {
         assertMovable(model, elementId)
       }
 
-      if (!updates.length) {
+      if (!elementIds.length || !keys.length) {
         return
       }
 
       transaction(() => {
-        const result = core.updateElementProperties(updates)
+        const result = core.syncComputedToProperty(elementIds, keys)
 
-        if (result.acceptedIds.length !== updates.length) {
+        if (result.acceptedIds.length !== elementIds.length) {
           throw new Error('Member movement rejected')
         }
       })

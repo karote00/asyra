@@ -1,6 +1,6 @@
 import factory from '@asyra/factory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import core, { runTransaction } from '@asyra/core'
+import core from '@asyra/core'
 import { Render, renderSceneTreeStore } from '@asyra/render'
 import { applyPreset } from '../preset.js'
 import { PresetProfiles, PresetDefaults } from '../constants.js'
@@ -92,6 +92,25 @@ afterEach(async () => {
 })
 
 describe('Preset complete Core handoff', () => {
+  it('keeps profile installation closed while ordinary registrations remain open', async () => {
+    await start(document.createElement('div'))
+    expect(core.isCompositionOpen()).toBe(true)
+    expect(core.isStartupOpen()).toBe(false)
+    expect(() =>
+      applyPreset(core, {
+        profile: PresetProfiles.CUSTOM,
+        defaults: [PresetDefaults.INPUT]
+      })
+    ).toThrow('unstarted Core')
+    const action = core.defineFeature('runtime-action', undefined, {
+      api: { read: () => 42 }
+    })
+
+    expect(action.api.read()).toBe(42)
+    expect(action.dispose()).toBe(true)
+    expect(() => core.getFeature('runtime-action')).toThrow()
+  })
+
   it('installs the advertised custom input events and properties without a renderer', () => {
     const descriptor = PresetCatalog.defaults.find(
       (entry) => entry.id === PresetDefaults.INPUT
@@ -292,6 +311,51 @@ it('delivers detached App presentation settings to the deferred concrete owner',
   await first.resetRuntime()
 })
 
+it('keeps spatial options frozen when composing a custom pointer mode', async () => {
+  applyPreset(core, {
+    profile: PresetProfiles['3D'],
+    defaults: [PresetDefaults.INPUT],
+    enginePointerEvents: 'move',
+    spatial: { softwareShadowFallback: false }
+  })
+  core.load(empty)
+  await core.start(document.createElement('div'), { width: 100, height: 100 })
+  const options = spatial.options.at(-1)
+
+  expect(options).toEqual({
+    enginePointerEvents: 'move',
+    softwareShadowFallback: false
+  })
+  expect(Object.isFrozen(options)).toBe(true)
+  await core.resetRuntime()
+})
+
+it('publishes the final preview without computing selection properties twice', async () => {
+  applyPreset(core, {
+    profile: PresetProfiles['2D'],
+    defaults: [PresetDefaults.UI_CONTEXT]
+  })
+  await start(document.createElement('div'))
+  const ui = core.getPresetDependencies().uiContext
+  const recompute = vi.spyOn(ui, 'recomputeSelectionProperties')
+
+  core.runTransaction(() => {
+    const preview = core.beginSelectionPreview('element')
+
+    preview.update(['right'])
+    preview.update(['left', 'right'])
+    preview.update(['left'])
+    expect(recompute).toHaveBeenCalledTimes(3)
+    preview.commit()
+  })
+  expect(recompute).toHaveBeenCalledTimes(3)
+  expect(ui.get('elementSelection')).toEqual(new Set(['left']))
+  core.runTransaction(() => core.selectElements(['left', 'right']))
+  expect(recompute).toHaveBeenCalledTimes(4)
+  core.runTransaction(() => core.selectElements([]))
+  expect(recompute).toHaveBeenCalledTimes(5)
+})
+
 it('keeps the planar selection outline out of UI Context registration', async () => {
   applyPreset(core, {
     profile: PresetProfiles['2D'],
@@ -353,7 +417,7 @@ it('projects a spatial edit once through the canonical applied changes owner', a
   })
   first.load(empty)
   await first.start(document.createElement('div'), { width: 100, height: 100 })
-  const id = runTransaction(() =>
+  const id = core.runTransaction(() =>
     first.createElement({ type: 'spatial-test-item' })
   )
   const { sceneTree } = first.getPresetDependencies()
@@ -363,7 +427,7 @@ it('projects a spatial edit once through the canonical applied changes owner', a
     'projectLocalComputedDataFromPropertyIds'
   )
 
-  runTransaction(() =>
+  core.runTransaction(() =>
     first.updateElementProperties(
       [{ elementId: id, values: { position: [1, 2, 3] } }],
       { sharedDelivery: 'immediate' }
@@ -398,7 +462,9 @@ it('projects applied fields once and preserves unrelated live values through rep
   })
   core.load(empty)
   await start(document.createElement('div'))
-  const id = runTransaction(() => core.createElement({ type: 'test-item' }))
+  const id = core.runTransaction(() =>
+    core.createElement({ type: 'test-item' })
+  )
   const { sceneTree } = core.getPresetDependencies()
   const detail = vi.spyOn(sceneTree, 'projectLocalComputedDataFromChanges')
   const full = vi.spyOn(sceneTree, 'projectLocalComputedDataFromPropertyIds')
@@ -409,7 +475,7 @@ it('projects applied fields once and preserves unrelated live values through rep
   const read = () => core.getElementComputedData(id, ['x', 'y'])
 
   expect(read()).toEqual({ x: 0, y: 99 })
-  runTransaction(() =>
+  core.runTransaction(() =>
     core.updateElementProperties([{ elementId: id, values: { x: 5 } }], {
       sharedDelivery: 'immediate'
     })
@@ -423,4 +489,57 @@ it('projects applied fields once and preserves unrelated live values through rep
   factory.redo()
   expect(read()).toEqual({ x: 5, y: 99 })
   expect(full).not.toHaveBeenCalled()
+})
+
+it('delivers ordered ranked previews once without requesting mutable copies until commit', async () => {
+  applyPreset(core, {
+    profile: PresetProfiles['2D'],
+    defaults: [PresetDefaults.UI_CONTEXT]
+  })
+  await start(document.createElement('div'))
+  const selection = core.getSelection('element')
+
+  if (!selection) {
+    throw new Error('Expected element selection')
+  }
+
+  const ui = core.getPresetDependencies().uiContext
+  const recompute = vi.spyOn(ui, 'recomputeSelectionProperties')
+  const reads = vi.spyOn(selection, 'getSelectedIds')
+
+  const read = () => ui.get<Set<string>>('elementSelection')
+
+  const resolve = (id: string) => id
+
+  const depth = core.getUndoHistoryDepth()
+
+  core.runTransaction(() => {
+    const preview = core.beginSelectionPreview('element')
+
+    reads.mockClear()
+    preview.updateRanked(
+      { reset: true, added: [{ rank: 1, id: 'right' }], removed: [] },
+      resolve
+    )
+    const first = read()
+
+    preview.updateRanked(
+      { reset: false, added: [{ rank: 0, id: 'left' }], removed: [] },
+      resolve
+    )
+    expect(first?.has('left')).toBe(false)
+    expect(read()?.has('left')).toBe(true)
+    expect(recompute).toHaveBeenCalledTimes(2)
+    expect(reads.mock.calls).not.toContainEqual([])
+    expect(core.getUndoHistoryDepth()).toBe(depth)
+    preview.commit()
+  })
+  expect(recompute).toHaveBeenCalledTimes(2)
+  expect(core.getUndoHistoryDepth()).toBe(depth + 1)
+  expect([...selection.getSelectedIds()]).toEqual(['left', 'right'])
+  expect([...(read() ?? [])]).toEqual(['left', 'right'])
+  factory.undo()
+  expect(selection.getSelectedIds().size).toBe(0)
+  factory.redo()
+  expect([...(read() ?? [])]).toEqual(['left', 'right'])
 })

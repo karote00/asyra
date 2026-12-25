@@ -1,3 +1,45 @@
+## 2026-12-24 - Share command and session input dispatch
+
+One-shot commands and session starts now share priority, exclusivity and
+one transaction in either registration order. An eligible immediate command
+can schedule the shared start. Disabling a participant preserves a session
+it already joined. A command on an unclaimed phase keeps its execution mode.
+Execution handlers sharing an event must agree on mode.
+
+Feature System keeps mapped input values from receipt and reads the remaining
+context once at dispatch. Direct System Context callers can pass a set of
+keys to exclude from a snapshot.
+
+## 2026-12-24 - Settle interrupted pointer sessions
+
+A matching `pointercancel` now completes the drag transaction through its
+existing cancellation policy, even when the start is still queued. Input
+mappings can subscribe through `raw.onPointerCancel` to release their own
+transient state.
+
+## 2026-12-24 - Separate Core startup configuration from registration
+
+`core.isCompositionOpen()` now returns true again at readiness. Apps using
+that query to guard initialization should use `core.isStartupOpen()` instead.
+Preset installation, renderer selection and provider binding still require
+an unstarted Core. The same registration graph handles changes before startup
+and on a running Core, with existing resource and relation checks.
+
+The Core root and contracts entry points no longer forward other packages'
+exports. Use `core.defineFeature`, `core.getFeature`, `core.runTransaction` and
+`core.setFeatureInteractionEnabled` on the receiving instance. Declare direct
+dependencies for helpers from other packages, including `keyMap` from
+`@asyra/input-system`. Use `core.subscribeToRegistrationChanges` for graph updates.
+
+Use `core.getFeatureInteraction` and `core.updateFeatureInteraction` to read
+and adjust input priority and exclusivity. Changes apply to the next execution
+or session start. Use `core.setRenderLayerOrder` to reorder a visual layer
+without replacing its container or callbacks.
+
+Active Features block removal during preflight. Old disposal handles cannot
+remove a subsequent registration. Structural changes preserve definitions used
+by live or replay-retained instances. See the [Core contract](../../packages/core.md).
+
 ## 2026-12-18 - Route CI once and verify local browser evidence before delivery
 
 Repeated change detection and broad test commands made small PR updates repeat

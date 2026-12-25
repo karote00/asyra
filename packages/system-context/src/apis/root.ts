@@ -22,10 +22,14 @@ const cloneManagedValue = <T>(value: T): T => {
 }
 
 export const createRootAPIs = (deps: HandlerDeps): RootAPIs => ({
-  getSystemContextSnapshot(): SystemContextSnapshot {
+  getSystemContextSnapshot(
+    exclude?: ReadonlySet<string>
+  ): SystemContextSnapshot {
     return deps.managedPropertyState.getAllKeys().reduce(
       (snapshot, key) => {
-        snapshot[key] = cloneManagedValue(deps.managedPropertyState.get(key))
+        if (!exclude?.has(key)) {
+          snapshot[key] = cloneManagedValue(deps.managedPropertyState.get(key))
+        }
 
         return snapshot
       },

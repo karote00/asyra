@@ -1,7 +1,7 @@
 import { toolKeys } from './toolbar/tool-button'
 import { bindWorkspaceContainer } from './workspace/dom'
 import { WorkspaceLayoutContext } from './workspace/ui-parts'
-import { InspectorTemplates } from './properties/inspector-template'
+import { InspectorTemplates } from './properties/inspector-context'
 import type { ContextType } from 'react'
 import { createInspectorRows } from './workspace/inspector-rows'
 import { registerWorkspaceNodes } from './workspace/register-nodes'
@@ -24,7 +24,7 @@ import {
   prepareDesignElementEdit,
   type DesignElementEdit
 } from './common-apis/design-edit'
-import { runTransaction } from '@asyra/core'
+
 import { groupCommandFeature } from './features/group-elements'
 import { PrimaryToolType } from './constants'
 import { resetCollaborationDocument } from './collaboration/lifecycle'
@@ -284,7 +284,7 @@ export function mount(options: WorkspaceOptions) {
     updateElement: (request: DesignElementEdit) => {
       const apply = prepareDesignElementEdit(request)
 
-      return runTransaction(apply).status === 'complete'
+      return core.runTransaction(apply).status === 'complete'
     },
 
     getSelection: selectionApis.getSelectedIds,

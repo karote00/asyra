@@ -115,6 +115,7 @@ describe('optional collaboration composition', () => {
       outputs: ['dist/**'],
       dependsOn: [
         '@asyra/factory#build:factory',
+        '@asyra/reactive-events#build:reactive-events',
         '@asyra/utils#build:utils',
         '@asyra/core#build:core'
       ]

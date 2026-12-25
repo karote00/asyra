@@ -1,4 +1,4 @@
-import type { EventDefinition } from '@asyra/core'
+import type { EventDefinition } from '@asyra/reactive-events'
 import { PresetEventDefinitions } from './preset-event-names.js'
 import type { PresetCoreAPIs } from '../types.js'
 import { createCleanupReporter } from '../cleanup-reporter.js'

@@ -37,12 +37,23 @@ test('compares public property routing while preserving full BIM gesture cancell
       return { id, position: row.member.position, shape: row.shape }
     })
     const history = core.getUndoHistoryDepth()
-    const originalUpdate = core.updateElementProperties
+    const originalUpdate = core.syncComputedToProperty
     const originalTargets = scene.resolveElementPropertyTargets
     const originalBindings = scene.resolveElementPropertyBindings
     const results = []
 
-    for (const route of ['values', 'targets'] as const) {
+    const samples = (ids: readonly string[], keys: readonly string[]) =>
+      ids.map((elementId) => {
+        const values = core.getElementComputedData(elementId, keys)
+
+        if (!values) {
+          throw new Error('Missing movement member')
+        }
+
+        return { elementId, values }
+      })
+
+    for (const route of ['computed', 'values', 'targets'] as const) {
       if (!(await r.actions.beginGesture(point, hit.hit.elementId))) {
         throw new Error('Movement session did not start')
       }
@@ -63,12 +74,18 @@ test('compares public property routing while preserving full BIM gesture cancell
         return originalBindings.apply(this, args)
       }
 
-      core.updateElementProperties = (updates, options) => {
+      core.syncComputedToProperty = (ids, keys, options) => {
         const start = performance.now()
 
         try {
+          if (route === 'computed') {
+            return originalUpdate.call(core, ids, keys, options)
+          }
+
+          const updates = samples(ids, keys)
+
           if (route === 'values') {
-            return originalUpdate.call(core, updates, options)
+            return core.updateElementProperties(updates, options)
           }
 
           return core.updateElementPropertyTargets(
@@ -123,7 +140,7 @@ test('compares public property routing while preserving full BIM gesture cancell
           ({ id, shape }) => r.model.rows.get(id)?.shape === shape
         )
       } finally {
-        core.updateElementProperties = originalUpdate
+        core.syncComputedToProperty = originalUpdate
         scene.resolveElementPropertyTargets = originalTargets
         scene.resolveElementPropertyBindings = originalBindings
         await r.actions.finishGesture(false)
@@ -157,7 +174,8 @@ test('compares public property routing while preserving full BIM gesture cancell
     const unsubscribe = core.subscribeToSharedPublication(() => publications++)
     const beforeRelease = window.renderCounters.elementUpdates
 
-    core.updateElementProperties = (updates, options) => {
+    core.syncComputedToProperty = (ids, keys, options) => {
+      const updates = samples(ids, keys)
       const invalid = updates.map((update, index) =>
         index === updates.length - 1
           ? { ...update, values: { x: Infinity } }
@@ -165,7 +183,7 @@ test('compares public property routing while preserving full BIM gesture cancell
       )
 
       try {
-        return originalUpdate.call(core, invalid, options)
+        return core.updateElementProperties(invalid, options)
       } catch (error) {
         rejected = true
         throw error
@@ -178,7 +196,7 @@ test('compares public property routing while preserving full BIM gesture cancell
     } catch {
       // The assertion below requires rejection by Core, not an unrelated session error.
     } finally {
-      core.updateElementProperties = originalUpdate
+      core.syncComputedToProperty = originalUpdate
       await r.actions.finishGesture(false)
       unsubscribe()
     }

@@ -32,6 +32,8 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
 
 - Input-system publishes normalized events; it does not choose business outcomes.
 - Key maps should be configurable by app domain.
+- A failed `registerKeyCombinations` call removes only the mappings it added.
+  Existing mappings keep their identity and the caller can retry the batch.
 - Left, middle and right down/move/up use the same PointerKey registry.
   Bind a pressed button and its move key to a drag update. A combination may
   set a nonnegative finite `dragThreshold` in CSS pixels (default 3). At or
@@ -39,6 +41,14 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
   eligible until release, lost capture, pointer cancellation or detach. Measure
   from the press in client space independently of zoom. Hover stays independent.
   Route supported phases through Input System before considering native glue.
+- `pointerdown` identifies the primary pointer for the following mouse press.
+  Mouse mappings remain the only source of drag actions. During that press,
+  `raw.onPointerCancel?.(listener)` returns a disposer. A matching
+  `pointercancel` clears transient pointer state and notifies the press's
+  observers once. A mouse-only press accepts an untyped or mouse cancellation.
+  Normal release, lost capture, reset and detach drop observers silently.
+  Apps that map pressed or dragging flags should clear them in this callback.
+  Feature System owns session cancellation independently.
 - Wheel input delivers the native `deltaX`, `deltaY`, `deltaZ` and `deltaMode`
   together on `raw.pointer`. Units are pixels (0), lines (1) or pages (2).
   The App owns unit conversion. Other pointer events omit `deltaMode`.
@@ -118,7 +128,7 @@ and the final editor disposal releases all host commands and listeners.
 
 ## Facade Note
 
-- `keyMap` is also re-exported by `@asyra/core` for app-level convenience.
+- Import `keyMap` from `@asyra/input-system`.
 
 ## Explicit Runtime Reset
 

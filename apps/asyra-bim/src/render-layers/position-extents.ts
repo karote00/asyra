@@ -1,4 +1,4 @@
-import type { RenderGraphics } from '@asyra/core'
+import type { RenderGraphics } from '@asyra/render'
 import type { SpatialBounds } from '@asyra/preset/spatial'
 import type { MemberGeometry } from './member-geometry.js'
 
@@ -15,40 +15,43 @@ export function preparePositionExtents(
   graphics: readonly RenderGraphics[],
   members: readonly string[],
   ids: ReadonlySet<string>,
-  order: object | undefined,
-  a: number,
-  b: number
+  order: object | undefined
 ) {
   const n = members.length
   // SceneTree can replay the complete batch in reverse occurrence order.
   // Check every label and keep the bounds and group indices in sample order.
   const reverse = !!order && n > 1 && graphics[0].label !== members[0]
   const groups = new Map<string, GroupExtents>()
-  const lowA = new Float64Array(n),
-    highA = new Float64Array(n)
-  const lowB = new Float64Array(n),
-    highB = new Float64Array(n)
+  // A linear bound is available only on a live member graphic. The
+  // exact same selected sequence therefore has no group roots to resolve.
+  const selected = ids.values()
+  let leaves = ids.size === n
+  const linear = Array.from({ length: 3 }, () => ({
+    low: new Float64Array(n),
+    high: new Float64Array(n)
+  }))
 
   for (let i = 0; i < n; i++) {
     if (graphics[i].label !== members[reverse ? n - i - 1 : i]) {
       return
     }
 
-    const linear = model.linearBoundsFor(graphics[i])
+    leaves &&= selected.next().value === members[i]
+    const bounds = model.linearBoundsFor(graphics[i])
 
-    if (!linear) {
+    if (!bounds) {
       return
     }
 
-    lowA[i] = linear.min[a]
-    highA[i] = linear.max[a]
-    lowB[i] = linear.min[b]
-    highB[i] = linear.max[b]
+    for (let j = 0; j < linear.length; j++) {
+      linear[j].low[i] = bounds.min[j]
+      linear[j].high[i] = bounds.max[j]
+    }
   }
 
   let lookup: Map<string, number> | undefined
 
-  for (const id of ids) {
+  for (const id of leaves ? [] : ids) {
     const row = model.hierarchy.rows.get(id)
 
     if (!row?.group || !row.members.length) {
@@ -77,53 +80,89 @@ export function preparePositionExtents(
     groups.set(id, { members: row.members, indices, centers: [] })
   }
 
+  let bound = Object.isFrozen(graphics) ? graphics : graphics.slice()
+
   return {
-    graphics,
-    order,
     members,
     ids,
     groups,
-    a,
-    b,
+
+    bind(next: readonly RenderGraphics[], nextOrder: object | undefined) {
+      if (!nextOrder || !order || next.length !== n) {
+        return false
+      }
+
+      if (bound === next && order === nextOrder) {
+        return true
+      }
+
+      const flipped = next[0] !== bound[0]
+
+      for (let i = 0; i < n; i++) {
+        if (next[i] !== bound[flipped ? n - 1 - i : i]) {
+          return false
+        }
+      }
+
+      // Reversal preserves every binding. Realign only the geometric
+      // layout. World coordinates are supplied by the incoming fields.
+      if (flipped) {
+        for (const { low, high } of linear) {
+          low.reverse()
+          high.reverse()
+        }
+
+        for (const { indices } of groups.values()) {
+          for (let i = 0; i < indices.length; i++) {
+            indices[i] = n - 1 - indices[i]
+          }
+        }
+      }
+
+      bound = Object.isFrozen(next) ? next : next.slice()
+      order = nextOrder
+
+      return true
+    },
 
     measure(
       previous: SpatialBounds,
-      first: Float64Array,
-      second: Float64Array
+      axes: readonly number[],
+      after: readonly Float64Array[]
     ): SpatialBounds {
       const min: [number, number, number] = [...previous.min],
         max: [number, number, number] = [...previous.max]
-      let x0 = Infinity,
-        y0 = Infinity,
-        x1 = -Infinity,
-        y1 = -Infinity
 
-      for (let i = 0; i < n; i++) {
-        x0 = Math.min(x0, lowA[i] + first[i])
-        y0 = Math.min(y0, lowB[i] + second[i])
-        x1 = Math.max(x1, highA[i] + first[i])
-        y1 = Math.max(y1, highB[i] + second[i])
-      }
+      for (let j = 0; j < axes.length; j++) {
+        const axis = axes[j],
+          values = after[j],
+          { low, high } = linear[axis]
+        let start = Infinity,
+          end = -Infinity
 
-      min[a] = x0
-      min[b] = y0
-      max[a] = x1
-      max[b] = y1
-      for (const { centers, indices } of groups.values()) {
-        let left = Infinity,
-          top = Infinity,
-          right = -Infinity,
-          bottom = -Infinity
-
-        for (const i of indices) {
-          left = Math.min(left, lowA[i] + first[i])
-          top = Math.min(top, lowB[i] + second[i])
-          right = Math.max(right, highA[i] + first[i])
-          bottom = Math.max(bottom, highB[i] + second[i])
+        for (let i = 0; i < n; i++) {
+          start = Math.min(start, low[i] + values[i])
+          end = Math.max(end, high[i] + values[i])
         }
 
-        centers[a] = (left + right) / 2
-        centers[b] = (top + bottom) / 2
+        min[axis] = start
+        max[axis] = end
+        for (const { centers, indices } of groups.values()) {
+          let a = Infinity,
+            b = -Infinity
+
+          if (indices.length === n) {
+            a = start
+            b = end
+          } else {
+            for (const i of indices) {
+              a = Math.min(a, low[i] + values[i])
+              b = Math.max(b, high[i] + values[i])
+            }
+          }
+
+          centers[axis] = (a + b) / 2
+        }
       }
 
       return { min, max }

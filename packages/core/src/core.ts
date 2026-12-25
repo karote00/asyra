@@ -25,8 +25,6 @@ import props, {
   commitDeclarativePropertyTypeDefinition,
   getDeclarativePropertyTypeDefinition,
   PropsManager,
-  getPropertyComponent,
-  getPropertySchema,
   registerPropertySchema,
   registerPropertyComponent,
   unregisterPropertyRegistration,
@@ -76,6 +74,8 @@ import {
   eventRegistry,
   createEventRegistry,
   fileLoadComplete,
+  runTransaction,
+  runWithTransactionOwner,
   runInTransactionReplayMode,
   settleCooperativeRenderSlice
 } from '@asyra/reactive-events'
@@ -144,6 +144,12 @@ import {
   type UnregisterRegistrationSuccess
 } from '@asyra/utils'
 
+import {
+  validatePropertyAlias,
+  validatePropertyChild,
+  validatePropertyRelations
+} from './property-relations.js'
+
 interface CoreDeps {
   eventRegistry?: typeof eventRegistry
   featureSystem?: FeatureSystem
@@ -201,7 +207,7 @@ class Core implements CoreAPIs {
 
   private loadDiagnosticsHooks: LoadDiagnosticsHook[] = []
 
-  private compositionOpen = true
+  private startupPhase: 'initial' | 'starting' | 'ready' | 'failed' = 'initial'
 
   private propertyTypeRedefinitionInProgress = false
 
@@ -212,7 +218,7 @@ class Core implements CoreAPIs {
   private readonly dataChannelObservers: dataChannelObserver.DataChannelObserverRegistry
 
   private readonly registrationGraph = new RegistrationGraph({
-    isCompositionOpen: () => this.compositionOpen
+    isCompositionOpen: () => this.isCompositionOpen()
   })
 
   private collaborationSession: CoreCollaborationSession | null = null
@@ -238,6 +244,8 @@ class Core implements CoreAPIs {
 
   setupInputSystem!: InputSystemAPIs['setupInputSystem']
 
+  getElementChangesInBounds!: RenderAPIs['getElementChangesInBounds']
+
   getElementIdsInBounds!: RenderAPIs['getElementIdsInBounds']
 
   suspendElementPresentation!: RenderAPIs['suspendElementPresentation']
@@ -255,6 +263,8 @@ class Core implements CoreAPIs {
   registerRenderLayer!: RenderAPIs['registerRenderLayer']
 
   unregisterRenderLayer!: RenderAPIs['unregisterRenderLayer']
+
+  setRenderLayerOrder!: RenderAPIs['setRenderLayerOrder']
 
   createRenderGradientFillStyle!: RenderAPIs['createRenderGradientFillStyle']
 
@@ -295,6 +305,8 @@ class Core implements CoreAPIs {
   detachElementPropertyTargets!: CoreAPIs['detachElementPropertyTargets']
 
   shareElementPropertyTargets!: CoreAPIs['shareElementPropertyTargets']
+
+  syncComputedToProperty!: CoreAPIs['syncComputedToProperty']
 
   updateElementProperties!: CoreAPIs['updateElementProperties']
 
@@ -356,6 +368,8 @@ class Core implements CoreAPIs {
 
   isContainerType!: SceneTreeAPIs['isContainerType']
 
+  beginSelectionPreview!: ElementSelectionActionAPIs['beginSelectionPreview']
+
   selectByChannel!: ElementSelectionActionAPIs['selectByChannel']
 
   selectElements!: ElementSelectionActionAPIs['selectElements']
@@ -364,9 +378,11 @@ class Core implements CoreAPIs {
 
   selectVectorSegments!: ElementSelectionActionAPIs['selectVectorSegments']
 
-  initFeatureSystem!: FeatureSystemAPIs['initFeatureSystem']
-
   getSessionManager!: FeatureSystemAPIs['getSessionManager']
+
+  getFeatureInteraction!: FeatureSystemAPIs['getFeatureInteraction']
+
+  updateFeatureInteraction!: FeatureSystemAPIs['updateFeatureInteraction']
 
   invokeFeatureTask!: FeatureSystemAPIs['invokeFeatureTask']
 
@@ -437,6 +453,21 @@ class Core implements CoreAPIs {
 
     Object.assign(this, apis as CoreAPIs)
 
+    const registerLayer = this.registerRenderLayer
+
+    this.registerRenderLayer = (registration, options) => {
+      this.assertCompositionOpen('register-node')
+      registerLayer(registration, options)
+    }
+
+    const unregisterLayer = this.unregisterRenderLayer
+
+    this.unregisterRenderLayer = (name) => {
+      this.assertResourceReleaseAllowed()
+
+      return unregisterLayer(name)
+    }
+
     const setSystemProperty = this.setSystemProperty
 
     this.setSystemProperty = ((key, value) => {
@@ -444,6 +475,15 @@ class Core implements CoreAPIs {
       deps.render.requestRender()
     }) as SystemManagedPropertyAPIs['setSystemProperty']
 
+    const registerSystemProperty = this.registerSystemProperty
+
+    this.registerSystemProperty = (key, value, options) => {
+      this.assertCompositionOpen('register-node')
+
+      return registerSystemProperty(key, value, options)
+    }
+
+    this.defineSystemProperty = this.registerSystemProperty
     const unregisterSystemProperty = this.unregisterSystemProperty
 
     this.unregisterSystemProperty = ((key) => {
@@ -710,7 +750,7 @@ class Core implements CoreAPIs {
 
   /** Set an advanced full renderer replacement before startup. */
   setRenderer(renderer: IRenderer): void {
-    this.assertCompositionOpen('register-node')
+    this.assertRendererConfigurable('register-node')
     this.renderer = renderer
   }
 
@@ -767,16 +807,12 @@ class Core implements CoreAPIs {
   registerInputKeyCombinations(
     combinations: Record<string, InputEventCombo[]>
   ): () => void {
+    this.assertCompositionOpen('register-node')
     this.deps.inputSystem.registry.registerKeyCombinations(combinations)
     const eventNames = Object.keys(combinations)
-    let disposed = false
 
     return this.lifetime.cleanup(() => {
-      if (disposed) {
-        return
-      }
-
-      disposed = true
+      this.assertResourceReleaseAllowed()
       eventNames.forEach((eventName) => {
         this.deps.inputSystem.registry.unregister(eventName)
       })
@@ -1100,8 +1136,15 @@ class Core implements CoreAPIs {
     return this.deps.render.pickSpatialAtClientPoint(point)
   }
 
-  getElementIdAtClientPos(clientPos: { x: number; y: number }) {
-    return this.deps.render.getElementIdAtClientPos(clientPos)
+  /** Indexed picking can prune ineligible branches before the engine resolves the first hit. */
+  getElementIdAtClientPos(
+    clientPos: { x: number; y: number },
+    includeIndexedBranch?: (id: string) => boolean
+  ) {
+    return this.deps.render.getElementIdAtClientPos(
+      clientPos,
+      includeIndexedBranch
+    )
   }
 
   workspaceToElementLocal(
@@ -1156,7 +1199,7 @@ class Core implements CoreAPIs {
       summary?: {
         readonly order: object
         readonly keys: readonly string[]
-        readonly translation?: readonly [number, number]
+        readonly translation?: readonly number[]
       }
     ) => void
   ): () => void {
@@ -1175,7 +1218,7 @@ class Core implements CoreAPIs {
           subscriber(events, {
             order,
             keys: [...keys],
-            translation: translation && [translation[0], translation[1]]
+            translation: translation && [...translation]
           })
 
           return
@@ -1331,7 +1374,7 @@ class Core implements CoreAPIs {
   setRenderEngineProvider(
     provider: RenderEngineProvider
   ): RenderEngineProviderCleanup {
-    this.assertCompositionOpen('register-node')
+    this.assertRendererConfigurable('register-node')
     if (this.renderEngineProviderToken) {
       throw new Error('Core render engine provider is already configured')
     }
@@ -1346,7 +1389,7 @@ class Core implements CoreAPIs {
         return
       }
 
-      this.assertCompositionOpen('unregister-registration')
+      this.assertRendererConfigurable('unregister-registration')
       renderCleanup()
       this.renderEngineProviderToken = null
     }
@@ -1356,17 +1399,42 @@ class Core implements CoreAPIs {
     return this.renderEngineProviderToken !== null
   }
 
+  isStartupOpen(): boolean {
+    return this.lifetime.state === 'active' && this.startupPhase === 'initial'
+  }
+
   isCompositionOpen(): boolean {
-    return this.compositionOpen
+    return (
+      this.lifetime.state === 'active' &&
+      (this.startupPhase === 'initial' || this.startupPhase === 'ready')
+    )
+  }
+
+  private assertRendererConfigurable(
+    operation: RegistrationGraphOperation
+  ): void {
+    if (!this.isStartupOpen()) {
+      throw new RegistrationRelationError({
+        ok: false,
+        code: 'COMPOSITION_CLOSED',
+        operation,
+        message: 'Renderer configuration requires an unstarted Core'
+      })
+    }
+
+    this.assertCompositionOpen(operation)
   }
 
   registerDataChannelObserver<TChange = unknown>(
     registration: DataChannelObserverRegistration<TChange>
   ): void {
+    this.assertCompositionOpen('register-node')
     this.dataChannelObservers.register(registration)
   }
 
   unregisterDataChannelObserver(name: string): boolean {
+    this.assertResourceReleaseAllowed()
+
     return this.dataChannelObservers.unregister(name)
   }
 
@@ -1374,12 +1442,15 @@ class Core implements CoreAPIs {
     name: Parameters<Factory['registerSharedDataChannel']>[0],
     channel: Parameters<Factory['registerSharedDataChannel']>[1]
   ): void {
+    this.assertCompositionOpen('register-node')
     this.deps.factory.registerSharedDataChannel(name, channel)
   }
 
   unregisterSharedDataChannel(
     name: Parameters<Factory['unregisterSharedDataChannel']>[0]
   ): boolean {
+    this.assertResourceReleaseAllowed()
+
     return this.deps.factory.unregisterSharedDataChannel(name)
   }
 
@@ -1469,15 +1540,20 @@ class Core implements CoreAPIs {
       })
     }
 
-    this.compositionOpen = false
-    this.registrationGraph.validateRelations()
-    this.validateRedefinedPropertyRelations()
+    if (this.startupPhase === 'starting') {
+      throw new Error('Core startup is already in progress')
+    }
+
+    this.startupPhase = 'starting'
 
     const renderer = this.renderer
     const collaborationSession = this.collaborationSession
     let collaborationLoadSource: DocumentLoadSource | undefined
 
     try {
+      this.registrationGraph.validateRelations()
+      this.validateRedefinedPropertyRelations()
+
       // Phase 1: Prepare the optional app-owned collaboration session.
       const preparation = await collaborationSession?.prepare(
         this.createCollaborationBridge()
@@ -1519,18 +1595,27 @@ class Core implements CoreAPIs {
       await this.loadFromSource(collaborationLoadSource ?? this.loadSource)
 
       // Phase 4: Initialize features.
-      this.initFeatureSystem({
-        render: this.deps.render,
-        inputSystem: this.deps.inputSystem,
-        systemContext: this.deps.systemContext
-      })
+      const { featureSystem, render, inputSystem, systemContext } = this.deps
+
+      featureSystem.setCorePackages(
+        { render, inputSystem, systemContext },
+        (name) => {
+          const ref = { kind: 'feature', key: name }
+
+          if (this.registrationGraph.getRegistration(ref)) {
+            this.registrationGraph.rollbackUnavailable(ref)
+          }
+        }
+      )
 
       // Phase 5: Apply the collaboration tail and activate live transport.
       await collaborationSession?.activate()
 
       // Phase 6: Notify ready only after the complete runtime is active.
+      this.startupPhase = 'ready'
       this.renderIsReady()
     } catch (error) {
+      this.startupPhase = 'failed'
       if (this.collaborationSession === collaborationSession) {
         this.collaborationSession = null
       }
@@ -1557,6 +1642,7 @@ class Core implements CoreAPIs {
   registerEvent<TPayload = unknown, TOptions = unknown>(
     event: string | EventDefinition<TPayload, TOptions>
   ) {
+    this.assertCompositionOpen('register-node')
     const registration = this.deps.eventRegistry.register(event)
 
     this.ownedEvents.set(
@@ -1583,6 +1669,7 @@ class Core implements CoreAPIs {
   }
 
   unregisterEvent(event: string | EventDefinition): boolean {
+    this.assertResourceReleaseAllowed()
     this.ownedEvents.delete(typeof event === 'string' ? event : event.eventName)
 
     return this.deps.eventRegistry.unregister(event)
@@ -1631,7 +1718,7 @@ class Core implements CoreAPIs {
     const source = { kind: 'property', key: schema.type }
 
     if (
-      getPropertySchema(schema.type) ||
+      this.getPropertySchema(schema.type) ||
       this.registrationGraph.hasPendingCleanup(source)
     ) {
       this.registrationConflict(
@@ -1641,13 +1728,13 @@ class Core implements CoreAPIs {
     }
 
     this.preflightRegistrationDefinition(source, registration)
-    registerPropertySchema(schema, options)
+    this.deps.props.registries.schemas.register(schema, options)
     this.ensurePropertyNode(schema.type, registration)
     this.defineRegistrationRelations(source, registration)
   }
 
   getPropertySchema(type: string) {
-    return getPropertySchema(type)
+    return this.deps.props.registries.schemas.get(type)
   }
 
   definePropertyComponent(
@@ -1657,7 +1744,7 @@ class Core implements CoreAPIs {
     const source = { kind: 'property', key: definition.type }
 
     if (
-      getPropertyComponent(definition.type) ||
+      this.getPropertyComponent(definition.type) ||
       this.registrationGraph.hasPendingCleanup(source)
     ) {
       this.registrationConflict(
@@ -1676,7 +1763,7 @@ class Core implements CoreAPIs {
     if (
       'children' in definition &&
       definition.children &&
-      !getPropertyComponent(definition.children.childType)
+      !this.getPropertyComponent(definition.children.childType)
     ) {
       throw new RegistrationRelationError({
         ok: false,
@@ -1699,7 +1786,10 @@ class Core implements CoreAPIs {
       )
     }
 
-    const Constructor = definePropertyComponentRuntime(definition)
+    const Constructor = definePropertyComponentRuntime(
+      definition,
+      this.deps.props
+    )
 
     this.ensurePropertyNode(definition.type, definition.registration)
     if ('children' in definition && definition.children) {
@@ -1728,7 +1818,7 @@ class Core implements CoreAPIs {
     const source = { kind: 'property', key: type }
 
     if (
-      getPropertyComponent(type) ||
+      this.getPropertyComponent(type) ||
       this.registrationGraph.hasPendingCleanup(source)
     ) {
       this.registrationConflict(
@@ -1737,12 +1827,12 @@ class Core implements CoreAPIs {
       )
     }
 
-    registerPropertyComponent(type, component, options)
+    this.deps.props.registries.components.register(type, component, options)
     this.ensurePropertyNode(type)
   }
 
   getPropertyComponent(type: string) {
-    return getPropertyComponent(type)
+    return this.deps.props.registries.components.get(type)
   }
 
   getPropertyTypeDefinition<TFields extends object = Record<string, unknown>>(
@@ -1750,7 +1840,10 @@ class Core implements CoreAPIs {
   ): Readonly<PropertyTypeDefinition<TFields>> | undefined {
     this.assertCompositionOpen('transfer-owner', true)
 
-    return getDeclarativePropertyTypeDefinition<TFields>(type)
+    return getDeclarativePropertyTypeDefinition<TFields>(
+      type,
+      this.deps.props.registries
+    )
   }
 
   redefinePropertyType<TFields extends object = Record<string, unknown>>(
@@ -1765,7 +1858,10 @@ class Core implements CoreAPIs {
     this.propertyTypeRedefinitionInProgress = true
 
     try {
-      const current = getDeclarativePropertyTypeDefinition<TFields>(type)
+      const current = getDeclarativePropertyTypeDefinition<TFields>(
+        type,
+        this.deps.props.registries
+      )
 
       if (!current) {
         throw new PropertyTypeDefinitionError({
@@ -1782,7 +1878,16 @@ class Core implements CoreAPIs {
       const committed = commitDeclarativePropertyTypeDefinition(
         type,
         next,
-        this.deps.props
+        this.deps.props,
+        this.startupPhase === 'ready'
+          ? (candidate) =>
+              validatePropertyRelations(
+                this.registrationGraph,
+                type,
+                candidate,
+                this.deps.props
+              )
+          : undefined
       )
 
       this.registrationGraph.transferRegistrationOwner(target, {
@@ -1803,7 +1908,35 @@ class Core implements CoreAPIs {
   ) {
     this.assertCompositionOpen('unregister-registration')
 
-    return unregisterPropertyRegistration(type, this.deps.props, scope)
+    const ref = { kind: 'property', key: type }
+    const graph = this.registrationGraph
+
+    if (
+      graph.hasPendingCleanup(ref) ||
+      graph.getIncomingRelations(ref).length ||
+      graph.getOutgoingRelations(ref).length
+    ) {
+      throw new RegistrationRelationError({
+        ok: false,
+        code: 'REGISTRATION_IN_USE',
+        operation: 'unregister-registration',
+        message: `Property "${type}" requires graph-aware removal with unregisterPropertyType`,
+        registration: ref
+      })
+    }
+
+    const result = unregisterPropertyRegistration(type, this.deps.props, scope)
+
+    if (
+      result.ok &&
+      !this.getPropertyComponent(type) &&
+      !this.getPropertySchema(type) &&
+      graph.getRegistration(ref)
+    ) {
+      this.unregisterPropertyType(type)
+    }
+
+    return result
   }
 
   definePropertyChildRelation(
@@ -1815,6 +1948,17 @@ class Core implements CoreAPIs {
       relation.key,
       { kind: 'property', key: relation.childType }
     )
+    if (
+      this.startupPhase === 'ready' &&
+      this.redefinedPropertyTypes.has(parentPropertyType)
+    ) {
+      validatePropertyChild(
+        parentPropertyType,
+        relation,
+        this.getPropertyTypeDefinition(parentPropertyType)
+      )
+    }
+
     const result = definePropertyChildRelationRuntime(
       parentPropertyType,
       relation,
@@ -1858,7 +2002,7 @@ class Core implements CoreAPIs {
   getPropertyChildRelations(
     parentPropertyType: string
   ): readonly PropertyChildRelationMetadata[] {
-    return getPropertyChildRelationsRuntime(parentPropertyType)
+    return getPropertyChildRelationsRuntime(parentPropertyType, this.deps.props)
   }
 
   unregisterPropertyType(type: string): UnregisterRegistrationSuccess {
@@ -1917,8 +2061,9 @@ class Core implements CoreAPIs {
         })
       }
 
+      this.validateLiveAlias(definition.type, property)
       propertyNames.add(property.name)
-      if (!getPropertyComponent(property.type)) {
+      if (!this.getPropertyComponent(property.type)) {
         throw new RegistrationRelationError({
           ok: false,
           code: 'RELATION_TARGET_NOT_FOUND',
@@ -1945,7 +2090,11 @@ class Core implements CoreAPIs {
       ...propertyNames
     ])
 
-    defineComponentRuntime(definition, this.deps.render.strategies)
+    defineComponentRuntime(
+      definition,
+      this.deps.render.strategies,
+      this.deps.props.registries
+    )
     this.ensureComponentNode(definition.type, definition.registration)
     if (definition.renderStrategy) {
       this.ensureRenderStrategyNode(
@@ -1994,7 +2143,9 @@ class Core implements CoreAPIs {
       return unregisterComponentRuntime(
         type,
         options,
-        this.deps.render.strategies
+        this.deps.render.strategies,
+        this.deps.props.registries,
+        this.deps.sceneTree
       )
     }
 
@@ -2015,10 +2166,12 @@ class Core implements CoreAPIs {
       property.name,
       { kind: 'property', key: property.type }
     )
+    this.validateLiveAlias(componentType, property)
     const result = defineComponentPropertyRelationRuntime(
       componentType,
       property,
-      this.deps.sceneTree
+      this.deps.sceneTree,
+      this.deps.props.registries
     )
 
     this.registrationGraph.defineRelation(
@@ -2091,20 +2244,43 @@ class Core implements CoreAPIs {
       definition
     )
 
-    this.ensureFeatureNode(name, definition.registration)
+    const registry = this.deps.featureSystem.getFeatureRegistry()
+    const entry = registry.getRegistration(name)
+
+    const isCurrent = () => !!entry && registry.getRegistration(name) === entry
+
+    this.ensureFeatureNode(name, isCurrent, definition.registration)
     this.defineRegistrationRelations(source, definition.registration)
 
     return {
-      api: this.lifetime.featureAPI(registration.api),
+      api: this.lifetime.featureAPI(registration.api, registry, name),
 
       dispose: () =>
-        this.lifetime.isUsable() ? this.unregisterFeature(name) : false
+        this.isCompositionOpen() && isCurrent() && this.unregisterFeature(name)
     }
+  }
+
+  runTransaction<T>(
+    operation: () => T,
+    options?: Parameters<typeof runTransaction>[1]
+  ): T {
+    return runWithTransactionOwner(
+      this.deps.factory.getTransactionOwner(),
+      () => runTransaction(operation, options)
+    )
+  }
+
+  setFeatureInteractionEnabled(name: string, enabled: boolean): void {
+    this.deps.featureSystem
+      .getFeatureRegistry()
+      .setInteractionEnabled(name, enabled)
   }
 
   getFeature(featureName: string): FeatureAPI {
     return this.lifetime.featureAPI(
-      this.deps.featureSystem.getFeature(featureName)
+      this.deps.featureSystem.getFeature(featureName),
+      this.deps.featureSystem.getFeatureRegistry(),
+      featureName
     )
   }
 
@@ -2185,6 +2361,10 @@ class Core implements CoreAPIs {
     return this.registrationGraph.getRegistration(ref)
   }
 
+  subscribeToRegistrationChanges(listener: () => void): () => void {
+    return this.registrationGraph.subscribe(listener)
+  }
+
   getRegistrations(): readonly RegistrationNodeMetadata[] {
     return this.registrationGraph.getRegistrations()
   }
@@ -2197,6 +2377,7 @@ class Core implements CoreAPIs {
     type: Parameters<SelectionManager['register']>[0],
     selection: Parameters<SelectionManager['register']>[1]
   ): void {
+    this.assertCompositionOpen('register-node')
     this.deps.selection.register(type, selection)
   }
 
@@ -2210,6 +2391,8 @@ class Core implements CoreAPIs {
   unregisterSelection(
     type: Parameters<SelectionManager['unregister']>[0]
   ): boolean {
+    this.assertResourceReleaseAllowed()
+
     return this.deps.selection.unregister(type)
   }
 
@@ -2232,12 +2415,27 @@ class Core implements CoreAPIs {
     }
   }
 
+  private assertResourceReleaseAllowed(): void {
+    // Host resources acquired before startup still need disposal if startup fails.
+    // Graph mutations remain closed until a new runtime is created.
+    if (
+      this.lifetime.cleanupActive ||
+      (this.lifetime.state === 'active' && this.startupPhase === 'failed')
+    ) {
+      return
+    }
+
+    this.assertCompositionOpen('unregister-registration')
+  }
+
   private assertCompositionOpen(
     operation: RegistrationGraphOperation,
     allowDuringPropertyRedefinition = false
   ): void {
+    const open = this.isCompositionOpen()
+
     if (
-      this.compositionOpen &&
+      open &&
       (allowDuringPropertyRedefinition ||
         !this.propertyTypeRedefinitionInProgress)
     ) {
@@ -2246,11 +2444,11 @@ class Core implements CoreAPIs {
 
     throw new RegistrationRelationError({
       ok: false,
-      code: this.compositionOpen ? 'UNREGISTER_FAILED' : 'COMPOSITION_CLOSED',
+      code: open ? 'UNREGISTER_FAILED' : 'COMPOSITION_CLOSED',
       operation,
-      message: this.compositionOpen
+      message: open
         ? 'Registration mutation is blocked while a property type redefinition is in progress'
-        : 'Registration composition is permanently closed'
+        : 'Registration composition is closed'
     })
   }
 
@@ -2282,106 +2480,30 @@ class Core implements CoreAPIs {
 
   private validateRedefinedPropertyRelations(): void {
     this.redefinedPropertyTypes.forEach((type) => {
-      const target = { kind: 'property', key: type }
-      const definition = getDeclarativePropertyTypeDefinition(type)
-
-      if (!definition) {
-        this.failStructuralPropertyRelation(
-          target,
-          type,
-          target,
-          `Redefined property type "${type}" is no longer registered`
-        )
-      }
-
-      const fieldsByKey = new Map(
-        definition.fields.map((field) => [field.key, field])
+      validatePropertyRelations(
+        this.registrationGraph,
+        type,
+        getDeclarativePropertyTypeDefinition(type, this.deps.props.registries),
+        this.deps.props
       )
-      const dynamicReservedKeys = new Set([
-        'id',
-        'type',
-        ...definition.fields.map((field) => field.key),
-        ...definition.dynamicReservedKeys
-      ])
-
-      const aliasIsProjected = (alias: string) => {
-        const field = fieldsByKey.get(alias)
-
-        if (field) {
-          return field.project
-        }
-
-        return definition.allowDynamicKeys && !dynamicReservedKeys.has(alias)
-      }
-
-      this.registrationGraph
-        .getIncomingRelations(target)
-        .forEach((relation) => {
-          if (relation.source.kind !== 'component') {
-            return
-          }
-
-          const componentRelation = getComponentPropertyRelationsRuntime(
-            relation.source.key
-          ).find(
-            (candidate) =>
-              candidate.name === relation.name &&
-              candidate.property.type === type
-          )
-
-          if (!componentRelation) {
-            this.failStructuralPropertyRelation(
-              relation.source,
-              relation.name,
-              target,
-              `Component property relation "${relation.source.key}/${relation.name}" no longer resolves to "${type}"`
-            )
-          }
-
-          componentRelation.property.alias?.forEach((alias) => {
-            if (aliasIsProjected(alias)) {
-              return
-            }
-
-            this.failStructuralPropertyRelation(
-              relation.source,
-              relation.name,
-              target,
-              `Component property alias "${relation.source.key}/${relation.name}.${alias}" is not projected by "${type}"`
-            )
-          })
-        })
-
-      getPropertyChildRelationsRuntime(type).forEach((relation) => {
-        if (fieldsByKey.get(relation.key)?.project) {
-          return
-        }
-
-        this.failStructuralPropertyRelation(
-          relation.source,
-          relation.name,
-          relation.target,
-          `Property child key "${type}.${relation.key}" is not projected by its redefined type`
-        )
-      })
     })
   }
 
-  private failStructuralPropertyRelation(
-    source: RegistrationRef,
-    relationName: string,
-    target: RegistrationRef,
-    message: string
-  ): never {
-    throw new RegistrationRelationError({
-      ok: false,
-      code: 'DANGLING_RELATION',
-      operation: 'validate-relations',
-      message,
-      source,
-      relationName,
-      target
-    })
+  private validateLiveAlias(
+    componentType: string,
+    property: ComponentDefinition['properties'][number]
+  ): void {
+    if (
+      this.startupPhase === 'ready' &&
+      property.alias?.length &&
+      this.redefinedPropertyTypes.has(property.type)
+    ) {
+      validatePropertyAlias(
+        componentType,
+        property,
+        this.getPropertyTypeDefinition(property.type)
+      )
+    }
   }
 
   private registrationConflict(
@@ -2592,7 +2714,10 @@ class Core implements CoreAPIs {
       ref: { kind: 'property', key: type },
       owner: registration?.owner,
       handlers: {
-        isPresent: () => Boolean(getPropertyComponent(type)),
+        isPresent: () =>
+          Boolean(
+            this.getPropertyComponent(type) || this.getPropertySchema(type)
+          ),
 
         preflightUnregister: () => this.assertPropertyTypeUnused(type),
 
@@ -2611,7 +2736,14 @@ class Core implements CoreAPIs {
           key: `property:${type}`,
 
           dispose: () => {
-            unregisterPropertyRegistration(type, this.deps.props, 'all')
+            if (
+              this.getPropertySchema(type) ||
+              this.getPropertyComponent(type)
+            ) {
+              unregisterPropertyRegistration(type, this.deps.props, 'all')
+            }
+
+            this.redefinedPropertyTypes.delete(type)
           }
         }
       ]
@@ -2660,20 +2792,29 @@ class Core implements CoreAPIs {
 
   private ensureFeatureNode(
     name: string,
+    isCurrent: () => boolean,
     registration?: RegistrationDefinitionMetadata
   ): void {
     this.registrationGraph.registerNode({
       ref: { kind: 'feature', key: name },
       owner: registration?.owner,
       handlers: {
-        isPresent: () => this.deps.featureSystem.getFeatureRegistry().has(name)
+        isPresent: isCurrent,
+
+        preflightUnregister: () => {
+          if (isCurrent()) {
+            this.deps.featureSystem.assertFeatureRemovable(name)
+          }
+        }
       },
       resources: [
         {
           key: `feature:${name}`,
 
           dispose: () => {
-            this.deps.featureSystem.unregisterFeature(name)
+            if (isCurrent()) {
+              this.deps.featureSystem.unregisterFeature(name)
+            }
           }
         }
       ]
@@ -2742,13 +2883,8 @@ class Core implements CoreAPIs {
   }
 
   private assertComponentTypeUnused(type: string): void {
-    const activeIds: string[] = []
+    const activeIds = this.deps.sceneTree.getElementIdsByType(type)
 
-    this.deps.sceneTree.getAllElements().forEach((element) => {
-      if (element.get('type') === type) {
-        activeIds.push(element.get('id'))
-      }
-    })
     if (activeIds.length === 0) {
       return
     }

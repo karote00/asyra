@@ -1,7 +1,11 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('../../../controllers/selection-hover', () => ({
+  updateSelectionHover: mocks.updateSelectionHover
+}))
 const mocks = vi.hoisted(() => ({
+  updateSelectionHover: vi.fn(),
   defineFeature: vi.fn(
     (
       _name: string,
@@ -24,9 +28,9 @@ const mocks = vi.hoisted(() => ({
   updateHoveredElementId: vi.fn()
 }))
 
-vi.mock('@asyra/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@asyra/core')>()),
-  defineFeature: mocks.defineFeature
+vi.mock('@asyra/core', async (original) => ({
+  ...(await original<typeof import('@asyra/core')>()),
+  default: { defineFeature: mocks.defineFeature }
 }))
 
 vi.mock('../../../common-apis', () => ({
@@ -42,11 +46,13 @@ vi.mock('../../../common-apis', () => ({
 }))
 
 vi.mock('../../../controllers/canvas-hierarchy-target', () => ({
+  clearCanvasHit: vi.fn(),
+  sampleCanvasHit: mocks.getRenderElementIdAtClientPos,
   resolveCanvasHierarchyTargetAtClientPos: mocks.resolveAtClientPos,
   resolveCurrentCanvasHierarchyTarget: mocks.resolveCurrent
 }))
 
-import { FeatureNames } from '../../../constants'
+import { FeatureNames, PrimaryToolType } from '../../../constants'
 import '..'
 
 const getFeatureDefinition = (featureName: string) => {
@@ -68,12 +74,69 @@ const hoverElementRenderHoverFeatureDefinition = getFeatureDefinition(
   `${FeatureNames.HOVER_ELEMENT}.render.hover`
 )
 
+const renderLeave = getFeatureDefinition(
+  `${FeatureNames.HOVER_ELEMENT}.render.leave`
+)
+
 describe('canvas hierarchy hover feature', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.updateSelectionHover.mockReturnValue(false)
     mocks.getPathEditingVectorId.mockReturnValue(null)
     mocks.isElementLocked.mockReturnValue(false)
     mocks.isElementVisible.mockReturnValue(true)
+  })
+
+  it.each([false, true])(
+    'ignores hover and leave from press through drag (dragging %s)',
+    (mouseDragging) => {
+      for (const feature of [
+        hoverElementFeatureDefinition,
+        hoverElementRenderHoverFeatureDefinition,
+        renderLeave
+      ]) {
+        expect(
+          feature.execution?.({
+            mouseDown: true,
+            mouseDragging,
+            mousePosition: { x: 1, y: 1 },
+            detail: { targetKind: 'element', elementId: 'selected' }
+          })
+        ).toBeNull()
+      }
+
+      expect(mocks.getRenderElementIdAtClientPos).not.toHaveBeenCalled()
+      expect(mocks.updateHoveredElementId).not.toHaveBeenCalled()
+    }
+  )
+
+  it('admits the selection box before picking canvas geometry', () => {
+    const point = { x: 11, y: 20 }
+
+    mocks.updateSelectionHover.mockReturnValue({ hoveredId: null })
+    mocks.getRenderElementIdAtClientPos.mockReturnValue('underneath')
+    const snapshot = {
+      mousePosition: point,
+      primaryTool: PrimaryToolType.SELECT
+    }
+
+    expect(hoverElementFeatureDefinition.execution?.(snapshot)).toEqual({
+      hoveredId: null
+    })
+    expect(mocks.getRenderElementIdAtClientPos).not.toHaveBeenCalled()
+    expect(mocks.getRenderElementIdAtClientPos).not.toHaveBeenCalled()
+    expect(mocks.resolveCurrent).not.toHaveBeenCalled()
+    expect(mocks.updateHoveredElementId).toHaveBeenCalledWith(null)
+
+    mocks.updateSelectionHover.mockReturnValue(false)
+    mocks.resolveCurrent.mockReturnValue('underneath')
+    expect(hoverElementFeatureDefinition.execution?.(snapshot)).toEqual({
+      hoveredId: 'underneath'
+    })
+    expect(mocks.getRenderElementIdAtClientPos).toHaveBeenCalledExactlyOnceWith(
+      point
+    )
+    expect(mocks.resolveCurrent).toHaveBeenCalledOnce()
   })
 
   it('resolves every pointer move from the current Render hit and modifier snapshot', () => {
@@ -97,6 +160,8 @@ describe('canvas hierarchy hover feature', () => {
     )
     expect(mocks.resolveCurrent).toHaveBeenCalledWith('nested-leaf', snapshot)
     expect(mocks.updateHoveredElementId).toHaveBeenCalledWith('nested-leaf')
+    expect(mocks.isElementLocked).not.toHaveBeenCalled()
+    expect(mocks.isElementVisible).not.toHaveBeenCalled()
   })
 
   it('keeps a pointer move on another element outside the active path-editing target', () => {
@@ -115,6 +180,7 @@ describe('canvas hierarchy hover feature', () => {
     ).toEqual({
       hoveredId: null
     })
+    expect(mocks.getRenderElementIdAtClientPos).not.toHaveBeenCalled()
     expect(mocks.resolveCurrent).not.toHaveBeenCalled()
     expect(mocks.updateHoveredElementId).toHaveBeenCalledWith(null)
   })

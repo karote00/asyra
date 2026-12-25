@@ -1,9 +1,12 @@
+import type { RawInputEvent } from './input-system.js'
 import { MouseSnapshot } from './mouse-state.js'
 import { KeySnapshot } from './key-state.js'
 import { SystemSnapshot } from './system-state.js'
 import { TargetSnapshot } from './target-state.js'
 
 export interface SystemContextSnapshot {
+  /** Normalized event at receipt. Command detail is carried separately. */
+  inputEvent?: Omit<RawInputEvent, 'detail' | 'onPointerCancel'>
   primaryTool: string
   systemMode: SystemSnapshot['mode']
   systemFeatureFlags: SystemSnapshot['featureFlags']

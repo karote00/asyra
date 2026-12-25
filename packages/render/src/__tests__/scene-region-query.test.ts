@@ -1,5 +1,10 @@
+import { RegionIndex } from '../queries/region-index.js'
+import { SceneRegionQuery } from '../queries/scene-region-query.js'
 // @vitest-environment node
-import { subscribeToDiagnosticCounters } from '@asyra/utils'
+import {
+  setElementGeometryLocalBounds,
+  subscribeToDiagnosticCounters
+} from '@asyra/utils'
 import { describe, expect, it, vi } from 'vitest'
 import { RecordingRenderEngine } from '@asyra/render-engine/testing'
 import {
@@ -31,6 +36,238 @@ const setup = () => {
 }
 
 describe('workspace region query lifetime', () => {
+  it('keeps fixed geometry and negative children independent of content measurement and nonpainting parents', () => {
+    const { workspace, queries } = setup()
+    const frame = workspace.addChild(new RenderGraphics())
+    const group = frame.addChild(new RenderGraphics())
+
+    group.transformGroup = true
+    const leaf = group.addChild(new RenderGraphics())
+    const geometry = { x: 0, y: 0, width: 60, height: 45 }
+
+    setElementGeometryLocalBounds(frame, geometry)
+    setElementGeometryLocalBounds(leaf, { ...geometry, width: 5, height: 5 })
+    leaf.x = -20
+    const inside = {
+      x: 44,
+      y: 33,
+      width: 2,
+      height: 3,
+      purpose: 'interaction' as const
+    }
+    const outside = { ...inside, x: -19, y: 2 }
+
+    queries.mockClear()
+
+    const enclose = (id: string) => id === 'fixed'
+
+    frame.label = 'fixed'
+    expect(workspace.queryRegion({ ...inside, enclose })).toEqual([])
+    expect(workspace.queryRegion({ ...inside, ...geometry, enclose })).toEqual([
+      frame
+    ])
+    expect(workspace.queryRegion(inside)).toEqual([frame])
+    expect(workspace.queryRegion(outside)).toEqual([leaf])
+    const measure = vi.spyOn(frame, 'getInteractionBounds')
+
+    leaf.x = -40
+    expect(workspace.queryRegion(outside)).toEqual([])
+    expect(measure).not.toHaveBeenCalled()
+    expect(workspace.queryRegion(inside)).toEqual([frame])
+    expect(queries).not.toHaveBeenCalled()
+    expect(workspace.queryRegion({ x: 2, y: 2, width: 2, height: 2 })).toEqual([
+      group,
+      frame
+    ])
+    expect(workspace.queryRegion(inside)).toEqual([frame])
+    expect(workspace.queryRegion({ ...outside, x: -39 })).toEqual([leaf])
+    measure.mockClear()
+    queries.mockClear()
+    leaf.x = -55
+    expect(workspace.queryRegion({ ...outside, x: -54 })).toEqual([leaf])
+    expect(measure).not.toHaveBeenCalled()
+    expect(queries).not.toHaveBeenCalled()
+    expect(workspace.queryRegion({ x: 2, y: 2, width: 2, height: 2 })).toEqual([
+      group,
+      frame
+    ])
+    expect(queries).toHaveBeenCalled()
+    expect(measure).not.toHaveBeenCalled()
+    leaf.x = -35
+    expect(
+      workspace.queryRegion({ x: -34, y: 2, width: 1, height: 1 })
+    ).toEqual([leaf])
+    expect(workspace.queryRegion({ ...outside, x: -34 })).toEqual([leaf])
+    group.removeChild(leaf)
+    expect(workspace.queryRegion({ ...outside, x: -34 })).toEqual([])
+    expect(
+      workspace.queryRegion({ x: -34, y: 2, width: 1, height: 1 })
+    ).toEqual([])
+    setElementGeometryLocalBounds(frame, { ...geometry, width: 30 })
+    frame.clear().rect(0, 0, 30, 45)
+    expect(workspace.queryRegion(inside)).toEqual([])
+  })
+
+  it('admits a stable invalidation once until measurement and invalidates again after a query', () => {
+    const { workspace, runtime } = setup()
+    const node = workspace.addChild(new RenderGraphics())
+    const nodes = Object.freeze([node])
+    const region = { x: 0, y: 0, width: 10, height: 10 }
+
+    workspace.queryRegion(region)
+    const parent = vi.spyOn(SceneRegionQuery.prototype, 'change')
+
+    runtime.invalidatePositions(nodes)
+    const initial = parent.mock.calls.length
+
+    expect(initial).toBe(1)
+    runtime.invalidatePositions(nodes)
+    expect(parent.mock.calls.length).toBe(initial)
+    workspace.queryRegion(region)
+    parent.mockClear()
+    runtime.invalidatePositions(nodes)
+    expect(parent.mock.calls.length).toBe(initial)
+    parent.mockRestore()
+  })
+
+  it('retains the native stroke envelope beyond the geometric path', () => {
+    const { workspace, queries } = setup()
+    const shape = workspace.addChild(new RenderGraphics())
+
+    shape.regionMember = true
+    setElementGeometryLocalBounds(shape, { x: 0, y: 0, width: 10, height: 10 })
+    shape.rect(0, 0, 10, 10).stroke({ width: 4 })
+    queries.mockReturnValue({
+      type: 'bounds',
+      bounds: { x: -2, y: -2, width: 14, height: 14 }
+    })
+    const point = {
+      x: -1,
+      y: 5,
+      width: 0,
+      height: 0,
+      purpose: 'interaction' as const
+    }
+
+    expect(workspace.queryRegion(point)).toEqual([shape])
+    shape.clear().rect(0, 0, 10, 10).fill(0)
+    expect(workspace.queryRegion(point)).toEqual([])
+    const child = shape.addChild(new RenderGraphics())
+
+    child.rect(0, 0, 10, 10).stroke({ width: 4 })
+    expect(workspace.queryRegion(point)).toEqual([shape])
+    child.clear()
+    expect(workspace.queryRegion(point)).toEqual([])
+  })
+
+  it('keeps internal drawing nodes out of the document interaction traversal', () => {
+    const { workspace, queries } = setup()
+    const shape = workspace.addChild(new RenderGraphics())
+    const child = shape.addChild(new RenderGraphics())
+    const transform = vi.spyOn(child, 'getTransformRelativeTo')
+    const bounds = { x: 0, y: 0, width: 10, height: 8 }
+
+    setElementGeometryLocalBounds(shape, bounds)
+    shape.regionMember = true
+
+    const include = (node: { regionMember: boolean }) => node.regionMember
+
+    const region = { ...bounds, purpose: 'interaction' as const }
+
+    expect(workspace.queryRegion(region, include)).toEqual([shape])
+    expect(queries).not.toHaveBeenCalled()
+    expect(transform).not.toHaveBeenCalled()
+    child.clear().rect(-6, 0, 10, 8).fill(0)
+    expect(workspace.queryRegion(region, include)).toEqual([shape])
+    expect(transform).not.toHaveBeenCalled()
+  })
+
+  it('resolves each region transform once, including ancestor motion and local geometry edits', () => {
+    const { workspace } = setup()
+    const parent = workspace.addChild(new RenderContainer())
+    const child = parent.addChild(new RenderGraphics())
+    const transform = vi.spyOn(child, 'getTransformRelativeTo')
+
+    const include = (node: unknown) => node === child
+
+    const bounds = { x: 0, y: 0, width: 10, height: 10 }
+
+    expect(workspace.queryRegion(bounds, include)).toEqual([child])
+    expect(transform).toHaveBeenCalledTimes(1)
+    parent.x = 30
+    expect(workspace.queryRegion(bounds, include)).toEqual([])
+    expect(transform).toHaveBeenCalledTimes(1)
+    // Graphics can resize via their geometry bounds, so a redraw must
+    // revalidate the transform even when the resulting matrix is identical.
+    child.clear().rect(0, 0, 8, 8)
+    expect(workspace.queryRegion({ ...bounds, x: 32 }, include)).toEqual([
+      child
+    ])
+    expect(transform).toHaveBeenCalledTimes(2)
+    expect(workspace.queryRegion(bounds, include)).toEqual([])
+    expect(transform).toHaveBeenCalledTimes(2)
+  })
+
+  it('shares the parent transform across siblings and preserves transformed edges', () => {
+    const { workspace } = setup()
+    const parent = workspace.addChild(new RenderContainer({ x: 20, y: 10 }))
+
+    parent.scale.set(-2, 3)
+    parent.rotation = Math.PI / 2
+    const [a, b] = [0, 20].map((x) =>
+      parent.addChild(new RenderContainer({ x }))
+    )
+    const parentRead = vi.spyOn(parent, 'localTransform', 'get')
+
+    const include = (node: unknown) => node === a || node === b
+
+    expect(
+      workspace.queryRegion({ x: -9, y: -10, width: 0, height: 2 }, include)
+    ).toEqual([a])
+    expect(
+      workspace.queryRegion({ x: 10, y: -41, width: 0, height: 1 }, include)
+    ).toEqual([b])
+    expect(parentRead).toHaveBeenCalledOnce()
+    parent.x = 100
+    expect(
+      workspace.queryRegion({ x: 90, y: -41, width: 0, height: 1 }, include)
+    ).toEqual([b])
+    expect(parentRead).toHaveBeenCalledOnce()
+  })
+
+  it('reuses stable ancestor transforms and resolves a later dirty ancestor before its children', () => {
+    const { workspace } = setup()
+    const parent = workspace.addChild(new RenderContainer({ x: 100 }))
+    const nested = parent.addChild(new RenderContainer({ x: 10 }))
+    const a = nested.addChild(new RenderGraphics())
+    const b = nested.addChild(new RenderGraphics())
+
+    const include = (node: unknown) => node === a || node === b
+
+    const point = { x: 110, y: 1, width: 0, height: 0 }
+    const parentRead = vi.spyOn(parent, 'localTransform', 'get')
+    const nestedRead = vi.spyOn(nested, 'localTransform', 'get')
+
+    expect(workspace.queryRegion(point, include)).toEqual([a, b])
+    parentRead.mockClear()
+    nestedRead.mockClear()
+    a.x = -50
+    b.x = 50
+    expect(workspace.queryRegion({ ...point, x: 60 }, include)).toEqual([a])
+    expect(workspace.queryRegion({ ...point, x: 160 }, include)).toEqual([b])
+    expect(parentRead).not.toHaveBeenCalled()
+    expect(nestedRead).not.toHaveBeenCalled()
+
+    b.x = 60
+    a.x = -60
+    parent.x = 200
+    expect(workspace.queryRegion({ ...point, x: 270 }, include)).toEqual([b])
+    expect(workspace.queryRegion({ ...point, x: 150 }, include)).toEqual([a])
+    expect(workspace.queryRegion({ ...point, x: 170 }, include)).toEqual([])
+    expect(parentRead).not.toHaveBeenCalled()
+    expect(nestedRead).not.toHaveBeenCalled()
+  })
+
   it('submits current handle order and values to an independent engine after a permutation', () => {
     const { workspace, runtime } = setup()
     const a = workspace.addChild(new RenderGraphics())
@@ -174,7 +411,8 @@ describe('workspace region query lifetime', () => {
     const region = { x: 120, y: 0, width: 10, height: 10 }
 
     expect(workspace.queryRegion(region)).toEqual([child])
-    const reads = vi.spyOn(child, 'getBoundsRelativeTo')
+    const reads = vi.spyOn(child, 'getPresentationLocalBounds')
+    const writes = vi.spyOn(RegionIndex.prototype, 'set')
     const wrapper = new RenderContainer({ x: 50, label: 'wrapper' })
 
     workspace.addChild(wrapper)
@@ -182,9 +420,12 @@ describe('workspace region query lifetime', () => {
     group.x = 50
     expect(workspace.queryRegion(region)).toEqual([child])
     expect(reads).not.toHaveBeenCalled()
+    expect(writes.mock.calls.some(([node]) => node === child)).toBe(false)
     child.x = 40
     expect(workspace.queryRegion(region)).toEqual([])
-    expect(reads).toHaveBeenCalledOnce()
+    expect(reads).not.toHaveBeenCalled()
+    expect(writes.mock.calls.filter(([node]) => node === child)).toHaveLength(1)
+    writes.mockRestore()
   })
 
   it('keeps independent descendant changes when an ancestor keeps its workspace transform', () => {
@@ -201,7 +442,7 @@ describe('workspace region query lifetime', () => {
     const region = { x: 120, y: 0, width: 10, height: 10 }
 
     expect(workspace.queryRegion(region)).toEqual([stable, changed])
-    const stableReads = vi.spyOn(stable, 'getBoundsRelativeTo')
+    const stableReads = vi.spyOn(stable, 'getPresentationLocalBounds')
     const wrapper = new RenderContainer({ x: 50 })
 
     workspace.addChild(wrapper)
@@ -221,7 +462,7 @@ describe('workspace region query lifetime', () => {
 
   it('matches a fresh index across nested geometry, visibility, reorder and membership changes', () => {
     const { workspace } = setup()
-    const group = new RenderGraphics({ x: 100 })
+    const group = new RenderGraphics()
     const nested = new RenderContainer()
     const a = new RenderContainer({ x: 20, label: 'a' })
     const b = new RenderContainer({ x: 40, label: 'b' })
@@ -229,6 +470,7 @@ describe('workspace region query lifetime', () => {
     group.addChild(nested)
     nested.addChild(a)
     nested.addChild(b)
+    group.x = 100
     workspace.addChild(group)
     const regions = [
       { x: 0, y: 0, width: 500, height: 500 },
@@ -258,23 +500,14 @@ describe('workspace region query lifetime', () => {
     a.x = 40
     nested.setChildIndex(a, 1)
     compare()
-    const geometry = group as RenderGraphics & {
-      __geometryLocalBounds: {
-        x: number
-        y: number
-        width: number
-        height: number
-      }
-    }
-
-    geometry.__geometryLocalBounds = { x: 0, y: 0, width: 10, height: 10 }
+    setElementGeometryLocalBounds(group, { x: 0, y: 0, width: 10, height: 10 })
     group.width = 20
     group.clear().rect(0, 0, 10, 10)
     compare()
     group.visible = false
     compare()
     group.visible = true
-    geometry.__geometryLocalBounds = { x: 0, y: 0, width: 20, height: 10 }
+    setElementGeometryLocalBounds(group, { x: 0, y: 0, width: 20, height: 10 })
     group.clear().rect(0, 0, 20, 10)
     compare()
     nested.removeChild(a)
@@ -360,7 +593,7 @@ describe('workspace region query lifetime', () => {
     const child = new RenderContainer()
 
     workspace.addChild(child)
-    const bounds = vi.spyOn(child, 'getBoundsRelativeTo')
+    const bounds = vi.spyOn(child, 'getPresentationLocalBounds')
     const region = { x: 0, y: 0, width: 1, height: 1 }
 
     workspace.queryRegion(region)
@@ -391,7 +624,7 @@ describe('workspace region query lifetime', () => {
     const region = { x: 25, y: 0, width: 1, height: 1 }
 
     expect(workspace.queryRegion(region)).toContain(child)
-    geometry.__geometryLocalBounds = { x: 0, y: 0, width: 20, height: 10 }
+    setElementGeometryLocalBounds(group, { x: 0, y: 0, width: 20, height: 10 })
     group.clear().rect(0, 0, 20, 10)
     expect(workspace.queryRegion(region)).not.toContain(child)
   })
@@ -414,6 +647,47 @@ describe('workspace region query lifetime', () => {
       workspace.queryRegion({ x: 211, y: 1, width: 1, height: 1 })
     ).toContain(child)
   })
+  it('validates before measurement and shares a single range between intersection and enclosure', () => {
+    const { workspace, queries } = setup()
+    const first = workspace.addChild(new RenderContainer())
+    const second = workspace.addChild(new RenderContainer({ x: 8 }))
+    const query = new SceneRegionQuery(
+      workspace,
+      (node) => node === first || node === second
+    )
+    const enclose = vi.fn(() => true)
+    const width = vi.fn(() => 10)
+    const bounds = {
+      x: 0,
+      y: 0,
+
+      get width() {
+        return width()
+      },
+
+      height: 10,
+      enclose
+    }
+
+    queries.mockClear()
+    expect(() =>
+      query.query({
+        x: Number.MAX_VALUE,
+        width: Number.MAX_VALUE,
+        y: 0,
+        height: 1
+      })
+    ).toThrow(/bounds/)
+    expect(queries).not.toHaveBeenCalled()
+    expect(query.query(bounds)).toEqual([first])
+    expect(enclose).toHaveBeenCalledTimes(1)
+    expect(width).toHaveBeenCalledTimes(1)
+    width.mockReturnValue(18)
+    expect(query.query(bounds)).toEqual([first, second])
+    expect(enclose).toHaveBeenCalledTimes(1)
+    expect(width).toHaveBeenCalledTimes(2)
+  })
+
   it('rejects unavailable projection and malformed regions', () => {
     expect(() =>
       new RenderContainer().queryRegion({ x: 0, y: 0, width: 1, height: 1 })
@@ -450,5 +724,133 @@ it('reuses the axis-aligned transform for translations and still applies later r
   } finally {
     cos.mockRestore()
     sin.mockRestore()
+  }
+})
+
+it('composes a partial position with the retained axis without creating a second change', () => {
+  const { workspace, runtime } = setup()
+  const g = workspace.addChild(new RenderGraphics())
+
+  g.y = 91
+  const rows = [{ changes: [{ key: 'x', after: 21 }] }]
+  let submitted: number[] = []
+
+  runtime.engine.updateObjectPositions = (_handles, changes, positions) => {
+    expect(changes).toBe(rows)
+    submitted = positions ? [positions.x[0], positions.y[0]] : []
+
+    return !!positions
+  }
+
+  expect(
+    RenderGraphics.updatePositions([g], rows, {
+      order: {},
+      keys: ['x'],
+      after: [Float64Array.of(21)]
+    })
+  ).toBe(true)
+  expect(submitted).toEqual([21, 91])
+  expect([g.x, g.y]).toEqual(submitted)
+  expect(rows[0].changes).toHaveLength(1)
+})
+
+it('reads each shared ancestor once within a region query and rechecks presentation in the next query', () => {
+  const { workspace } = setup()
+  const group = workspace.addChild(new RenderContainer())
+  const left = group.addChild(new RenderContainer())
+  const right = group.addChild(new RenderContainer())
+  const leaves = [left, right, left, right].map((parent) =>
+    parent.addChild(new RenderContainer())
+  )
+  const query = new SceneRegionQuery(workspace, (node) =>
+    leaves.some((leaf) => leaf === node)
+  )
+  const bounds = { x: 0, y: 0, width: 20, height: 20 }
+  const ordered = [leaves[0], leaves[2], leaves[1], leaves[3]]
+
+  expect(query.query(bounds)).toEqual(ordered)
+  const visible = vi.spyOn(group, 'visible', 'get')
+  const renderable = vi.spyOn(left, 'renderable', 'get')
+
+  expect(query.query(bounds)).toEqual(ordered)
+  expect.soft(visible).toHaveBeenCalledTimes(1)
+  expect.soft(renderable).toHaveBeenCalledTimes(1)
+  group.visible = false
+  visible.mockClear()
+  expect(query.query(bounds)).toEqual([])
+  expect.soft(visible).toHaveBeenCalledTimes(1)
+  group.visible = true
+  left.renderable = false
+  expect(query.query(bounds)).toEqual(ordered.slice(2))
+  const resume = right.suspendPresentation()
+
+  expect(query.query(bounds)).toEqual([])
+  resume()
+  expect(query.query(bounds)).toEqual(ordered.slice(2))
+  left.renderable = true
+  expect(query.query(bounds)).toEqual(ordered)
+})
+
+it('rechecks ancestor visibility after calling an external enclosure predicate', () => {
+  const { workspace } = setup()
+  const group = workspace.addChild(new RenderContainer())
+  const leaves = ['a', 'b', 'c'].map((label) =>
+    group.addChild(new RenderContainer({ label }))
+  )
+  const query = new SceneRegionQuery(workspace, (node) =>
+    leaves.some((leaf) => leaf === node)
+  )
+  let calls = 0
+
+  expect(
+    query.query({
+      x: 1,
+      y: 1,
+      width: 1,
+      height: 1,
+
+      enclose: () => {
+        group.visible = ++calls !== 2
+
+        return false
+      }
+    })
+  ).toHaveLength(2)
+  expect(calls).toBe(3)
+})
+
+it('uses existing document order for dense queries without sorting ranks and keeps sparse results ordered', () => {
+  const { workspace } = setup()
+  const leaves = Array.from({ length: 99 }, (_, i) =>
+    workspace.addChild(
+      new RenderContainer({ x: i % 2 ? i * 10 : 1000 + i * 10 })
+    )
+  )
+  const all = { x: 0, y: 0, width: 2000, height: 25 }
+  const sort = vi.spyOn(Uint32Array.prototype, 'sort')
+
+  try {
+    const result = workspace.queryRegion(all)
+
+    expect(
+      result.map((node) => leaves.indexOf(node as RenderContainer))
+    ).toEqual(leaves.map((_, i) => i))
+    expect.soft(sort).not.toHaveBeenCalled()
+    leaves[31].visible = false
+    leaves[64].renderable = false
+    workspace.addChildAt(leaves[97], 0)
+    const expected = [
+      leaves[97],
+      ...leaves.filter((_, i) => i !== 31 && i !== 64 && i !== 97)
+    ]
+
+    expect(workspace.queryRegion(all)).toEqual(expected)
+    expect.soft(sort).not.toHaveBeenCalled()
+    expect(workspace.queryRegion({ ...all, x: 949, width: 28 })).toEqual([
+      leaves[97],
+      leaves[95]
+    ])
+  } finally {
+    sort.mockRestore()
   }
 })

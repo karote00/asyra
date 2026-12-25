@@ -1,4 +1,4 @@
-import type { OverlayCanvas, OverlayStrokeStyle } from '@asyra/core'
+import type { OverlayCanvas, OverlayStrokeStyle } from '@asyra/render'
 import type { ShapePath } from '../domain/shape-path'
 import type { Point } from '../domain/model'
 

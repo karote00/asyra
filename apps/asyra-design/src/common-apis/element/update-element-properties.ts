@@ -1,8 +1,11 @@
 import { requireNodeFields } from '../../workspace/nodes'
 import { CommonApiInputError } from '../common-api-input-error'
 import { hasSizeEdit, requireSizeEditTarget } from './geometry-policy'
-import { runTransaction, type PropertyMutationReceipt } from '@asyra/core'
-import { projectGroupGeometryPropertyUpdates } from '@asyra/preset'
+import { type PropertyMutationReceipt } from '@asyra/core'
+import {
+  TEXT_COMPONENT_TYPE,
+  projectGroupGeometryPropertyUpdates
+} from '@asyra/preset'
 import {
   EntityTypes,
   measureBrowserDragPhase,
@@ -10,7 +13,7 @@ import {
   type EVENT_OPTIONS
 } from '@asyra/utils'
 import core from '../../contexts'
-import { projectTextLayoutUpdate } from '../text-layout'
+import { affectsTextLayout, projectTextLayoutUpdate } from '../text-layout'
 
 const GROUP_GEOMETRY_KEYS = new Set(['x', 'y', 'width', 'height'])
 
@@ -19,7 +22,7 @@ export const updateElementProperties = (
   values: Readonly<Record<string, DataTypes>>,
   options?: EVENT_OPTIONS
 ): PropertyMutationReceipt => {
-  const entries = Object.entries(values ?? {})
+  const keys = Object.keys(values ?? {})
 
   requireNodeFields(elementIds, values)
 
@@ -28,25 +31,33 @@ export const updateElementProperties = (
   }
 
   return measureBrowserDragPhase('canonical:updateElementProperties', () => {
-    return runTransaction(() => {
-      if (hasSizeEdit(values)) {
-        for (const id of elementIds) {
-          requireSizeEditTarget(id, core.getElementData(id)?.type)
-        }
-      }
+    return core.runTransaction(() => {
+      const size = hasSizeEdit(values)
+      const layout = affectsTextLayout(keys)
+      const geometry = keys.some((key) => GROUP_GEOMETRY_KEYS.has(key))
+      const explicitGroupElementIds: string[] = []
+      const directRequest = elementIds.map((elementId) => {
+        const type =
+          size || layout || geometry
+            ? core.getElementMetadata(elementId)?.type
+            : undefined
 
-      const directRequest = elementIds.map((elementId) => ({
-        elementId,
-        values: projectTextLayoutUpdate(elementId, values)
-      }))
-      const explicitGroupElementIds = entries.some(([key]) =>
-        GROUP_GEOMETRY_KEYS.has(key)
-      )
-        ? elementIds.filter(
-            (elementId) =>
-              core.getElementData(elementId)?.type === EntityTypes.GROUP
-          )
-        : []
+        if (size) {
+          requireSizeEditTarget(elementId, type)
+        }
+
+        if (geometry && type === EntityTypes.GROUP) {
+          explicitGroupElementIds.push(elementId)
+        }
+
+        return {
+          elementId,
+          values:
+            layout && type
+              ? projectTextLayoutUpdate(elementId, values, type, layout)
+              : values
+        }
+      })
       let request: Parameters<typeof core.updateElementProperties>[0] =
         directRequest
 
@@ -74,7 +85,8 @@ export const updateElementProperties = (
             if (
               typeof width !== 'number' ||
               typeof height !== 'number' ||
-              core.getElementMetadata(update.elementId)?.type !== 'text'
+              core.getElementMetadata(update.elementId)?.type !==
+                TEXT_COMPONENT_TYPE
             ) {
               return update
             }
@@ -83,7 +95,11 @@ export const updateElementProperties = (
               ...update,
               values: {
                 ...update.values,
-                ...projectTextLayoutUpdate(update.elementId, { width, height })
+                ...projectTextLayoutUpdate(
+                  update.elementId,
+                  { width, height },
+                  TEXT_COMPONENT_TYPE
+                )
               }
             }
           })

@@ -917,6 +917,43 @@ describe('CollaborationWebSocketProvider real connection contract', () => {
     }
   })
 
+  it('separates backend transfer, checkpoint admission, payload receipt and decode', async () => {
+    const server = await createLoopbackServer((socket, message) => {
+      if (message.type === 'hello') {
+        socket.send(JSON.stringify({ type: 'bootstrap-checkpoint-transfer' }))
+        socket.send(JSON.stringify({ type: 'bootstrap-checkpoint-ready' }))
+        socket.send(JSON.stringify({ type: 'bootstrap-payload-ready' }))
+        socket.send(JSON.stringify({ type: 'ready' }))
+      }
+    })
+    const worker = new TestCollaborationTransportWorker()
+    const provider = new CollaborationWebSocketProvider({
+      endpoint: server.endpoint,
+
+      transportWorkerFactory: () => worker,
+
+      identity: { documentId: 'document', roomId: 'room', actorId: 'actor' }
+    })
+
+    try {
+      await provider.openDocumentSession()
+      expect(
+        worker.mainBoundMessages.flatMap((message) =>
+          message.type === 'bootstrap-progress' ? [message.phase] : []
+        )
+      ).toEqual([
+        'socket-open',
+        'bootstrap-received',
+        'checkpoint-ready',
+        'payload-ready',
+        'payload-received',
+        'bootstrap-decoded'
+      ])
+    } finally {
+      await provider.destroy()
+    }
+  })
+
   it('observes checkpoint preparation without claiming a connected document', async () => {
     const server = await createLoopbackServer((socket, message) => {
       if (message.type === 'hello') {
@@ -1017,6 +1054,54 @@ describe('CollaborationWebSocketProvider real connection contract', () => {
     }
   )
 
+  it.each(
+    [
+      ['bootstrap-payload-ready'],
+      ['bootstrap-checkpoint-transfer', 'bootstrap-checkpoint-transfer'],
+      ['bootstrap-checkpoint-ready', 'bootstrap-checkpoint-transfer'],
+      [
+        'bootstrap-checkpoint-ready',
+        'bootstrap-payload-ready',
+        'bootstrap-payload-ready'
+      ]
+    ].map((messages) => ({ messages }))
+  )('rejects invalid bootstrap ordering $messages', async ({ messages }) => {
+    const server = await createLoopbackServer(
+      (socket, message) => {
+        if (message.type === 'hello') {
+          for (const type of messages) {
+            socket.send(JSON.stringify({ type }))
+          }
+        }
+      },
+      { autoCompleteBootstrap: false }
+    )
+    const worker = new TestCollaborationTransportWorker()
+    const provider = new CollaborationWebSocketProvider({
+      endpoint: server.endpoint,
+
+      transportWorkerFactory: () => worker,
+
+      identity: { documentId: 'document', roomId: 'room', actorId: 'actor' }
+    })
+
+    try {
+      await expect(provider.openDocumentSession()).rejects.toMatchObject({
+        code: 'transport-failed'
+      })
+      expect(provider.getStatus()).toBe('failed')
+      expect(
+        worker.mainBoundMessages.some(
+          (message) =>
+            message.type === 'bootstrap-progress' &&
+            message.phase === 'payload-received'
+        )
+      ).toBe(false)
+    } finally {
+      await provider.destroy()
+    }
+  })
+
   it('bounds real bootstrap stages independently and ignores duplicate or stale progress', async () => {
     vi.useFakeTimers()
     const worker = new TestCollaborationTransportWorker()
@@ -1052,6 +1137,8 @@ describe('CollaborationWebSocketProvider real connection contract', () => {
         'socket-open',
         'bootstrap-received',
         'checkpoint-ready',
+        'payload-ready',
+        'payload-received',
         'bootstrap-decoded'
       ] as const) {
         await vi.advanceTimersByTimeAsync(40)

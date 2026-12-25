@@ -1,5 +1,5 @@
 /* global performance */
-import { subscribeToEventBatches } from '@asyra/core'
+import { subscribeToEventBatches } from '@asyra/reactive-events'
 import { subscribeToBrowserDragPhases } from '@asyra/utils'
 
 // Benchmark-only, opt in with PROFILE_DRAG=1. Durations are inclusive.
@@ -47,6 +47,7 @@ export function profileDrag({
     'getElementIdAtClientPos',
     'readElementPropertyTargets',
     'updateElementProperties',
+    'syncComputedToProperty',
     'updateLocalComputedData',
     'projectLocalComputedDataForElements'
   ]) {

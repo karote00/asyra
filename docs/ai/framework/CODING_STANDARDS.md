@@ -35,7 +35,7 @@ including create-app implementation files outside templates, remain checked.
 3. App-level dependency rule
 
 - App code should call framework via exposed APIs (`core` and app wrappers).
-- Prefer `@asyra/core` facade re-exports for common feature/input helpers when available.
+- Use the receiving Core instance for runtime operations. Import package-specific helpers from their owner and declare the dependency directly.
 - Avoid direct manipulation of package internals.
 
 ## Registry and Extension Standards

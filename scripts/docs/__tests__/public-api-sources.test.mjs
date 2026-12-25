@@ -152,9 +152,14 @@ test('the checked API index matches every public source entry', async () => {
   assert.ok(!input.members.includes('heldKeyboardKeys'))
   const core = root('@asyra/core')
 
-  assert.ok(core.calls.includes('getFeatureRegistry().setInteractionEnabled'))
+  assert.ok(core.calls.includes('default.setFeatureInteractionEnabled'))
   assert.ok(core.calls.includes('default.startHistoryGroup'))
-  assert.ok(core.calls.includes('subscribeToEventBatches'))
+  assert.ok(core.calls.includes('default.subscribeToRegistrationChanges'))
+  assert.ok(core.calls.includes('default.runTransaction'))
+  assert.ok(!core.calls.includes('defineFeature'))
+  assert.ok(
+    root('@asyra/reactive-events').calls.includes('subscribeToEventBatches')
+  )
   for (const owner of index.packages) {
     for (const entry of owner.entries) {
       assert.deepEqual(entry.calls, [...new Set(entry.calls)].sort())

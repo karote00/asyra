@@ -1,3 +1,5 @@
+import { ParticipantGroups, type Candidates } from './participant-groups.js'
+import type { FeatureInteraction } from '../types/registry.js'
 import type {
   ExecutionConfig,
   ExecutionHandler,
@@ -11,6 +13,20 @@ import {
   type TransactionOwner
 } from '@asyra/reactive-events'
 
+export function resolveExecutionMode(
+  eventName: string,
+  config: ExecutionConfig,
+  existing?: ExecutionConfig
+) {
+  const mode = config.executionMode ?? 'queued'
+
+  if (existing && (existing.executionMode ?? 'queued') !== mode) {
+    throw new Error(`Execution event ${eventName} cannot mix execution modes`)
+  }
+
+  return mode
+}
+
 /**
  * Execution Registry
  * Handles priority-based one-time execution for features
@@ -19,7 +35,14 @@ import {
 export class ExecutionRegistryClass implements ExecutionRegistry {
   constructor(private readonly owner?: () => TransactionOwner) {}
 
-  private executionHandlers = new Map<string, ExecutionParticipant[]>()
+  private readonly executionHandlers =
+    new ParticipantGroups<ExecutionParticipant>()
+
+  readonly order = this.executionHandlers.order
+
+  updateInteraction(name: string, interaction: FeatureInteraction) {
+    this.executionHandlers.update(name, interaction)
+  }
 
   private activeFeatureCounts = new Map<string, number>()
 
@@ -29,13 +52,11 @@ export class ExecutionRegistryClass implements ExecutionRegistry {
     config: ExecutionConfig,
     handler: ExecutionHandler
   ): void {
-    const mode = config.executionMode ?? 'queued'
-
-    if (
-      this.getHandlers(eventName).some((entry) => entry.executionMode !== mode)
-    ) {
-      throw new Error(`Execution event ${eventName} cannot mix execution modes`)
-    }
+    const mode = resolveExecutionMode(
+      eventName,
+      config,
+      this.getHandlers(eventName)[0]
+    )
 
     const participant: ExecutionParticipant = {
       executionMode: mode,
@@ -46,26 +67,22 @@ export class ExecutionRegistryClass implements ExecutionRegistry {
       result: null
     }
 
-    if (!this.executionHandlers.has(eventName)) {
-      this.executionHandlers.set(eventName, [])
-    }
+    this.executionHandlers.add(eventName, participant)
+  }
 
-    const handlers = this.executionHandlers.get(eventName)
-
-    if (handlers) {
-      handlers.push(participant)
-      // Sort by priority (descending) - higher priority runs first
-      handlers.sort((a, b) => b.priority - a.priority)
-    }
+  capture(
+    eventName: string,
+    enabled?: (participant: ExecutionParticipant) => boolean
+  ) {
+    return this.executionHandlers.capture(eventName, enabled)
   }
 
   async execute(
     eventName: string,
-    snapshot: SystemContextSnapshot
+    snapshot: SystemContextSnapshot,
+    candidates = this.capture(eventName)
   ): Promise<boolean> {
-    const handlers = this.executionHandlers.get(eventName)
-
-    if (!handlers || handlers.length === 0) {
+    if (!candidates?.hasEligible()) {
       return false
     }
 
@@ -73,31 +90,12 @@ export class ExecutionRegistryClass implements ExecutionRegistry {
       runTransaction(
         async () => {
           let ranAny = false
-          let exclusiveFound = false
 
-          for (const participant of handlers) {
-            if (exclusiveFound) {
-              break
-            }
-
-            if (!this.executionHandlers.get(eventName)?.includes(participant)) {
-              continue
-            }
-
-            this.markFeatureActive(participant.featureName)
-            let result: Awaited<ReturnType<ExecutionHandler>>
-
-            try {
-              result = await participant.handler(snapshot)
-            } finally {
-              this.markFeatureInactive(participant.featureName)
-            }
-
-            if (result !== null && result !== undefined) {
-              participant.result = result
+          for (const participant of candidates.entries) {
+            if (await this.invoke(candidates, participant, snapshot)) {
               ranAny = true
               if (participant.exclusive) {
-                exclusiveFound = true
+                break
               }
             }
           }
@@ -112,31 +110,38 @@ export class ExecutionRegistryClass implements ExecutionRegistry {
       : execute()
   }
 
+  /** Invoke within the transaction already owned by this dispatch. */
+  async invoke(
+    candidates: Candidates<ExecutionParticipant>,
+    participant: ExecutionParticipant,
+    snapshot: SystemContextSnapshot
+  ): Promise<boolean> {
+    if (!candidates.allows(participant)) {
+      return false
+    }
+
+    this.markFeatureActive(participant.featureName)
+    try {
+      const result = await participant.handler(snapshot)
+
+      if (result === null || result === undefined) {
+        return false
+      }
+
+      participant.result = result
+
+      return true
+    } finally {
+      this.markFeatureInactive(participant.featureName)
+    }
+  }
+
   getHandlers(eventName: string): ExecutionParticipant[] {
     return this.executionHandlers.get(eventName) || []
   }
 
   unregisterFeature(featureName: string): string[] {
-    const affectedEvents: string[] = []
-
-    for (const [eventName, handlers] of this.executionHandlers) {
-      const nextHandlers = handlers.filter(
-        (participant) => participant.featureName !== featureName
-      )
-
-      if (nextHandlers.length === handlers.length) {
-        continue
-      }
-
-      affectedEvents.push(eventName)
-      if (nextHandlers.length === 0) {
-        this.executionHandlers.delete(eventName)
-      } else {
-        this.executionHandlers.set(eventName, nextHandlers)
-      }
-    }
-
-    return affectedEvents
+    return this.executionHandlers.unregisterFeature(featureName)
   }
 
   hasHandlers(eventName: string): boolean {

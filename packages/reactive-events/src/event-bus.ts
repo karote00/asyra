@@ -18,6 +18,7 @@ type ObserverEventBatchHandler = (
   source?: object
 ) => void
 interface ObserverEventBatchRegistration {
+  readonly type?: string
   readonly borrowed?: boolean
   readonly handler: ObserverEventBatchHandler
   active: boolean
@@ -69,8 +70,12 @@ const disposeObserverEventBatchRegistrations = (): void => {
   appliedEventBatchRegistrations.clear()
 }
 
-const notifyObserverEventBatch = (events: readonly AllEvent[]): void => {
+const notifyObserverEventBatch = (
+  events: readonly AllEvent[],
+  homogeneousType?: string
+): void => {
   const registrations = [...observerEventBatchRegistrations]
+  let routes: Map<string, AllEvent[]> | undefined
 
   registrations.forEach((registration) => {
     if (!registration.active) {
@@ -78,7 +83,37 @@ const notifyObserverEventBatch = (events: readonly AllEvent[]): void => {
     }
 
     try {
-      registration.handler(events)
+      const { type } = registration
+
+      if (type === undefined || type === homogeneousType) {
+        registration.handler(events)
+
+        return
+      }
+
+      if (homogeneousType !== undefined) {
+        return
+      }
+
+      // Classify a mixed delivery once for all live typed registrations.
+      if (!routes) {
+        routes = new Map()
+        for (const observer of registrations) {
+          if (observer.type !== undefined) {
+            routes.set(observer.type, [])
+          }
+        }
+
+        for (const event of events) {
+          routes.get(event.type)?.push(event)
+        }
+      }
+
+      const filtered = routes.get(type)
+
+      if (filtered?.length) {
+        registration.handler(filtered)
+      }
     } catch {
       // Observer projections cannot invalidate an already-applied batch.
     }
@@ -133,7 +168,12 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
         return requested === undefined || requested === type
       })
 
-      if (recipients.length || observerEventBatchRegistrations.size) {
+      if (
+        recipients.length ||
+        [...observerEventBatchRegistrations].some(
+          (entry) => entry.type === undefined || entry.type === type
+        )
+      ) {
         const snapshot = retain()
 
         for (const recipientEvent of snapshot) {
@@ -142,7 +182,7 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
           }
         }
 
-        notifyObserverEventBatch(snapshot)
+        notifyObserverEventBatch(snapshot, type)
       }
 
       return
@@ -432,7 +472,8 @@ export const subscribeToEvents = (
 }
 
 export const subscribeToEventBatches = (
-  subscriber: ObserverEventBatchHandler
+  subscriber: ObserverEventBatchHandler,
+  options?: { readonly type: string }
 ): Subscription => {
   if (eventBus.closed || eventBus.isStopped) {
     return new Subscription()
@@ -440,6 +481,7 @@ export const subscribeToEventBatches = (
 
   const registration: ObserverEventBatchRegistration = {
     handler: subscriber,
+    type: options?.type,
     active: true
   }
 

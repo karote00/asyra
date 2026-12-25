@@ -5,13 +5,14 @@
 
 import {
   type FactoryMutationDeliverySequence,
-  type HistoryGroupHandle,
+  type HistoryGroupHandle
+} from '@asyra/factory'
+import {
   startTransaction,
   endTransaction,
   rollbackTransaction,
-  runTransaction,
   updateTransaction
-} from '@asyra/core'
+} from '@asyra/reactive-events'
 import core from '../contexts'
 
 const configureSharedDeliverySequence = (
@@ -24,7 +25,12 @@ export const transactionApis = {
   startTransaction,
   endTransaction,
   rollbackTransaction,
-  runTransaction,
+
+  runTransaction: <T>(
+    callback: () => T,
+    options?: Parameters<typeof core.runTransaction>[1]
+  ) => core.runTransaction(callback, options),
+
   updateTransaction,
   configureSharedDeliverySequence,
 

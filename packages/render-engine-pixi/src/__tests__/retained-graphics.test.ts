@@ -26,6 +26,7 @@ function fixture() {
   const gpu = { isBatchable: true, batches: [source] }
   const updateElement = vi.fn()
   const batch = {
+    break: vi.fn(),
     addToBatch: vi.fn((entry: BatchableGraphics) => {
       Object.assign(entry, { _batcher: { updateElement } })
     })
@@ -107,5 +108,70 @@ it('retains one stroke slot only while all native indices and batch inputs match
   } finally {
     graphic.destroy()
     pipe.destroy()
+  }
+})
+
+it('keeps an empty parent out of child batches and restores its own paint when it gains geometry', () => {
+  const { graphic, pipe, batch, graphics, instructions } = fixture()
+
+  try {
+    graphic.clear()
+    expect(pipe.validateRenderable(graphic)).toBe(true)
+    pipe.addRenderable(graphic, instructions)
+    pipe.updateRenderable(graphic)
+    expect(graphics.addRenderable).not.toHaveBeenCalled()
+    expect(graphics.updateRenderable).not.toHaveBeenCalled()
+    expect(batch.addToBatch).toHaveBeenCalledOnce()
+    expect(pipe.validateRenderable(graphic)).toBe(false)
+
+    graphic.rect(0, 0, 100, 80).fill(0xabcdef)
+    expect(pipe.validateRenderable(graphic)).toBe(true)
+    pipe.addRenderable(graphic, instructions)
+    expect(graphics.addRenderable).toHaveBeenCalledOnce()
+    pipe.updateRenderable(graphic)
+    expect(graphics.updateRenderable).toHaveBeenCalledOnce()
+    graphic.clear()
+    expect(pipe.validateRenderable(graphic)).toBe(true)
+    pipe.addRenderable(graphic, instructions)
+    expect(graphics.addRenderable).toHaveBeenCalledOnce()
+    pipe.destroyRenderable(graphic)
+    graphic.moveTo(0, 0).lineTo(10, 10).stroke({ width: 2 })
+    pipe.addRenderable(graphic, instructions)
+    expect(batch.addToBatch).toHaveBeenCalledTimes(2)
+  } finally {
+    pipe.destroy()
+    graphic.destroy()
+  }
+})
+
+it('keeps isolated paint between two batch boundaries and restores the requested mode on clear', () => {
+  const { graphic, pipe, batch, graphics, instructions } = fixture()
+
+  try {
+    graphic.clear()
+    graphic.context.batchMode = 'no-batch'
+    graphic.rect(0, 0, 12, 12).fill(Texture.WHITE)
+    graphic.useTextureBatch()
+    pipe.addRenderable(graphic, instructions)
+    const [before, after] = batch.break.mock.invocationCallOrder
+    const [paint] = graphics.addRenderable.mock.invocationCallOrder
+
+    expect(batch.break).toHaveBeenCalledTimes(2)
+    expect(before).toBeLessThan(paint)
+    expect(after).toBeGreaterThan(paint)
+    expect(graphic.context.batchMode).toBe('batch')
+    graphic.clear()
+    expect(graphic.context.batchMode).toBe('no-batch')
+    graphic.rect(0, 0, 12, 12).fill(Texture.WHITE)
+    graphic.useTextureBatch()
+    graphic.setPaintBatching('auto')
+    pipe.addRenderable(graphic, instructions)
+    expect(batch.break).toHaveBeenCalledTimes(2)
+    expect(graphics.addRenderable).toHaveBeenCalledTimes(2)
+    graphic.clear()
+    expect(graphic.context.batchMode).toBe('auto')
+  } finally {
+    pipe.destroy()
+    graphic.destroy()
   }
 })

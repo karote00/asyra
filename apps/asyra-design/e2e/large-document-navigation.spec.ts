@@ -98,11 +98,14 @@ test('reuses incremental membership after loading the saved large document', asy
   expect(report.redoOrder).toBe(true)
   expect(report.restoredOrder).toBe(true)
   expect(report.restoredDocument).toBe(true)
-  expect(report.stages.cold['ui-context-membership-prepare']).toBe(1)
-  for (const stage of ['repeat', 'undo', 'redo']) {
-    expect(report.stages[stage]['ui-context-membership-prepare'] ?? 0).toBe(0)
-    expect(report.stages[stage]['ui-context-membership-row-read']).toBeLessThan(
-      16
+  // Load already built the membership index. Even the first edit must
+  // read only its own row. Restoration performs two individual undos.
+  for (const stage of ['cold', 'repeat', 'undo', 'redo', 'restore']) {
+    const work = report.stages[stage]
+
+    expect(work['ui-context-membership-prepare'] ?? 0).toBe(0)
+    expect(work['ui-context-membership-row-read']).toBe(
+      stage === 'restore' ? 2 : 1
     )
   }
 })

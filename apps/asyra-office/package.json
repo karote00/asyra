@@ -22,6 +22,7 @@
   "dependencies": {
     "@asyra/ai-agent-runtime": "workspace:*",
     "@asyra/core": "workspace:*",
+    "@asyra/input-system": "workspace:*",
     "@asyra/preset": "workspace:*",
     "@asyra/utils": "workspace:*",
     "react": "^19.2.8",

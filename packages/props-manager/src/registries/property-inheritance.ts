@@ -1,13 +1,11 @@
+import type { PropertyRegistries } from './property-registries.js'
 import {
   isRecord,
   type PropertyInheritance,
   type PropertyComponentRawData
 } from '@asyra/utils'
-import {
-  getPropertyComponentConfigDefinition,
-  resolvePropertyComponentConfigRoles
-} from './property-component.js'
-import { getPropertySchema } from './property-schema.js'
+import { resolvePropertyComponentConfigRoles } from './property-component.js'
+
 import { isRuntimePropertyFieldValueValid } from './property-value-kind.js'
 
 const own = (value: object, key: string): boolean =>
@@ -68,6 +66,7 @@ export const readPropertyInheritance = (
 
 /** Validate structural inheritance before replacing the current graph. */
 export const validatePropertyInheritanceGraph = (
+  registries: PropertyRegistries,
   records: Readonly<Record<string, PropertyComponentRawData>>,
   resolve: (id: string) => PropertyComponentRawData | undefined = (id) =>
     records[id]
@@ -81,8 +80,8 @@ export const validatePropertyInheritanceGraph = (
 
     if (
       raw.sharedSource === true &&
-      (!getPropertyComponentConfigDefinition(record.type) ||
-        !getPropertySchema(record.type))
+      (!registries.components.getConfigDefinition(record.type) ||
+        !registries.schemas.get(record.type))
     ) {
       invalid(id, 'shared source requires declarative property capability')
     }
@@ -93,8 +92,8 @@ export const validatePropertyInheritanceGraph = (
       continue
     }
 
-    const config = getPropertyComponentConfigDefinition(record.type)
-    const schema = getPropertySchema(record.type)
+    const config = registries.components.getConfigDefinition(record.type)
+    const schema = registries.schemas.get(record.type)
 
     if (!config || !schema) {
       invalid(id, 'declarative property capability is required')
@@ -180,6 +179,7 @@ export const validatePropertyInheritanceGraph = (
 
 /** Load-time cycle validation; ordinary value edits use the existing indexed graph. */
 export const validatePropertyInheritanceCycles = (
+  registries: PropertyRegistries,
   records: Readonly<Record<string, PropertyComponentRawData>>
 ): void => {
   const visiting = new Set<string>()
@@ -202,7 +202,9 @@ export const validatePropertyInheritanceCycles = (
 
     visiting.add(id)
     const inheritance = record.inheritance
-    const relation = getPropertyComponentConfigDefinition(record.type)?.children
+    const relation = registries.components.getConfigDefinition(
+      record.type
+    )?.children
 
     if (inheritance) {
       visit(inheritance.sourceId)

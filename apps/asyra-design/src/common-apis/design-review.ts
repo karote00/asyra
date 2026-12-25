@@ -6,7 +6,7 @@ import type { InspectionDependencyChange } from './inspection-dependencies'
 import {
   yieldToCooperativeHost,
   subscribeToFileLoadComplete
-} from '@asyra/core'
+} from '@asyra/reactive-events'
 import { EntityTypes, SharedDataChannelNames } from '@asyra/utils'
 export type MechanicalCoverageSelection = readonly string[] | 'descendants'
 

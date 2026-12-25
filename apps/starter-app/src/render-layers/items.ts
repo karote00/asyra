@@ -1,9 +1,9 @@
 import {
   createOverlayLayerRegistration,
-  type Core,
   type OverlayCanvas,
   type RenderLayerRegistration
-} from '@asyra/core'
+} from '@asyra/render'
+import { type Core } from '@asyra/core'
 import type { ItemProjection, ItemStatus } from '../domain/item-domain.js'
 import type { StarterProjectionStore } from '../derived-state/item-projection.js'
 
@@ -230,8 +230,7 @@ export const registerStarterRenderLayer = (
   let renderRevision = 0
 
   core.defineSystemProperty(STARTER_RENDER_FRAME_KEY, renderRevision, {
-    runtime: true,
-    silent: true
+    runtime: true
   })
   const layer = new StarterItemRenderLayer(() => {
     renderRevision += 1

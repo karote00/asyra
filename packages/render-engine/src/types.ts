@@ -265,6 +265,8 @@ export type RenderEngineToGlobalQuery = Readonly<{
 
 export type RenderEngineHitTestQuery = Readonly<{
   type: 'hit-test'
+  /** Document branches admitted by Render. Engine-owned overlays remain eligible. */
+  candidates?: ReadonlySet<RenderEngineObjectHandle>
   point: RenderEnginePoint
 }>
 
@@ -390,6 +392,7 @@ export interface MeshCoordinateRow {
 }
 
 export interface RenderEngine {
+  readonly indexedPicking?: boolean
   /** Accept only finite X/Y pairs, in either order. False leaves the entire batch untouched. */
   updateObjectPositions?(
     handles: readonly RenderEngineObjectHandle[],
@@ -400,7 +403,7 @@ export interface RenderEngine {
   updateMeshCoordinates?(
     handles: readonly RenderEngineObjectHandle[],
     rows: readonly MeshCoordinateRow[],
-    values?: readonly [Float64Array, Float64Array]
+    values?: readonly Float64Array[]
   ): boolean
   readonly name: string
   readonly capabilities: ReadonlySet<RenderEngineCapability>

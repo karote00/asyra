@@ -3,7 +3,7 @@ import { createSession } from '../session'
 import { documentPublication } from '../../persistence/publication'
 import { readPortableDocument } from '../../persistence/document'
 import { exportDocument } from '../../persistence/transfer'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import type { NodeFields } from '../../domain/model'
 
 const ticket = {

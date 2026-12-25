@@ -35,8 +35,16 @@ export class InputSystemRegistry {
   registerKeyCombinations(
     combinations: Record<string, InputEventCombo[]>
   ): void {
-    for (const [eventName, combos] of Object.entries(combinations)) {
-      this.register(eventName, combos)
+    const registered: string[] = []
+
+    try {
+      for (const [eventName, combos] of Object.entries(combinations)) {
+        this.register(eventName, combos)
+        registered.push(eventName)
+      }
+    } catch (error) {
+      registered.forEach((name) => this.unregister(name))
+      throw error
     }
   }
 

@@ -9,7 +9,7 @@ export function configure() {
   })
   const key = 'district.revision'
 
-  core.defineSystemProperty(key, 0, { silent: true, runtime: true })
+  core.defineSystemProperty(key, 0, { runtime: true })
   let version = 0
 
   return () => core.setSystemProperty(key, ++version)

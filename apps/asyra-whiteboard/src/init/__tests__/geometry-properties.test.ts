@@ -1,4 +1,5 @@
-import { EventTypes, type SharedPublication } from '@asyra/core/contracts'
+import { EventTypes } from '@asyra/reactive-events'
+import { type SharedPublication } from '@asyra/factory'
 import { SharedDataChannelNames } from '@asyra/utils'
 import { expect, it, vi } from 'vitest'
 import { PropertyTypes, type CoreRawData } from '@asyra/utils'

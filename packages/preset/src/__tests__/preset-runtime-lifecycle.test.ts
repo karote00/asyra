@@ -10,7 +10,7 @@ const createCore = () => {
   )
 
   return {
-    isCompositionOpen: () => true,
+    isStartupOpen: () => true,
 
     hasRenderEngineProvider: () => false,
 

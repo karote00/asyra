@@ -604,12 +604,7 @@ test.describe('Property Management', () => {
       return readTestCapture('stroke-preview-deliveries')
     })
 
-    expect(previewDeliveries).toContainEqual(
-      expect.objectContaining({
-        options: expect.objectContaining({ sharedDelivery: 'immediate' })
-      })
-    )
-    const previewDeliveryCount = previewDeliveries.length
+    expect(previewDeliveries).toEqual([])
 
     await page.mouse.up()
     const finalDeliveries = await page.evaluate(async () => {
@@ -618,7 +613,7 @@ test.describe('Property Management', () => {
       return readTestCapture('stroke-preview-deliveries')
     })
 
-    expect(finalDeliveries).toHaveLength(previewDeliveryCount)
+    expect(finalDeliveries).toHaveLength(1)
     await page.evaluate(async () => {
       const { stopTestCapture } = await import('../src/testing/runtime-access')
 
@@ -812,12 +807,7 @@ test.describe('Property Management', () => {
       return readTestCapture('fill-preview-deliveries')
     })
 
-    expect(previewDeliveries).toContainEqual(
-      expect.objectContaining({
-        options: expect.objectContaining({ sharedDelivery: 'immediate' })
-      })
-    )
-    const previewDeliveryCount = previewDeliveries.length
+    expect(previewDeliveries).toEqual([])
 
     await page.mouse.up()
     const finalDeliveries = await page.evaluate(async () => {
@@ -826,7 +816,7 @@ test.describe('Property Management', () => {
       return readTestCapture('fill-preview-deliveries')
     })
 
-    expect(finalDeliveries).toHaveLength(previewDeliveryCount)
+    expect(finalDeliveries).toHaveLength(1)
     await page.evaluate(async () => {
       const { stopTestCapture } = await import('../src/testing/runtime-access')
 
@@ -876,7 +866,7 @@ test.describe('Property Management', () => {
     expect(await getSelectedGradientStopColor(page, 1)).toBe('#00ff00')
   })
 
-  test('gradient strip stop drag publishes canonical frames without a mouse-up replay', async ({
+  test('gradient strip stop drag previews locally and commits only the last position', async ({
     page
   }) => {
     const browserErrors: string[] = []
@@ -939,11 +929,7 @@ test.describe('Property Management', () => {
       return readTestCapture('gradient-strip-preview-deliveries')
     })
 
-    expect(previewDeliveries).toContainEqual(
-      expect.objectContaining({
-        options: expect.objectContaining({ sharedDelivery: 'immediate' })
-      })
-    )
+    expect(previewDeliveries).toEqual([])
 
     await page.mouse.up()
     const finalDeliveries = await page.evaluate(async () => {
@@ -952,7 +938,7 @@ test.describe('Property Management', () => {
       return readTestCapture('gradient-strip-preview-deliveries')
     })
 
-    expect(finalDeliveries).toHaveLength(previewDeliveries.length)
+    expect(finalDeliveries).toHaveLength(1)
     await page.evaluate(async () => {
       const { stopTestCapture } = await import('../src/testing/runtime-access')
 
@@ -1041,12 +1027,7 @@ test.describe('Property Management', () => {
       return readTestCapture('gradient-stop-preview-deliveries')
     })
 
-    expect(previewDeliveries).toContainEqual(
-      expect.objectContaining({
-        options: expect.objectContaining({ sharedDelivery: 'immediate' })
-      })
-    )
-    const previewDeliveryCount = previewDeliveries.length
+    expect(previewDeliveries).toEqual([])
 
     await page.mouse.up()
     const finalDeliveries = await page.evaluate(async () => {
@@ -1055,7 +1036,7 @@ test.describe('Property Management', () => {
       return readTestCapture('gradient-stop-preview-deliveries')
     })
 
-    expect(finalDeliveries).toHaveLength(previewDeliveryCount)
+    expect(finalDeliveries).toHaveLength(1)
     await page.evaluate(async () => {
       const { stopTestCapture } = await import('../src/testing/runtime-access')
 

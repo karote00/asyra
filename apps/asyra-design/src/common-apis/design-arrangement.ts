@@ -1,4 +1,3 @@
-import { runTransaction } from '@asyra/core'
 import { projectGroupGeometryPropertyUpdates } from '@asyra/preset'
 import core from '../contexts'
 
@@ -34,7 +33,7 @@ export interface ArrangementApis {
 }
 const options = { undoable: true, sharedDelivery: 'immediate' } as const
 const defaultApis: ArrangementApis = {
-  read: (id) => core.getElementData(id),
+  read: (id) => core.getElementMetadata(id),
 
   geometry: (id) =>
     core.getElementComputedData(id, ['x', 'y', 'width', 'height']),
@@ -54,7 +53,7 @@ const defaultApis: ArrangementApis = {
   },
 
   apply: (updates, groups) =>
-    runTransaction(() => {
+    core.runTransaction(() => {
       const prepared = groups.length
         ? projectGroupGeometryPropertyUpdates(core, updates, groups)
         : updates

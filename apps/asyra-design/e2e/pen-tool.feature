@@ -233,3 +233,11 @@ Feature: Pen Tool and Path Editing
     Given a vector exists on canvas
     When the page is refreshed
     Then each vector element id should map to exactly one render object
+
+  # Also: collaboration apps/asyra-design/e2e/collaboration.spec.ts :: pen drag-to-add commits topology and curve frames together on release
+  # Test: vitest apps/asyra-design/src/features/pen-tool/__tests__/transient-preview-cancel.test.ts :: Pen Tool transient preview cancellation > previews Pen handles and settles them once
+  Scenario: Finish a connected point and its curve in one action
+    Given a peer can see the first point
+    When I press to append the second point and drag its handles
+    Then the peer receives the added point and final controls only after settlement
+    And one Undo removes the new point and its controls together

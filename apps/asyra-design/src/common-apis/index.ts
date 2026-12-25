@@ -8,6 +8,7 @@
  * or external packages (except through these common APIs).
  */
 
+export { sampleVectorEditingHit } from './element/vector-apis'
 export { transactionApis } from './transaction'
 export { selectionApis } from './selection'
 export {
@@ -39,4 +40,4 @@ export { renderLayerApis } from './render-layer'
 export { cursorApis } from './cursor'
 
 export { inspectionApis } from './inspection'
-export { movementApis, type MovementTarget } from './movement'
+export { movementApis } from './movement'

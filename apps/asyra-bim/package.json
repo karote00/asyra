@@ -30,13 +30,18 @@
     "@asyra/collaboration": "workspace:*",
     "@asyra/core": "workspace:*",
     "@asyra/design-system": "workspace:*",
+    "@asyra/factory": "workspace:*",
+    "@asyra/input-system": "workspace:*",
     "@asyra/preset": "workspace:*",
     "@asyra/reactive-events": "workspace:*",
+    "@asyra/render": "workspace:*",
+    "@asyra/scene-tree": "workspace:*",
     "@asyra/utils": "workspace:*",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
+    "@asyra/props-manager": "workspace:*",
     "@playwright/test": "^1.62.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.13.3",

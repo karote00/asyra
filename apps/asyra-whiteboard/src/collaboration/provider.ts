@@ -6,7 +6,7 @@ import {
   type ProviderAwarenessDisconnect,
   type ProviderFailure
 } from '@asyra/collaboration'
-import type { SharedPublication } from '@asyra/core/contracts'
+import type { SharedPublication } from '@asyra/factory'
 import type { createSession } from '../init/session'
 import type { PortableAsset } from '../assets/store'
 import { observableValue } from '../projections/value'

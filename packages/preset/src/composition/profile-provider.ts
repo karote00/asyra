@@ -4,7 +4,11 @@ import {
 } from '@asyra/render-engine-pixi'
 import { PresetCatalog } from '../catalog.js'
 import { PRESET_APPLY_ERROR_CODES, PresetProfiles } from '../constants.js'
-import type { PresetCoreAPIs, PresetProfile } from '../types.js'
+import type {
+  ApplyPresetOptions,
+  PresetCoreAPIs,
+  PresetProfile
+} from '../types.js'
 import { PresetApplyError } from './error.js'
 import { createSpatialRenderEngine } from '../spatial/lazy-engine.js'
 import type { SpatialPresentationOptions } from '../spatial/lighting.js'
@@ -20,7 +24,8 @@ export const bindPresetProfileProvider = (
   spatial?: SpatialPresentationOptions,
   dragging?: {
     subscribe: (next: (active: boolean) => void) => { unsubscribe: () => void }
-  }
+  },
+  enginePointerEvents: ApplyPresetOptions['enginePointerEvents'] = 'all'
 ): PresetProfileProviderResult => {
   const descriptor = PresetCatalog.profiles.find(({ id }) => id === profile)
 
@@ -36,17 +41,25 @@ export const bindPresetProfileProvider = (
   }
 
   try {
-    const spatialProvider = spatial
-      ? () => createSpatialRenderEngine({}, spatial)
+    const spatialOptions =
+      enginePointerEvents === 'all'
+        ? spatial
+        : Object.freeze({ ...spatial, enginePointerEvents })
+    const spatialProvider = spatialOptions
+      ? () => createSpatialRenderEngine({}, spatialOptions)
       : createSpatialRenderEngine
+    const defaultProvider =
+      enginePointerEvents === 'all'
+        ? createPixiRenderEngine
+        : () => new PixiRenderEngine(undefined, enginePointerEvents)
     const planarProvider = dragging
       ? () =>
           new PixiRenderEngine((enable) => {
             const binding = dragging.subscribe((active) => enable(!active))
 
             return () => binding.unsubscribe()
-          })
-      : createPixiRenderEngine
+          }, enginePointerEvents)
+      : defaultProvider
     const cleanup = core.setRenderEngineProvider(
       profile === PresetProfiles['3D'] ? spatialProvider : planarProvider
     )

@@ -6,16 +6,12 @@ import {
 } from '@asyra/utils'
 import { isEqual } from 'lodash'
 import { useEffect, useMemo, useRef } from 'react'
-import {
-  strokeApis,
-  transactionApis,
-  type StrokePatch
-} from '../../common-apis'
+import { strokeApis, type StrokePatch } from '../../common-apis'
 import { ALLOWED_COLOR_FORMATS } from '../../constants'
 import { parseFiniteInputNumber } from '../number-input'
 import {
-  endInteractionTransaction,
-  startInteractionTransaction
+  type PaintInteraction,
+  startPaintInteraction
 } from '../interaction-transaction'
 import {
   convertUserColorToDefault,
@@ -36,14 +32,6 @@ const applyStrokePatch = (
   ...patch,
   fill: patch.fill ?? sourceStroke.fill
 })
-
-const STROKE_COLOR_PICKER_DRAG_OPTIONS: EVENT_OPTIONS = {
-  sharedDelivery: 'immediate',
-  history: {
-    mode: 'replace-latest',
-    key: 'stroke-color-picker:value'
-  }
-}
 
 const createFillPatch = (
   sourceStroke: StrokeAttrs,
@@ -109,7 +97,8 @@ export const useStrokeInteractions = ({
   strokeId,
   ownerElementId
 }: UseStrokeInteractionsArgs) => {
-  const colorPickerTransactionRef = useRef(false)
+  const colorPickerTransactionRef =
+    useRef<PaintInteraction<StrokePatch> | null>(null)
   const pickerStrokeRef = useRef<StrokeAttrs | null>(stroke)
   const pickerLatestStrokeRef = useRef<StrokeAttrs | null>(null)
 
@@ -164,11 +153,7 @@ export const useStrokeInteractions = ({
     return true
   }
 
-  const writePickerStroke = (
-    color: string,
-    opacity: number,
-    options?: EVENT_OPTIONS
-  ) => {
+  const writePickerStroke = (color: string, opacity: number) => {
     const sourceStroke = colorPickerTransactionRef.current
       ? (pickerLatestStrokeRef.current ?? pickerStrokeRef.current)
       : pickerStrokeRef.current
@@ -181,30 +166,40 @@ export const useStrokeInteractions = ({
     const nextStroke = applyStrokePatch(sourceStroke, patch)
 
     pickerLatestStrokeRef.current = nextStroke
-    commitStrokePatch(patch, options, sourceStroke)
+    if (colorPickerTransactionRef.current) {
+      colorPickerTransactionRef.current.update(patch)
+    } else {
+      commitStrokePatch(patch, undefined, sourceStroke)
+    }
 
     return nextStroke
   }
 
   const startStrokeInteractionTransaction = () => {
-    const wasActive = colorPickerTransactionRef.current
-
-    startInteractionTransaction(
-      colorPickerTransactionRef,
-      pickerStrokeRef.current !== null
-    )
-    if (!wasActive && colorPickerTransactionRef.current) {
-      transactionApis.configureSharedDeliverySequence({
-        mode: 'atomic',
-        batchPublications: false,
-        slices: []
-      })
+    if (
+      colorPickerTransactionRef.current ||
+      !pickerStrokeRef.current ||
+      !ownerElementId
+    ) {
+      return
     }
+
+    colorPickerTransactionRef.current = startPaintInteraction<StrokePatch>(
+      (patch) => strokeApis.previewStroke(ownerElementId, strokeId, patch),
+      (patch) => strokeApis.updateStrokeFields(ownerElementId, strokeId, patch),
+      () => strokeApis.discardPaintPreview([ownerElementId])
+    )
   }
 
   const endStrokeInteractionTransaction = () => {
-    endInteractionTransaction(colorPickerTransactionRef)
+    const interaction = colorPickerTransactionRef.current
+
+    colorPickerTransactionRef.current = null
+    pickerLatestStrokeRef.current = null
+    interaction?.end()
   }
+
+  useEffect(() => endStrokeInteractionTransaction, [strokeId, ownerElementId])
 
   const handleVisibleChange = (nextVisible: boolean) => {
     if (!stroke || isEqual(stroke.fill.visible, nextVisible)) {
@@ -278,16 +273,6 @@ export const useStrokeInteractions = ({
     color: string
     opacity: number
   }) => {
-    if (colorPickerTransactionRef.current) {
-      writePickerStroke(
-        next.color,
-        next.opacity,
-        STROKE_COLOR_PICKER_DRAG_OPTIONS
-      )
-
-      return
-    }
-
     writePickerStroke(next.color, next.opacity)
   }
 
@@ -310,11 +295,7 @@ export const useStrokeInteractions = ({
       return
     }
 
-    writePickerStroke(
-      next.color,
-      next.opacity,
-      STROKE_COLOR_PICKER_DRAG_OPTIONS
-    )
+    writePickerStroke(next.color, next.opacity)
     pickerLatestStrokeRef.current = null
     endStrokeInteractionTransaction()
   }

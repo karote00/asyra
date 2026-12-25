@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { SharedPublication } from '@asyra/core/contracts'
+import type { SharedPublication } from '@asyra/factory'
 import { test, expect } from '@playwright/test'
 import {
   createTestDocumentURL,

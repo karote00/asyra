@@ -88,8 +88,12 @@ flowchart TD
     E --> F[Render]
     E --> G[UI Context]
     E --> H[Other local observers]
-    I[Edit mode drag end] --> J[Compare final edited fields to authored base]
-    J -->|Actual changes only| C
+    I[Edit mode input] --> Q{Distinct sample beyond click threshold or ongoing drag?}
+    Q -->|Yes| T[Apply constraints once and retain net authored fields]
+    T --> D
+    T --> R[End on release]
+    Q -->|Repeated release| R
+    R -->|Submit retained fields once| C
     C --> K[Factory transaction journal]
     K --> L[Successful outer commit]
     L --> M[History transition if applicable]
@@ -178,12 +182,21 @@ A computed preview may differ from its authored origin.
 `ComputedUpdateBatch` of ordered unique active element IDs and distinct
 fields. Each field supplies a key and a finite `Float64Array` of absolute
 samples in the same order. Scene Tree validates the request before writing.
-Sparse updates, single fields and heterogeneous values follow the ordinary
-field path. The reusable two-field path handles independent elements with
-uniform changes. It preserves custom getters, setters and listener options.
-Component validation applies to every field. A mutating getter invalidates
-admission. Membership, element identity, order and key changes invalidate
-the corresponding bindings. Reuse caller buffers only after return.
+Uniform effective fields can share one delivery at any width. Sparse and
+heterogeneous inputs preserve the ordered component path. Custom getters,
+setters, listeners and options stay authoritative. Each field still passes
+the owning component's rules. Scene Tree may retain a live membership and
+both verified traversal orders independently of the field layout. Re-check
+each input order. Membership changes invalidate the binding. A write outside
+the last applied sample, a custom reader or re-entry invalidates value reuse.
+Only use caller buffers during synchronous admission.
+
+The input owner handles a distinct last pointer position through the same
+update path, even if no earlier move arrived. Resolve constraints there and
+keep net authored intent separate from the change since the last preview.
+Returning an axis to its origin restores its initial presentation and removes
+that axis from the edit. End submits the retained edit once. It does not
+resample unchanged input, restore the whole selection or run new constraints.
 
 ```mermaid
 flowchart LR
@@ -210,10 +223,19 @@ Release the subscription on teardown. Never retain scratch data or treat
 an order token as a selection version. Ordinary event subscribers receive
 durable events in source order. Local samples never fill a replay slot.
 Atomic history replay projects the complete property batch before ordered
-observer delivery.
+observer delivery. A cooperative replay may reuse the same owner for one
+unsliced transaction-end publication, with the same settlement and yield
+boundary. Preserve the recorded sequence for progressive windows, immediate
+delivery, custom inverters and additional synchronous owners. Restore actual
+applied writes on failure or cancellation. A skipped write can still have a
+recorded shared occurrence.
 
 RenderSceneTree maintains retained render state. It checks the supplied
 changes against that state and hands verified rows to a registered strategy.
+An order only identifies bindings. A mirror can reuse prior value checks
+only when it accepted the preceding sample for each affected field. Ordinary
+writes, entry replacement, missed samples and rejection require revalidation.
+Install scene projection before UI consumers of scene-derived extents.
 The renderer owns handle order, lifetime and updates to retained coordinates.
 An engine may accept a whole submission or decline without partial writes.
 Native partitioning and mesh slots remain engine details. Engine adapters
@@ -552,7 +574,7 @@ applyPreset(core, { profile?, defaults? })
 -> core.start()
 ```
 
-- Core owns one `RegistrationGraph` and the permanent composition lock.
+- Core owns one `RegistrationGraph` and the admission state for its runtime.
 - Preset owns deterministic pre-start composition and rollback coordination,
   but does not execute app customization or declare Core ready.
 - Profile selects engine policy only; defaults select official modules only.
@@ -578,14 +600,17 @@ applyPreset(core, { profile?, defaults? })
 - There is no semantic-equivalence or replace operation. A full implementation
   change is `unregister default -> define custom`; a non-equivalent structural
   change is `remove old relation -> define new relation`.
-- The bounded pre-start declarative property-type redefinition API defined in
+- The bounded declarative property-type redefinition API defined in
   `plans/completed/property-type-redefinition-plan.md` atomically rebuilds one
   config-mode schema/runtime definition without inferring semantic equivalence
   or adding a general registry replace operation. Constructor-mode types keep
   the existing unregister-then-define contract.
-- The first `core.start()` closes composition permanently before renderer side
-  effects and validates declared relations. Registration composition is not a
-  runtime mutation or migration mechanism.
+- `core.start()` suspends graph mutations before validation. It admits ordinary
+  registrations again when the runtime is ready, before publishing readiness.
+  A failed start leaves registration closed. Retirement closes the old instance.
+  Renderer and provider selection and Preset installation require an unstarted Core.
+- Live registration uses the same identities, graph and owner checks. Changes
+  to registrations leave document state and Undo history intact.
 
 ## Persistence and Loading
 

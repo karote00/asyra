@@ -1,5 +1,5 @@
 import type { CoreRawData } from '@asyra/utils'
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 import type { SaveState } from './save-state'
 
 export interface JournalRecord {

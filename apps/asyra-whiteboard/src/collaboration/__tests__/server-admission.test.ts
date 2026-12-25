@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { expect, it } from 'vitest'
-import { EventTypes, type SharedPublication } from '@asyra/core/contracts'
+import { EventTypes } from '@asyra/reactive-events'
+import { type SharedPublication } from '@asyra/factory'
 import { SharedDataChannelNames } from '@asyra/utils'
 import {
   BOARD_COMPONENT,

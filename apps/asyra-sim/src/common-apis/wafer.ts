@@ -1,4 +1,4 @@
-import { runTransaction, type Core } from '@asyra/core'
+import { type Core } from '@asyra/core'
 import { ComponentTypes, PropertyFields, waferId } from '../constants'
 import {
   defaultWafer,
@@ -9,7 +9,7 @@ import {
 } from '../analysis/wafer/process'
 
 export function createWafer(core: Core) {
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.createElement({
       id: waferId,
       type: ComponentTypes.WAFER,
@@ -38,7 +38,7 @@ export function editWafer(core: Core, input: WaferRecipe) {
     throw new Error('Invalid wafer recipe')
   }
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.updateElementProperties([
       { elementId: waferId, values: { [PropertyFields.WAFER]: input } }
     ])
@@ -54,7 +54,7 @@ export function retainWafer(core: Core, run: WaferRun) {
     throw new Error('Invalid or duplicate wafer result')
   }
 
-  return runTransaction(() =>
+  return core.runTransaction(() =>
     core.createElementInParent(
       {
         id: run.id,

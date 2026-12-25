@@ -91,12 +91,13 @@ export function touchesMarquee(
     return false
   }
 
-  const c = Math.cos(node.rotation),
-    s = Math.sin(node.rotation)
+  const { x, y, rotation } = node
+  const c = Math.cos(rotation),
+    s = Math.sin(rotation)
 
   const world = (p: Point) => ({
-    x: node.x + p.x * c - p.y * s,
-    y: node.y + p.x * s + p.y * c
+    x: x + p.x * c - p.y * s,
+    y: y + p.x * s + p.y * c
   })
 
   function touchesPath(

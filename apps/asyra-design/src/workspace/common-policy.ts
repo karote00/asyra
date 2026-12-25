@@ -69,6 +69,8 @@ export const commonPolicies = {
     moveElementsRelative: 'moveLayerHierarchy'
   },
   selection: {
+    beginAreaSelection: 'select',
+    selectArea: 'select',
     clearSelection: 'select',
     toggleSelection: 'select',
     selectElements: 'select',
@@ -111,6 +113,9 @@ export const commonPolicies = {
     createWorkspaceText: 'text'
   },
   fills: {
+    previewFill: 'fills',
+    previewFills: 'fills',
+    discardPaintPreview: 'fills',
     addFill: 'fills',
     addFills: 'fills',
     removeFill: 'fills',
@@ -126,6 +131,8 @@ export const commonPolicies = {
     updateFillField: 'fills'
   },
   strokes: {
+    previewStroke: 'strokes',
+    discardPaintPreview: 'strokes',
     addStroke: 'strokes',
     removeStroke: 'strokes',
     updatePrimaryStrokeColors: 'strokes',
@@ -172,6 +179,7 @@ export const commonPolicies = {
         ])
       ),
 
+    commitVectorPreview: 'pen',
     discardTransientVectorPreviews: 'pen',
     scaleVectorElementAroundCenter: ['pen', 'geometry'],
     appendVectorAnchorPoint: 'pen',

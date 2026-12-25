@@ -488,6 +488,7 @@ describe('official Preset Group geometry adapters', () => {
       last: { x: 80, y: 10, width: 20, height: 15 }
     }
     const core = {
+      runTransaction: vi.fn((callback: () => unknown) => callback()),
       getElementData: vi.fn((id: string) =>
         structuredClone(snapshot.elements[id])
       ),
@@ -505,6 +506,8 @@ describe('official Preset Group geometry adapters', () => {
     const options = { shared: 'sceneTree' }
 
     const result = groupElements(core as never, ['last', 'first'], options)
+
+    expect(core.runTransaction).toHaveBeenCalledOnce()
 
     expect(core.getElementData.mock.calls.map(([id]) => id).sort()).toEqual([
       'first',
@@ -559,6 +562,8 @@ describe('official Preset Group geometry adapters', () => {
       'nested-leaf': { x: 5, y: 10, width: 20, height: 30, rotation: 0.2 }
     }
     const core = {
+      runTransaction: vi.fn((callback: () => unknown) => callback()),
+
       getElementData: (id: string) => structuredClone(snapshot.elements[id]),
 
       getElementComputedData: vi.fn((id: string) => computed[id]),
@@ -585,6 +590,8 @@ describe('official Preset Group geometry adapters', () => {
       empty: { x: 0, y: 0, width: 0, height: 0 }
     }
     const core = {
+      runTransaction: vi.fn((callback: () => unknown) => callback()),
+
       getElementData: (id: string) => structuredClone(snapshot.elements[id]),
 
       getElementComputedData: vi.fn(
@@ -638,6 +645,8 @@ describe('official Preset Group geometry adapters', () => {
   it('rejects non-finite child geometry before creating a Group', () => {
     const snapshot = createSnapshot()
     const core = {
+      runTransaction: vi.fn((callback: () => unknown) => callback()),
+
       getElementData: (id: string) => structuredClone(snapshot.elements[id]),
 
       getElementComputedData: vi.fn(() => ({
@@ -679,6 +688,8 @@ describe('official Preset Group geometry adapters', () => {
       last: { x: 70, y: 0, width: 20, height: 15 }
     }
     const core = {
+      runTransaction: vi.fn((callback: () => unknown) => callback()),
+
       getElementData: (id: string) => structuredClone(snapshot.elements[id]),
 
       getElementComputedData: vi.fn(
@@ -742,6 +753,8 @@ describe('official Preset Group geometry adapters', () => {
       first: { x: 10, y: 15, width: 40, height: 25 }
     }
     const core = {
+      runTransaction: vi.fn((callback: () => unknown) => callback()),
+
       getElementData: (id: string) => structuredClone(snapshot.elements[id]),
 
       getElementComputedData: vi.fn(
@@ -810,6 +823,8 @@ describe('official Preset Group geometry adapters', () => {
       first: { x: 35, y: 20, width: 40, height: 25 }
     }
     const core = {
+      runTransaction: vi.fn((callback: () => unknown) => callback()),
+
       getElementData: (id: string) => structuredClone(snapshot.elements[id]),
 
       getElementComputedData: vi.fn(
@@ -902,6 +917,8 @@ describe('official Preset Group geometry adapters', () => {
       last: { x: 0, y: 0, width: 20, height: 20 }
     }
     const core = {
+      runTransaction: vi.fn((callback: () => unknown) => callback()),
+
       getElementData: (id: string) => structuredClone(snapshot.elements[id]),
 
       getElementComputedData: vi.fn((elementId: keyof typeof computed) =>

@@ -1,8 +1,3 @@
-import {
-  defineFeature,
-  getSessionManager,
-  invokeFeatureTask
-} from '@asyra/core'
 import type { createSession } from '../init/session'
 import type { Point } from '../domain/model'
 import type { ClipboardNode } from '../common-apis/board'
@@ -20,7 +15,7 @@ export function registerBoardTasks(
   session: ReturnType<typeof createSession>,
   world: (point: Point) => Point
 ) {
-  const manager = getSessionManager()
+  const manager = session.core.getSessionManager()
 
   function apply<T>(signal: AbortSignal, action: () => T) {
     signal.throwIfAborted()
@@ -36,7 +31,7 @@ export function registerBoardTasks(
     )
   }
 
-  defineFeature<
+  session.core.defineFeature<
     Record<string, never>,
     Record<string, unknown>,
     TransferInput,
@@ -202,7 +197,7 @@ export function registerBoardTasks(
         throw new Error('Board is disposed')
       }
 
-      return invokeFeatureTask<TransferInput, string | undefined>(
+      return session.core.invokeFeatureTask<TransferInput, string | undefined>(
         TRANSFER_TASK,
         input
       )

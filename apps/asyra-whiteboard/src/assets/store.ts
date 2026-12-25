@@ -1,4 +1,4 @@
-import { createRenderImageFillStyle } from '@asyra/core'
+import { createRenderImageFillStyle } from '@asyra/render'
 import type { CoreRawData } from '@asyra/utils'
 import { BOARD_PROPERTY } from '../domain/model'
 

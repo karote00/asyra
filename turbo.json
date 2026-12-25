@@ -49,9 +49,14 @@
         "@asyra/collaboration#build:collaboration",
         "@asyra/core#build:core",
         "@asyra/design-system#build:design-system",
+        "@asyra/factory#build:factory",
+        "@asyra/input-system#build:input-system",
         "@asyra/preset#build:preset",
         "@asyra/reactive-events#build:reactive-events",
-        "@asyra/utils#build:utils"
+        "@asyra/render#build:render",
+        "@asyra/scene-tree#build:scene-tree",
+        "@asyra/utils#build:utils",
+        "@asyra/props-manager#build:props-manager"
       ]
     },
     "@asyra/asyra-design#react:build": {
@@ -64,17 +69,18 @@
         "@asyra/collaboration#build:collaboration",
         "@asyra/core#build:core",
         "@asyra/design-system#build:design-system",
-        "@asyra/preset#build:preset",
-        "@asyra/ui-context#build:ui-context",
-        "@asyra/utils#build:utils",
         "@asyra/factory#build:factory",
-        "@asyra/feature-system#build:feature-system",
         "@asyra/input-system#build:input-system",
-        "@asyra/props-manager#build:props-manager",
+        "@asyra/preset#build:preset",
         "@asyra/reactive-events#build:reactive-events",
         "@asyra/render#build:render",
+        "@asyra/scene-tree#build:scene-tree",
+        "@asyra/ui-context#build:ui-context",
+        "@asyra/utils#build:utils",
+        "@asyra/feature-system#build:feature-system",
+        "@asyra/props-manager#build:props-manager",
         "@asyra/render-engine-pixi#build:render-engine-pixi",
-        "@asyra/scene-tree#build:scene-tree"
+        "@asyra/selection#build:selection"
       ]
     },
     "@asyra/asyra-fieldscope#react:build": {
@@ -85,7 +91,10 @@
       "dependsOn": [
         "@asyra/core#build:core",
         "@asyra/fieldscope#build",
+        "@asyra/input-system#build:input-system",
         "@asyra/preset#build:preset",
+        "@asyra/props-manager#build:props-manager",
+        "@asyra/reactive-events#build:reactive-events",
         "@asyra/render#build:render",
         "@asyra/render-engine#build:render-engine",
         "@asyra/utils#build:utils"
@@ -113,6 +122,7 @@
       "dependsOn": [
         "@asyra/ai-agent-runtime#build:ai-agent-runtime",
         "@asyra/core#build:core",
+        "@asyra/input-system#build:input-system",
         "@asyra/preset#build:preset",
         "@asyra/utils#build:utils"
       ]
@@ -125,6 +135,9 @@
       "dependsOn": [
         "@asyra/core#build:core",
         "@asyra/preset#build:preset",
+        "@asyra/props-manager#build:props-manager",
+        "@asyra/reactive-events#build:reactive-events",
+        "@asyra/render#build:render",
         "@asyra/render-engine#build:render-engine",
         "@asyra/render-engine-pixi#build:render-engine-pixi",
         "@asyra/utils#build:utils"
@@ -138,6 +151,9 @@
       "dependsOn": [
         "@asyra/core#build:core",
         "@asyra/preset#build:preset",
+        "@asyra/props-manager#build:props-manager",
+        "@asyra/reactive-events#build:reactive-events",
+        "@asyra/render#build:render",
         "@asyra/render-engine#build:render-engine",
         "@asyra/render-engine-pixi#build:render-engine-pixi",
         "@asyra/utils#build:utils"
@@ -150,7 +166,9 @@
       ],
       "dependsOn": [
         "@asyra/core#build:core",
+        "@asyra/factory#build:factory",
         "@asyra/preset#build:preset",
+        "@asyra/reactive-events#build:reactive-events",
         "@asyra/render#build:render",
         "@asyra/render-engine#build:render-engine",
         "@asyra/sdk-components#build:sdk-components",
@@ -166,8 +184,12 @@
       "dependsOn": [
         "@asyra/collaboration#build:collaboration",
         "@asyra/core#build:core",
+        "@asyra/factory#build:factory",
+        "@asyra/input-system#build:input-system",
         "@asyra/preset#build:preset",
         "@asyra/reactive-events#build:reactive-events",
+        "@asyra/render#build:render",
+        "@asyra/scene-tree#build:scene-tree",
         "@asyra/utils#build:utils"
       ]
     },
@@ -188,6 +210,7 @@
       ],
       "dependsOn": [
         "@asyra/factory#build:factory",
+        "@asyra/reactive-events#build:reactive-events",
         "@asyra/utils#build:utils",
         "@asyra/core#build:core"
       ]
@@ -223,7 +246,8 @@
         "@asyra/asyra-design#react:build",
         "@asyra/core#build:core",
         "@asyra/persistence#build:persistence",
-        "@asyra/preset#build:preset"
+        "@asyra/preset#build:preset",
+        "@asyra/reactive-events#build:reactive-events"
       ]
     },
     "@asyra/design-system#build:design-system": {
@@ -289,17 +313,17 @@
       ],
       "dependsOn": [
         "@asyra/core#build:core",
+        "@asyra/props-manager#build:props-manager",
         "@asyra/reactive-events#build:reactive-events",
         "@asyra/render#build:render",
         "@asyra/render-engine#build:render-engine",
         "@asyra/render-engine-pixi#build:render-engine-pixi",
+        "@asyra/selection#build:selection",
         "@asyra/ui-context#build:ui-context",
         "@asyra/utils#build:utils",
         "@asyra/factory#build:factory",
         "@asyra/input-system#build:input-system",
-        "@asyra/props-manager#build:props-manager",
         "@asyra/scene-tree#build:scene-tree",
-        "@asyra/selection#build:selection",
         "@asyra/system-context#build:system-context"
       ]
     },
@@ -396,7 +420,11 @@
       ],
       "dependsOn": [
         "@asyra/core#build:core",
+        "@asyra/factory#build:factory",
         "@asyra/preset#build:preset",
+        "@asyra/props-manager#build:props-manager",
+        "@asyra/reactive-events#build:reactive-events",
+        "@asyra/render#build:render",
         "@asyra/utils#build:utils"
       ]
     },
@@ -434,7 +462,7 @@
       ],
       "dependsOn": [
         "@asyra/asyra-whiteboard#react:build",
-        "@asyra/core#build:core",
+        "@asyra/factory#build:factory",
         "@asyra/sdk-components#build:sdk-components"
       ]
     }

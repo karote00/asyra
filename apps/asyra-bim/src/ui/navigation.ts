@@ -1,9 +1,12 @@
 import { keyboardCommand } from './commands.js'
 import { CreationTools, creationTool, type ModelTool } from '../domain/tools.js'
-import { keyMap } from '@asyra/core'
+import { keyMap } from '@asyra/input-system'
 import { InputType, PointerKey, type RawInputEvent } from '@asyra/utils'
 import { InputSystemEvents } from '@asyra/preset'
-import type { CanvasInput } from '../common-apis/interaction.js'
+import {
+  CANVAS_DRAG_THRESHOLD,
+  type CanvasInput
+} from '../common-apis/interaction.js'
 import { ViewKeys, type ModelRuntime } from '../init/runtime.js'
 
 export type NavigationMode = ModelTool
@@ -20,7 +23,6 @@ export function bindNavigation(
   let mode = runtime.apis.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
     space = false
   let pointer: { x: number; y: number } | null = null
-  let hoverFrame: number | undefined
   let alternateId: string | null = null
   const canvas = host.querySelector('canvas')
 
@@ -58,8 +60,6 @@ export function bindNavigation(
       canvas.releasePointerCapture(id)
     }
 
-    refreshHover()
-
     return completion
   }
 
@@ -86,39 +86,6 @@ export function bindNavigation(
         ]
       : []
   }
-
-  const pickId = (x: number, y: number) => {
-    if (alternateId && hitsAt(x, y).includes(alternateId)) {
-      return alternateId
-    }
-
-    const hit = runtime.apis.pickSpatialAtClientPoint({ x, y })
-
-    return hit?.kind === 'spatial' ? (hit.hit.elementId ?? null) : null
-  }
-
-  const refreshHover = () => {
-    if (!pointer || capture || hoverFrame !== undefined) {
-      return
-    }
-
-    hoverFrame = requestAnimationFrame(() => {
-      hoverFrame = undefined
-      if (pointer && !capture) {
-        runtime.actions.hover(pickId(pointer.x, pointer.y))
-      }
-    })
-  }
-
-  releases.push(runtime.apis.subscribeToFrameComplete(refreshHover))
-  releases.push(() => {
-    pointer = null
-    if (hoverFrame !== undefined) {
-      cancelAnimationFrame(hoverFrame)
-    }
-
-    hoverFrame = undefined
-  })
 
   const locate = (raw: RawInputEvent) => {
     const point = metadata.point(raw)
@@ -153,8 +120,13 @@ export function bindNavigation(
           keys: [PointerKey.LEFT_MOUSE_MOVE],
 
           callback(raw) {
-            locate(raw)
-            refreshHover()
+            const point = locate(raw)
+
+            if (!capture) {
+              runtime.actions.hover(
+                runtime.apis.hoverSurface(point, alternateId)
+              )
+            }
           }
         }
       ],
@@ -192,7 +164,7 @@ export function bindNavigation(
       ].map((keys) => ({
         type: InputType.POINTER,
         keys,
-        dragThreshold: 4,
+        dragThreshold: CANVAS_DRAG_THRESHOLD,
         callback: transport
       })),
       [InputSystemEvents.INPUT_DRAG_END]: [
@@ -232,6 +204,7 @@ export function bindNavigation(
   })
   listen(canvas, 'pointerleave', () => {
     pointer = null
+    runtime.apis.invalidateSurface()
     runtime.actions.hover(null)
   })
   for (const name of ['pointercancel', 'lostpointercapture']) {
@@ -340,7 +313,9 @@ export function bindNavigation(
               if (hits.length) {
                 alternateId =
                   hits[(hits.indexOf(current ?? '') + 1) % hits.length]
-                runtime.actions.hover(alternateId)
+                runtime.actions.hover(
+                  runtime.apis.hoverSurface(pointer, alternateId)
+                )
               }
 
               return true
@@ -427,6 +402,25 @@ export function bindNavigation(
           }
         }
       ]
+    })
+  )
+
+  // A stationary pointer has no move event after the camera changes.
+  let cameraChanged = false
+
+  releases.push(
+    runtime.apis.onUIPropertyChange(ViewKeys.camera, () => {
+      cameraChanged = true
+    }),
+    runtime.apis.subscribeToFrameComplete(() => {
+      if (!cameraChanged) {
+        return
+      }
+
+      cameraChanged = false
+      if (pointer && !capture) {
+        runtime.actions.hover(runtime.apis.hoverSurface(pointer, alternateId))
+      }
     })
   )
 

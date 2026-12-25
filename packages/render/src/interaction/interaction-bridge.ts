@@ -43,6 +43,25 @@ export class RenderInteractionBridge {
 
   private hoveredTarget: RenderInteractionTarget | null = null
 
+  private hoverSample?: {
+    pointer: number
+    x: number
+    y: number
+    revision: number
+  }
+
+  private currentHover(event: PointerEvent) {
+    const sample = this.hoverSample
+
+    return sample &&
+      sample.pointer === event.pointerId &&
+      sample.x === event.clientX &&
+      sample.y === event.clientY &&
+      sample.revision === this.targets.revision
+      ? this.hoveredTarget
+      : null
+  }
+
   private capturedTarget: RenderInteractionTarget | null = null
 
   private capturedPointerId: number | null = null
@@ -110,6 +129,7 @@ export class RenderInteractionBridge {
     )
 
     this.canvas = null
+    this.hoverSample = undefined
     this.hoveredTarget = null
     this.capturedTarget = null
     this.capturedPointerId = null
@@ -130,9 +150,8 @@ export class RenderInteractionBridge {
       return
     }
 
-    const target = this.resolveTarget(positions)
+    const target = this.currentHover(event)
 
-    this.updateHover(target, positions, event)
     if (!target) {
       return
     }
@@ -158,6 +177,15 @@ export class RenderInteractionBridge {
 
     const target = this.capturedTarget ?? this.resolveTarget(positions)
 
+    this.hoverSample = this.capturedTarget
+      ? undefined
+      : {
+          x: event.clientX,
+          y: event.clientY,
+          pointer: event.pointerId,
+          revision: this.targets.revision
+        }
+
     this.updateHover(target, positions, event)
 
     if (target) {
@@ -180,7 +208,7 @@ export class RenderInteractionBridge {
       return
     }
 
-    const target = this.capturedTarget ?? this.resolveTarget(positions)
+    const target = this.capturedTarget ?? this.currentHover(event)
 
     if (target) {
       this.dispatchPointerEvent('pointerup', target, positions, event)
@@ -213,6 +241,7 @@ export class RenderInteractionBridge {
     }
 
     this.endCaptureIfNeeded()
+    this.hoverSample = undefined
     this.hoveredTarget = null
   }
 
@@ -297,6 +326,8 @@ export class RenderInteractionBridge {
     const currentId = this.hoveredTarget?.id ?? null
 
     if (nextId === currentId) {
+      this.hoveredTarget = target
+
       return
     }
 

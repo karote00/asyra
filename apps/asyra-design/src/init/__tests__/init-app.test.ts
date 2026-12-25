@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as preset from '@asyra/preset'
 import core from '../../contexts'
+import { SystemPropertyKeys } from '../../constants'
 import * as textCapability from '../capabilities/init-text'
 import * as areaSelection from '../capabilities/init-area-selection'
 import * as aiDrawingProgress from '../capabilities/init-ai-drawing-progress'
@@ -9,8 +10,10 @@ import * as vectorIconData from '../capabilities/init-vector-icon-data'
 import * as canvasPipelineDebugger from '../diagnostics/init-canvas-pipeline-debugger'
 import * as loadDiagnostics from '../diagnostics/init-load-diagnostics'
 import * as pathEditingContinuation from '../derived-state/init-path-editing-continuation'
+import * as selectionInspector from '../derived-state/selection-inspector'
 import * as features from '../foundation/init-features'
 import * as inputSystem from '../foundation/init-input-system'
+import { hierarchyApis } from '../../common-apis/hierarchy'
 import { viewportApis } from '../../common-apis/viewport'
 import { initApp } from '../init-app'
 import * as aiDrawingPerformance from '../performance/ai-drawing-performance-profile'
@@ -44,6 +47,11 @@ describe('initApp preset composition', () => {
     vi.spyOn(textCapability, 'initText').mockImplementation(() => {
       calls.push('text')
     })
+    vi.spyOn(selectionInspector, 'initSelectionInspector').mockImplementation(
+      () => {
+        calls.push('selection-inspector')
+      }
+    )
     presetModuleState.applyPreset = vi.fn(() => {
       calls.push('preset')
 
@@ -113,6 +121,7 @@ describe('initApp preset composition', () => {
   })
 
   afterEach(() => {
+    core.unregisterSystemProperty(SystemPropertyKeys.CONVERSATION_DRAFTS)
     vi.restoreAllMocks()
   })
 
@@ -121,8 +130,14 @@ describe('initApp preset composition', () => {
 
     expect(presetModuleState.applyPreset).toHaveBeenCalledOnce()
     expect(textCapability.initText).toHaveBeenCalledExactlyOnceWith(core)
+    expect(
+      selectionInspector.initSelectionInspector
+    ).toHaveBeenCalledExactlyOnceWith(
+      core.defineUIProperty,
+      hierarchyApis.getElementDataMap
+    )
     expect(presetModuleState.applyPreset).toHaveBeenCalledWith(core, {
-      pointerMoveDuringDrag: false
+      enginePointerEvents: 'none'
     })
     expect(features.initFeatures).toHaveBeenCalledWith({
       aiRuntime: expect.objectContaining({
@@ -135,6 +150,7 @@ describe('initApp preset composition', () => {
     expect(calls).toEqual([
       'preset',
       'text',
+      'selection-inspector',
       'canvas-pipeline-debugger',
       'diagnostics',
       'path-editing-continuation',

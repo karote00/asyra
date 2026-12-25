@@ -449,6 +449,15 @@ Preset customization ownership:
 - app code must not deep-import preset internals or derive a product mode from
   renderer/engine capabilities
 
+## Input coordinates and state
+
+Input mappings convert browser coordinates to container coordinates at
+receipt. Features pass the supplied sample to the workspace conversion API
+when handling the event. Pen uses the same sample for its threshold and
+curve geometry. Pan and Zoom use the wheel event's delta and modifiers with
+the current viewport. Keep the initial targets and geometry for an admitted
+drag in its session state.
+
 ## Key App State Surfaces
 
 System properties used by app:

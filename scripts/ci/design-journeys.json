@@ -1056,7 +1056,48 @@
       ]
     }
   ],
+  "apps/asyra-design/e2e/area-measurement.spec.ts": [
+    {
+      "id": "functional.area-measurement.slot-scheduling",
+      "testName": "does not backfill a late batch or schedule beyond the endpoint",
+      "projectName": "chromium",
+      "implementationPaths": ["apps/asyra-design/e2e/area-input.ts"]
+    },
+    {
+      "id": "functional.area-measurement.presentation-analysis",
+      "testName": "distinguishes delivered events, completions and unique presentations",
+      "projectName": "chromium",
+      "implementationPaths": ["apps/asyra-design/e2e/area-presentation.ts"]
+    }
+  ],
   "apps/asyra-design/e2e/area-selection.spec.ts": [
+    {
+      "id": "functional.area-selection.scene-pick",
+      "testName": "uses one scene pick for motion and no extra pick on an area gesture",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/controllers/selection-hover.ts",
+        "apps/asyra-design/src/features/selection/feature.ts"
+      ]
+    },
+    {
+      "id": "functional.area-selection.fixed-frame",
+      "testName": "picks a negative child outside the fixed frame and keeps frame area membership independent",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/controllers/canvas-selection-scope.ts",
+        "apps/asyra-design/src/features/selection/feature.ts"
+      ]
+    },
+    {
+      "id": "functional.area-selection.locked-sibling",
+      "testName": "hovers the first selectable shape under a locked overlapping sibling",
+      "projectName": "chromium",
+      "implementationPaths": [
+        "apps/asyra-design/src/controllers/canvas-selection-scope.ts",
+        "apps/asyra-design/src/controllers/selection-hover.ts"
+      ]
+    },
     {
       "id": "functional.area-selection.hollow-oval",
       "testName": "ignores empty corners and the center of a hollow oval for canvas clicks",

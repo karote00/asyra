@@ -1,5 +1,5 @@
 import { withConversationApp } from './fixtures/conversation-app'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 import { isRecord, type EVENT_OPTIONS } from '@asyra/utils'
@@ -12,6 +12,13 @@ import {
   undo,
   redo
 } from './test-utils'
+
+async function openConnectedAgent(page: Page) {
+  await page.getByRole('button', { name: 'Open Agent' }).click()
+  await expect(
+    page.getByText('Local AI connected', { exact: true })
+  ).toBeVisible()
+}
 
 for (const fault of [undefined, 'swap-attachment-association'] as const) {
   test(
@@ -77,7 +84,7 @@ for (const fault of [undefined, 'swap-attachment-association'] as const) {
         const before = await getCoreDocumentDigest(page)
         const history = await getUndoHistoryDepth(page)
 
-        await page.getByRole('button', { name: 'Open Agent' }).click()
+        await openConnectedAgent(page)
         const composer = page.getByLabel('Message Agent')
         const send = page.getByRole('button', { name: 'Send', exact: true })
 
@@ -559,7 +566,7 @@ test('submits a translated hierarchy through the real App and delivers its actua
     const historyBefore = await getUndoHistoryDepth(page)
 
     await page.bringToFront()
-    await page.getByRole('button', { name: 'Open Agent' }).click()
+    await openConnectedAgent(page)
     await page
       .getByLabel('Message Agent')
       .fill(
@@ -943,7 +950,7 @@ for (const removeImages of [false, true]) {
         const beforeCount = await count()
 
         await page.bringToFront()
-        await page.getByRole('button', { name: 'Open Agent' }).click()
+        await openConnectedAgent(page)
         await page
           .getByLabel('Message Agent')
           .fill(
@@ -1383,7 +1390,7 @@ test('executes real staged template reuse and mechanical repair before applying 
     const history = await getUndoHistoryDepth(page)
     const before = await getCoreDocumentDigest(page)
 
-    await page.getByRole('button', { name: 'Open Agent' }).click()
+    await openConnectedAgent(page)
     await page
       .getByLabel('Message Agent')
       .fill(
@@ -1735,7 +1742,7 @@ for (const corruptVerdict of [false, true]) {
         const history = await getUndoHistoryDepth(page)
 
         await page.bringToFront()
-        await page.getByRole('button', { name: 'Open Agent' }).click()
+        await openConnectedAgent(page)
         await page
           .getByLabel('Message Agent')
           .fill(

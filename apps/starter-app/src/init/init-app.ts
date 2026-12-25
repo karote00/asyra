@@ -60,7 +60,10 @@ export const initApp = (options: AppOptions = {}) => {
     projection,
     options.onLoadAccepted
   )
-  const feature = registerItemFeatures(createItemApi(core, options.itemField))
+  const feature = registerItemFeatures(
+    core,
+    createItemApi(core, options.itemField)
+  )
   const itemActions = feature.api
   const storageApis = createStorageApis(core, storage, options.itemField)
   const controller = createBoardController(

@@ -46,7 +46,9 @@ describe('Registration graph terminal runtime disposal', () => {
       onTargetUnregister: 'detach'
     })
     open = false
-    expect(() => graph.unregister(source)).toThrow('permanently closed')
+    expect(() => graph.unregister(source)).toThrow(
+      'Registration composition is closed'
+    )
     graph.disposeRuntime()
     expect(calls).toEqual(['c2', 'c1', 'p'])
     expect(detach).not.toHaveBeenCalled()

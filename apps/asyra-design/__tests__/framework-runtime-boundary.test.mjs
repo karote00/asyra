@@ -42,13 +42,82 @@ const backendSourceFiles = []
 visit(serverDirectory, backendSourceFiles)
 backendSourceFiles.push(path.join(appDirectory, 'collaboration-server.ts'))
 
-const runtimePackagesOwnedByCore = [
-  'factory',
-  'feature-system',
-  'input-system',
-  'reactive-events',
-  'render'
-]
+// Design uses Core for instance operations. These named utilities and types
+// are provided by their own public packages.
+const independentImports = new Map([
+  [
+    'factory',
+    new Set(['type FactoryMutationDeliverySequence', 'type HistoryGroupHandle'])
+  ],
+  ['feature-system', new Set()],
+  ['input-system', new Set(['keyMap'])],
+  [
+    'reactive-events',
+    new Set([
+      'EventTypes',
+      'endTransaction',
+      'redoWithRenderPolicy',
+      'rollbackTransaction',
+      'startTransaction',
+      'subscribeToAddElement',
+      'subscribeToEventBatches',
+      'subscribeToFileLoadComplete',
+      'subscribeToRedo',
+      'subscribeToRemoveElement',
+      'subscribeToSceneTreeLoadComplete',
+      'subscribeToUndo',
+      'subscribeToUserActionCompleted',
+      'type AddElementEvent',
+      'type AllEvent',
+      'type CooperativeRenderOptions',
+      'type RemoveElementEvent',
+      'undoWithRenderPolicy',
+      'updateTransaction',
+      'waitForCooperativePaint',
+      'yieldToCooperativeHost'
+    ])
+  ],
+  [
+    'render',
+    new Set([
+      'createOverlayLayerRegistration',
+      'renderStrategyRegistry',
+      'type OverlayCanvas',
+      'type RenderLayerRegistration'
+    ])
+  ],
+  [
+    'scene-tree',
+    new Set(['ElementPropertyInputError', 'type ComputedUpdateBatch'])
+  ]
+])
+
+const unexpectedRuntimeImports = (source) => {
+  const remaining = source.replace(
+    /\b(?:import|export)\s+(type\s+)?\{([^{}]+)\}\s+from\s+['"]@asyra\/([\w-]+)['"]/gu,
+    (statement, typeOnly, members, name) => {
+      const allowed = independentImports.get(name)
+      const names = members
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+
+      return allowed &&
+        names.length &&
+        names.every((member) => {
+          const [symbol] = member.split(/\s+as\s+/u)
+
+          return allowed.has(typeOnly ? 'type ' + symbol : symbol)
+        })
+        ? ''
+        : statement
+    }
+  )
+
+  return [...independentImports.keys()].filter((name) =>
+    new RegExp(`['"]@asyra/${name}['"/]`, 'u').test(remaining)
+  )
+}
 
 const nodeBuiltins = new Set([
   ...builtinModules,
@@ -95,31 +164,39 @@ test('Asyra Design production code uses Core for framework-owned runtime capabil
       )
     }
 
-    for (const packageName of runtimePackagesOwnedByCore) {
-      if (
-        new RegExp(`['"]@asyra/${packageName.replaceAll('-', '\\-')}['"]`).test(
-          source
-        )
-      ) {
-        failures.push(
-          `${path.relative(appDirectory, absolutePath)} imports @asyra/${packageName}`
-        )
-      }
+    for (const packageName of unexpectedRuntimeImports(source)) {
+      failures.push(
+        `${path.relative(appDirectory, absolutePath)} imports an unsupported @asyra/${packageName} binding`
+      )
     }
   }
 
   assert.deepEqual(failures, [])
 })
 
-test('Asyra Design declares only independently composed framework packages', () => {
-  for (const packageName of runtimePackagesOwnedByCore) {
-    assert.equal(
-      packageJson.dependencies[`@asyra/${packageName}`],
-      undefined,
-      `@asyra/${packageName} must be consumed through @asyra/core`
-    )
+test('independent imports do not grant access to a managed runtime', () => {
+  assert.deepEqual(
+    unexpectedRuntimeImports(
+      "import { keyMap as keys } from '@asyra/input-system'"
+    ),
+    []
+  )
+  for (const source of [
+    "import input from '@asyra/input-system'",
+    "import { keyMap, InputSystem } from '@asyra/input-system'",
+    "import { ComputedUpdateBatch } from '@asyra/scene-tree'",
+    "import { runTransaction as run } from '@asyra/reactive-events'",
+    "export { defineFeature } from '@asyra/feature-system'",
+    "import * as render from '@asyra/render'",
+    "import('@asyra/factory')",
+    "import { keyMap } from '@asyra/input-system/src/index'"
+  ]) {
+    assert.equal(unexpectedRuntimeImports(source).length, 1, source)
   }
+})
 
+test('Asyra Design declares only independently composed framework packages', () => {
+  assert.equal(packageJson.dependencies['@asyra/feature-system'], undefined)
   assert.equal(typeof packageJson.dependencies['@asyra/core'], 'string')
   assert.equal(
     typeof packageJson.dependencies['@asyra/collaboration'],

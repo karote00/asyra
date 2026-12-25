@@ -1,3 +1,4 @@
+import core from '@asyra/core'
 import {
   defaultPrimaryTool,
   featureEnabled,
@@ -12,7 +13,7 @@ import {
   type SystemContextSnapshotWithDetail,
   rectFromPoints
 } from '@asyra/utils'
-import { defineFeature } from '@asyra/core'
+
 import { SessionCancelPolicies } from '@asyra/utils'
 import {
   elementApis,
@@ -58,6 +59,7 @@ interface CreateElementAPI {
 export function createDesignShape(
   shape: { type: string } & (
     | { clientPosition: PositionData; parentId: string }
+    | { workspacePosition: PositionData; parentId: string }
     | { workspacePosition: PositionData; width: number; height: number }
   ),
   behavior?: DisabledCommandBehavior
@@ -66,7 +68,7 @@ export function createDesignShape(
     return null
   }
 
-  if ('clientPosition' in shape) {
+  if ('parentId' in shape) {
     return elementApis.createElement(shape, { sharedDelivery: 'immediate' })
   }
 
@@ -144,11 +146,11 @@ export const createElementSession = {
       return null
     }
 
-    const elementId = api.createElement(
-      snapshot.mousePosition,
-      primaryTool,
+    const elementId = createDesignShape({
+      type: primaryTool,
+      workspacePosition: dragStartWorkspace,
       parentId
-    )
+    })
 
     if (!elementId) {
       return null
@@ -273,7 +275,7 @@ export const createElementSession = {
   onCancel: () => undefined
 }
 
-export const createElementFeature = defineFeature<
+export const createElementFeature = core.defineFeature<
   CreateElementAPI,
   CreateElementState
 >(FeatureNames.CREATE_ELEMENT, InputSystemEvents.INPUT_DRAG, {

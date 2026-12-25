@@ -10,7 +10,15 @@ import {
   TEXT_RENDER_STRATEGY,
   type TextData
 } from '@asyra/preset'
-import { PropertyTypes, SCENE_TREE_ACTIONS } from '@asyra/utils'
+import {
+  PropertyTypes,
+  SCENE_TREE_ACTIONS,
+  type ComputedAttrs
+} from '@asyra/utils'
+
+const typographyKeys = Object.keys(DEFAULT_TEXT_DATA).filter(
+  (key) => key !== 'text'
+)
 
 export const initText = (
   core: Pick<
@@ -50,20 +58,37 @@ export const initText = (
         onSelectionChange: true
       },
 
-      compute: ({ selectedIds, elements }) => {
-        if (selectedIds.size !== 1 || elements.length !== 1) {
-          return null
+      collect: ({ selectedIds }) => {
+        let result: (TextData & Record<string, unknown>) | null = null
+
+        return {
+          add(input) {
+            if (selectedIds.size !== 1) {
+              return false
+            }
+
+            const read = (key: string) =>
+              'get' in input
+                ? input.get(key as keyof ComputedAttrs, true)
+                : input[key as keyof ComputedAttrs]
+
+            const text = read('text')
+
+            if (typeof text === 'string') {
+              const data: Record<string, unknown> = { text }
+
+              for (const key of typographyKeys) {
+                data[key] = read(key)
+              }
+
+              result = data as TextData & Record<string, unknown>
+            }
+
+            return false
+          },
+
+          result: () => result
         }
-
-        const element = elements[0] as unknown as Record<string, unknown>
-
-        if (typeof element?.text !== 'string') {
-          return null
-        }
-
-        return Object.fromEntries(
-          Object.keys(DEFAULT_TEXT_DATA).map((key) => [key, element[key]])
-        ) as TextData & Record<string, unknown>
       }
     }
   )

@@ -1,9 +1,10 @@
-import { getFeatureRegistry } from '@asyra/core'
+import core from '@asyra/core'
+
 import { FeatureNames } from '../constants'
 import type { hoverElementFeature } from '../features/hover-element'
 
 function hoverCommands() {
-  return getFeatureRegistry().getAPI(FeatureNames.HOVER_ELEMENT) as Partial<
+  return core.getFeature(FeatureNames.HOVER_ELEMENT) as Partial<
     typeof hoverElementFeature.api
   >
 }

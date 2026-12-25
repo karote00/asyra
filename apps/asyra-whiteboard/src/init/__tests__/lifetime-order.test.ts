@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { defineFeature, invokeFeatureTask } from '@asyra/core'
+
 import { createSession } from '../session'
 
 it('aborts and drains Feature work before closing providers', async () => {
@@ -22,7 +22,7 @@ it('aborts and drains Feature work before closing providers', async () => {
 
   let signal: AbortSignal | undefined
 
-  defineFeature('board-test-pending-work', undefined, {
+  session.core.defineFeature('board-test-pending-work', undefined, {
     task: async (_input, context) => {
       signal = context.signal
       await new Promise<void>((resolve) => {
@@ -30,7 +30,10 @@ it('aborts and drains Feature work before closing providers', async () => {
       })
     }
   })
-  const work = invokeFeatureTask('board-test-pending-work', undefined)
+  const work = session.core.invokeFeatureTask(
+    'board-test-pending-work',
+    undefined
+  )
   const closing = session.dispose()
 
   try {

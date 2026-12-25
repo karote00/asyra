@@ -1,4 +1,4 @@
-import type { SharedPublication } from '@asyra/core'
+import type { SharedPublication } from '@asyra/factory'
 
 const store = 'documents'
 

@@ -131,6 +131,17 @@ sampling, not canonical geometry precision or survey accuracy.
 
 ## State-driven custom layers
 
+Use `core.setRenderLayerOrder(name, zIndex)` to reorder a registered
+`RenderContainer` layer. Smaller values update and draw first. Equal values
+keep registration order. The order must be finite. Unknown names and
+update-only registrations without a visual container reject the change.
+An order change requests a frame. Interaction targets keep their own hit order.
+
+Render reads `zIndex` when you register a layer. Use `core.setRenderLayerOrder`
+for later changes. Editing the registration object does not reorder the layer.
+Render calls `shouldUpdate` and `update` on the original registration after a
+change, so class methods retain access to their instance state.
+
 Register the layer with `core.registerRenderLayer`. Check the actual object
 passed to that Core instance. In the 0.6.1 source, the optional
 `RenderLayerRegistration.shouldUpdate` predicate controls work **during**
@@ -141,12 +152,12 @@ when the layer is unregistered.
 For each registration that `Render.updateLayers()` visits, distinguish the
 following outcomes.
 
-| Condition | Layer work | Result |
-| --- | --- | --- |
-| `shouldUpdate()` returns `false` | Only the predicate runs. | Bypassed |
-| Predicate absent or true, `update()` returns `true` | The callback runs. | Changed |
+| Condition                                                           | Layer work                                                | Result    |
+| ------------------------------------------------------------------- | --------------------------------------------------------- | --------- |
+| `shouldUpdate()` returns `false`                                    | Only the predicate runs.                                  | Bypassed  |
+| Predicate absent or true, `update()` returns `true`                 | The callback runs.                                        | Changed   |
 | Predicate absent or true, `update()` returns `false` or `undefined` | The callback runs and may read, project and compare data. | Unchanged |
-| Predicate absent or true, no `update` supplied | No update callback runs. | Unchanged |
+| Predicate absent or true, no `update` supplied                      | No update callback runs.                                  | Unchanged |
 
 `Render.updateLayers()` returns whether any layer reported a change. A
 `false` result alone cannot tell you which callbacks ran. Pending draws or

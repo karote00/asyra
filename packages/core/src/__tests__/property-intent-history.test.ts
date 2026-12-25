@@ -279,44 +279,59 @@ describe('Property intentions through real Factory owner replay', () => {
       factory.transact.reset()
     }
   })
-  it('keeps existing element convenience edits local and replays exact owner bindings', () => {
-    const { props, scene, api, factory, run, target } = setup()
-    const before = { props: props.save(), scene: scene.save() }
+  it.each(['values', 'computed'] as const)(
+    'keeps %s edits local and replays exact owner bindings',
+    (source) => {
+      const { props, scene, api, factory, run, target } = setup()
+      const before = { props: props.save(), scene: scene.save() }
 
-    try {
-      run(() =>
-        api.updateElementProperties([
+      try {
+        const inputs = [
           { elementId: 'a', values: { opacity: 0.2 } },
           { elementId: 'b', values: { opacity: 0.6 } }
-        ])
-      )
-      expect(
-        api
-          .readElementPropertyTargets([target(), target('b')])
-          .map((view) => view.effective.opacity)
-      ).toEqual([0.2, 0.6])
-      expect(props.save().source).toMatchObject({ opacity: 1 })
-      const after = { props: props.save(), scene: scene.save() }
+        ]
 
-      expect(factory.getUndoHistoryDepth()).toBe(1)
-      factory.undo()
-      expect({ props: props.save(), scene: scene.save() }).toEqual(before)
-      factory.redo()
-      expect({ props: props.save(), scene: scene.save() }).toEqual(after)
-      run(() =>
-        api.updateSharedPropertySources([
-          { propertyId: 'source', values: { color: '#fedcba' } }
-        ])
-      )
-      expect(
-        api
-          .readElementPropertyTargets([target(), target('b')])
-          .map((view) => view.effective.color)
-      ).toEqual(['#fedcba', '#fedcba'])
-    } finally {
-      factory.transact.reset()
+        if (source === 'computed') {
+          api.updateLocalComputedData(inputs)
+          expect({ props: props.save(), scene: scene.save() }).toEqual(before)
+          expect(
+            run(() => api.syncComputedToProperty(['a', 'b'], ['opacity']))
+          ).toEqual({
+            acceptedIds: ['a', 'b'],
+            changed: true
+          })
+        } else {
+          run(() => api.updateElementProperties(inputs))
+        }
+
+        expect(
+          api
+            .readElementPropertyTargets([target(), target('b')])
+            .map((view) => view.effective.opacity)
+        ).toEqual([0.2, 0.6])
+        expect(props.save().source).toMatchObject({ opacity: 1 })
+        const after = { props: props.save(), scene: scene.save() }
+
+        expect(factory.getUndoHistoryDepth()).toBe(1)
+        factory.undo()
+        expect({ props: props.save(), scene: scene.save() }).toEqual(before)
+        factory.redo()
+        expect({ props: props.save(), scene: scene.save() }).toEqual(after)
+        run(() =>
+          api.updateSharedPropertySources([
+            { propertyId: 'source', values: { color: '#fedcba' } }
+          ])
+        )
+        expect(
+          api
+            .readElementPropertyTargets([target(), target('b')])
+            .map((view) => view.effective.color)
+        ).toEqual(['#fedcba', '#fedcba'])
+      } finally {
+        factory.transact.reset()
+      }
     }
-  })
+  )
   it('patches shared child records, membership and reload through the existing public API', () => {
     const { props, scene, api, factory, run } = setup()
 

@@ -80,6 +80,10 @@ import propsManager, {
 import * as lodashModule from 'lodash'
 import componentRegistry from './component-registry.js'
 import { createElement, createWorkspace, isGroupEntity } from './entity-data.js'
+import {
+  readComputedInputs,
+  validateComputedInputs
+} from './computed-inputs.js'
 import { readComputedField } from './components/computed.js'
 import Element, { applyComputedFields } from './components/element.js'
 import type Workspace from './components/workspace.js'
@@ -100,6 +104,7 @@ import type {
   PreparedElementMutation,
   ElementPropertyRelationRelease,
   ResolvedElementPropertyTargets,
+  ElementPropertyTargetBatch,
   ElementPropertyTargetRequest,
   PreparedElementRemoval,
   PreparedSubtreeRemoval,
@@ -709,6 +714,12 @@ class SceneTree {
 
   private preparedBatch?: PreparedComputedBatch
 
+  private projectionOrder: import('./property-batch.js').ProjectionOrder = {
+    revision: -1,
+    propertyIds: [],
+    owners: []
+  }
+
   private localUpdateRevision = 0
 
   private uniqueProjectionIds: readonly string[] = []
@@ -1090,7 +1101,9 @@ class SceneTree {
   }
 
   resolveElementPropertyTargets(
-    requests: readonly ElementPropertyTargetRequest[]
+    requests: ElementPropertyTargetBatch,
+    readOwner: PropsManager['getPropertyById'] = (id) =>
+      this.propsManagerOwner.getPropertyById(id)
   ): ResolvedElementPropertyTargets {
     const orderedElementIds: string[] = []
     const relations: ElementPropertyRelation[] = []
@@ -1099,7 +1112,7 @@ class SceneTree {
     // Input ownership is stable for identical ordered keys on the same
     // registration. Instance and binding validity are checked independently.
     let lastInputs: ReadonlyMap<string, PropertyDefinition> | undefined
-    let lastKeys: string[] = []
+    let lastKeys: readonly string[] = []
     let lastOwner: PropertyDefinition | undefined
 
     interface PropertyTargetAccumulator {
@@ -1137,27 +1150,35 @@ class SceneTree {
       setOwnEnumerableValue(target.values, key, value)
     }
 
-    requests.forEach((request) => {
+    const members = this._elements
+    const revision = members.revision
+    const computedKeys =
+      'elementIds' in requests
+        ? validateComputedInputs(requests.keys)
+        : undefined
+
+    const resolve = (
+      elementId: string,
+      request?: ElementPropertyTargetRequest
+    ) => {
       if (
-        !isRecord(request) ||
-        (request.kind !== 'values' && request.kind !== 'records') ||
-        typeof request.elementId !== 'string' ||
-        request.elementId.length === 0 ||
-        requestedElementIds.has(request.elementId)
+        typeof elementId !== 'string' ||
+        elementId.length === 0 ||
+        requestedElementIds.has(elementId)
       ) {
         throw new Error(
           '[SceneTree] Element-property target requests require unique active element ids'
         )
       }
 
-      requestedElementIds.add(request.elementId)
-      orderedElementIds.push(request.elementId)
+      requestedElementIds.add(elementId)
+      orderedElementIds.push(elementId)
 
-      const element = this.getElementById(request.elementId)
+      const element = this.getElementById(elementId)
 
       if (!element) {
         throw new Error(
-          `[SceneTree] Cannot resolve property targets for missing element "${request.elementId}"`
+          `[SceneTree] Cannot resolve property targets for missing element "${elementId}"`
         )
       }
 
@@ -1176,23 +1197,23 @@ class SceneTree {
       const definitionsByInputKey =
         componentRegistry.getPropertyInputs(registration)
 
-      const sourceValues = request.values ?? {}
+      const sourceValues = computedKeys
+        ? readComputedInputs(element.computed, computedKeys)
+        : (request?.values ?? {})
 
       if (!isRecord(sourceValues)) {
         throw new Error(
-          `[SceneTree] Element "${request.elementId}" property values must be a record`
+          `[SceneTree] Element "${elementId}" property values must be a record`
         )
       }
 
-      const sourceKeys = Object.keys(sourceValues)
+      const sourceKeys = computedKeys ?? Object.keys(sourceValues)
 
       const bindOwner = (
         definition: PropertyDefinition
       ): ElementPropertyRelation => {
         const propertyId = element.props.getPropId(definition.name)
-        const property = propertyId
-          ? this.propsManagerOwner.getPropertyById(propertyId)
-          : undefined
+        const property = propertyId ? readOwner(propertyId) : undefined
 
         if (
           typeof propertyId !== 'string' ||
@@ -1202,12 +1223,12 @@ class SceneTree {
           property.get('type') !== definition.type
         ) {
           throw new Error(
-            `[SceneTree] Element "${request.elementId}" has an invalid property owner relation for "${definition.name}"`
+            `[SceneTree] Element "${elementId}" has an invalid property owner relation for "${definition.name}"`
           )
         }
 
         const relation: ElementPropertyRelation = {
-          ownerElementId: request.elementId,
+          ownerElementId: elementId,
           ownerElementType: elementType,
           ownerPropertyName: definition.name,
           componentId: propertyId
@@ -1217,14 +1238,14 @@ class SceneTree {
       }
 
       if (
-        request.kind === 'values' &&
+        request?.kind !== 'records' &&
         lastOwner &&
         lastInputs === definitionsByInputKey &&
         lastKeys.length === sourceKeys.length
       ) {
         let matched = true
 
-        for (let i = 0; i < sourceKeys.length; i++) {
+        for (let i = 0; sourceKeys !== lastKeys && i < sourceKeys.length; i++) {
           if (sourceKeys[i] !== lastKeys[i]) {
             matched = false
             break
@@ -1258,7 +1279,7 @@ class SceneTree {
         const definition = definitionsByInputKey.get(requestedKey)
 
         if (!definition) {
-          throw new ElementPropertyInputError(request.elementId, requestedKey)
+          throw new ElementPropertyInputError(elementId, requestedKey)
         }
 
         const existing =
@@ -1299,7 +1320,7 @@ class SceneTree {
 
       if (singleOwner) {
         singleOwner.target.values = sourceValues
-        if (request.kind === 'values') {
+        if (request?.kind !== 'records') {
           lastOwner = singleOwner.definition
           lastKeys = sourceKeys
           lastInputs = definitionsByInputKey
@@ -1310,10 +1331,10 @@ class SceneTree {
         })
       }
 
-      if (request.kind === 'records') {
+      if (request?.kind === 'records') {
         if (!Array.isArray(request.records)) {
           throw new Error(
-            `[SceneTree] Element "${request.elementId}" record patches must be an array`
+            `[SceneTree] Element "${elementId}" record patches must be an array`
           )
         }
 
@@ -1327,14 +1348,14 @@ class SceneTree {
             recordKeys.has(recordPatch.key)
           ) {
             throw new Error(
-              `[SceneTree] Element "${request.elementId}" record patches require unique property keys`
+              `[SceneTree] Element "${elementId}" record patches require unique property keys`
             )
           }
 
           recordKeys.add(recordPatch.key)
           if (recordPatch.set !== undefined && !isRecord(recordPatch.set)) {
             throw new Error(
-              `[SceneTree] Element "${request.elementId}" record set must be a record`
+              `[SceneTree] Element "${elementId}" record set must be a record`
             )
           }
 
@@ -1344,7 +1365,7 @@ class SceneTree {
               recordPatch.remove.some((id) => typeof id !== 'string'))
           ) {
             throw new Error(
-              `[SceneTree] Element "${request.elementId}" record remove must contain ids`
+              `[SceneTree] Element "${elementId}" record remove must contain ids`
             )
           }
 
@@ -1396,7 +1417,32 @@ class SceneTree {
           })
         })
       }
-    })
+    }
+
+    if ('elementIds' in requests) {
+      for (const id of requests.elementIds) {
+        resolve(id)
+      }
+
+      if (members !== this._elements || members.revision !== revision) {
+        throw new Error(
+          '[SceneTree] Membership changed during computed input resolution'
+        )
+      }
+    } else {
+      for (const request of requests) {
+        if (
+          !isRecord(request) ||
+          (request.kind !== 'values' && request.kind !== 'records')
+        ) {
+          throw new Error(
+            '[SceneTree] Element-property target requests require unique active element ids'
+          )
+        }
+
+        resolve(request.elementId, request)
+      }
+    }
 
     const mutations = targets.map((target) => {
       const records = target.records
@@ -4233,6 +4279,22 @@ class SceneTree {
     }
   }
 
+  /** Registration checks must also account for elements retained for replay. */
+  getElementIdsByType(type: string): string[] {
+    const ids = new Set<string>()
+
+    const collect = (element: ElementInstanceTypes, id: string) => {
+      if (element.get('type') === type) {
+        ids.add(id)
+      }
+    }
+
+    this._elements.forEach(collect)
+    this._deletedMap.forEach(collect)
+
+    return [...ids]
+  }
+
   getAllElements() {
     return this._elements
   }
@@ -6039,24 +6101,26 @@ class SceneTree {
         return
       }
 
-      if (updates.fields.length === 2) {
-        if (!this.preparedBatch?.reuse(this._elements, updates)) {
-          this.preparedBatch = new PreparedComputedBatch(
-            this.projectionOwner,
-            this._elements,
-            updates
-          )
+      if (!this.preparedBatch?.reuse(this._elements, updates)) {
+        this.preparedBatch = new PreparedComputedBatch(
+          this.projectionOwner,
+          this._elements,
+          updates
+        )
+      }
+
+      const applied = this.preparedBatch.apply(
+        updates,
+        () => revision === this.localUpdateRevision,
+        options
+      )
+
+      if (applied !== false) {
+        if (applied !== true) {
+          this.applyLocalComputedChanges(applied, options)
         }
 
-        if (
-          this.preparedBatch.apply(
-            updates,
-            () => revision === this.localUpdateRevision,
-            options
-          )
-        ) {
-          return
-        }
+        return
       }
 
       const { fields, elementIds } = updates
@@ -6403,10 +6467,16 @@ class SceneTree {
       changes,
       this.propsManagerOwner,
       (id) => this.getElementPropertyRelations(id),
-      this.preparedBatch?.admittedIds
+      this.preparedBatch?.admittedIds,
+      this.projectionOrder,
+      this.elementPropertyRelationRevision
     )
 
     if (fields) {
+      if ('fields' in fields && this.preparedBatch?.matchesProjection(fields)) {
+        return
+      }
+
       this.updateLocalComputedData(fields, options)
 
       return
@@ -6827,6 +6897,7 @@ class SceneTree {
 
   dispose() {
     this.uniqueProjectionIds = []
+    this.projectionOrder = { revision: -1, propertyIds: [], owners: [] }
     this.preparedBatch = undefined
     this._elements.clear()
     this.elementPropertyRelationsByComponentId.clear()

@@ -1,5 +1,6 @@
 // @vitest-environment node
-import core, { type PropertyTypeDefinition } from '@asyra/core'
+import core from '@asyra/core'
+import { type PropertyTypeDefinition } from '@asyra/props-manager'
 import {
   PropertyTypes,
   type FillAttrs,
