@@ -41,20 +41,25 @@ files using the [source test schedules](../../workflows/local-affected-validatio
 Ordinary Design tests continue to run on affected changes and in scheduled
 suites. The explicit App commands remain available for direct verification.
 
-- **Changes** keep the focused API delivery audit, Responses continuation,
-  shutdown, restart and uncertain dispatch, plus prepared input admission,
-  identity and work counts. Keep provider selection and execution, batch
-  receipts, created results, interrupted edits, Undo and Redo on the affected
-  change path even when their integration tests cost more than a unit test.
-- **Daily** exercises the provider protocol matrix, saved drawing and
-  conversation replays, discovery and knowledge examples, tool composition,
-  batch usage, coordinate handoffs, mechanical review, recovery and full
-  prepared history. These contracts span multiple owners or enumerate
-  inputs and failure modes. Weekly includes each Daily test once.
-- **Weekly only** measures the large recorded vector representations and
-  verifies inspection work across the two large saved drawings. The change
-  checks still verify vector identity, admission and traversal counts.
-  Daily exercises the saved drawings through mechanical review.
+A test belongs on affected changes when a failure should block the merge.
+Compare the failing input, real owner, observed result and trigger with the
+proposed replacement. A short test of a related helper may miss a regression
+at a caller. Use elapsed time to plan isolation and parallelism.
+
+- **Changes** exercise provider admission, privacy, process cleanup, cancellation,
+  report settlement, Responses exchanges and retries. Exercise real creation,
+  attachment, receipt and tool chains to catch replay, wrong targets and lost
+  progress. Verify executable discovery and Knowledge examples at the consumer.
+  Exercise prepared history, inspection invalidation, recorded vector round trips,
+  compilation counts and byte limits even on large documents.
+- **Daily** extends the same three reference import queries from the published
+  name and one opaque name on changes to two more opaque names. Both suites
+  share the ranking, schema, qualified execution and no-dispatch assertions.
+  The separate API delivery enumeration and fault suites retain their schedules.
+  Weekly includes each Daily test once.
+- **Weekly only** samples repeated vector pack, encode, parse and admission times
+  for both representations. The matching change tests check the same recorded
+  drawings, both wire paths and the single compilation independently of timing.
 
 When splitting a file, keep the same case names, assertions, fixtures and
 runner environment. Update the type project and explicit commands that

@@ -25,14 +25,6 @@
       "apps/asyra-design/server/__tests__/api-delivery-audit.integration.test.ts",
       "apps/asyra-design/server/__tests__/api-delivery-catalog.test.ts",
       "apps/asyra-design/server/__tests__/api-delivery-schema.test.ts",
-      "apps/asyra-design/server/__tests__/prepared-delivery.integration.test.ts",
-      "apps/asyra-design/server/__tests__/responses-handoff.integration.test.ts"
-    ],
-    "daily": [
-      "apps/asyra-design/server/__tests__/api-delivery-actions.integration.test.ts",
-      "apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts",
-      "apps/asyra-design/server/__tests__/api-delivery-native.integration.test.ts",
-      "apps/asyra-design/server/__tests__/api-delivery-recovery.integration.test.ts",
       "apps/asyra-design/server/__tests__/batch-usage.integration.test.ts",
       "apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts",
       "apps/asyra-design/server/__tests__/coordinate-handoff.integration.test.ts",
@@ -43,14 +35,24 @@
       "apps/asyra-design/server/__tests__/local-ai-provider.test.ts",
       "apps/asyra-design/server/__tests__/local-tool-operation-composition.test.ts",
       "apps/asyra-design/server/__tests__/mechanical-inspection.integration.test.ts",
+      "apps/asyra-design/server/__tests__/metadata-inspection.integration.test.ts",
+      "apps/asyra-design/server/__tests__/prepared-delivery.integration.test.ts",
       "apps/asyra-design/server/__tests__/prepared-history.integration.test.ts",
+      "apps/asyra-design/server/__tests__/prepared-vector-delivery.integration.test.ts",
       "apps/asyra-design/server/__tests__/purpose-discovery.integration.test.ts",
+      "apps/asyra-design/server/__tests__/responses-handoff.integration.test.ts",
       "apps/asyra-design/server/__tests__/responses-replay.integration.test.ts",
       "apps/asyra-design/server/__tests__/selected-prefix-recovery.test.ts",
       "apps/asyra-design/src/ai/__tests__/knowledge-handoff.test.ts"
     ],
+    "daily": [
+      "apps/asyra-design/server/__tests__/api-delivery-actions.integration.test.ts",
+      "apps/asyra-design/server/__tests__/api-delivery-faults.integration.test.ts",
+      "apps/asyra-design/server/__tests__/api-delivery-native.integration.test.ts",
+      "apps/asyra-design/server/__tests__/api-delivery-recovery.integration.test.ts",
+      "apps/asyra-design/server/__tests__/reference-import-aliases.test.ts"
+    ],
     "weekly": [
-      "apps/asyra-design/server/__tests__/metadata-inspection.integration.test.ts",
       "apps/asyra-design/server/__tests__/prepared-vector-cost.integration.test.ts"
     ]
   },

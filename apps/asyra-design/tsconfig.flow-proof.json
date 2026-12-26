@@ -17,6 +17,7 @@
     "server/__tests__/local-ai-provider.test.ts",
     "server/__tests__/capability-search.test.ts",
     "server/__tests__/discovery-identity-recovery.test.ts",
+    "server/__tests__/reference-import-aliases.test.ts",
     "server/__tests__/selected-prefix-recovery.test.ts",
     "server/__tests__/phase-continuity.integration.test.ts",
     "src/ai/__tests__/conversation-results.test.ts",
