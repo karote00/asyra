@@ -7,6 +7,7 @@
   },
   "include": [
     "server/__tests__/responses-handoff.integration.test.ts",
+    "server/__tests__/responses-replay.integration.test.ts",
     "server/__tests__/conversation-production-handoff.integration.test.ts",
     "src/types.d.ts"
   ]
