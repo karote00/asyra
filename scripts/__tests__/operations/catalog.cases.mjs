@@ -14,6 +14,108 @@ const files = execFileSync(
   .split('\0')
   .filter(Boolean)
 
+function assertDesignSchedules(graph, tests) {
+  const root = 'apps/asyra-design/'
+  const server = 'server/__tests__/'
+  const prefix = 'test:' + root
+  const source = tests.filter((id) => id.startsWith(prefix))
+
+  // Check the actual operation graph, including dependencies shared between
+  // focused contracts, stateful replays and the large vector measurements.
+  const selected = (file, event) =>
+    graph
+      .consumers(root + file)
+      .filter(
+        (id) =>
+          id.startsWith(prefix) && graph.operation(id).events.includes(event)
+      )
+      .map((id) => id.slice(prefix.length))
+      .filter((name) => name.startsWith(server))
+      .sort()
+
+  for (const [fixture, focus, replay, cost] of [
+    ['responses-exchange', 'responses-handoff', 'responses-replay'],
+    [
+      'prepared-delivery',
+      'prepared-delivery',
+      'prepared-history',
+      'prepared-vector-cost'
+    ]
+  ]) {
+    const input = server + fixture + '-fixture.ts'
+
+    const entry = (name) => server + name + '.integration.test.ts'
+
+    for (const event of ['local', 'pr', 'main']) {
+      assert.deepEqual(selected(input, event), [entry(focus)])
+    }
+
+    assert.deepEqual(selected(input, 'daily'), [entry(replay)])
+    assert.deepEqual(selected(input, 'weekly'), [
+      entry(replay),
+      ...(cost ? [entry(cost)] : [])
+    ])
+  }
+
+  const periodic = [
+    'batch-usage.integration',
+    'conversation-production-handoff.integration',
+    'coordinate-handoff.integration',
+    'created-targets.integration',
+    'discovery-delivery.integration',
+    'discovery-identity-recovery',
+    'knowledge-contract-corpus',
+    'local-ai-provider',
+    'local-tool-operation-composition',
+    'mechanical-inspection.integration',
+    'purpose-discovery.integration',
+    'selected-prefix-recovery'
+  ].map((name) => server + name + '.test.ts')
+
+  periodic.push('src/ai/__tests__/knowledge-handoff.test.ts')
+  for (const name of periodic) {
+    assert.deepEqual(
+      graph.operation(prefix + name).events,
+      ['daily', 'weekly'],
+      name
+    )
+  }
+
+  const metadata = prefix + server + 'metadata-inspection.integration.test.ts'
+
+  assert.deepEqual(graph.operation(metadata).events, ['weekly'])
+  for (const id of source) {
+    const events = graph.operation(id).events
+
+    assert.ok(events.includes('pr') || events.includes('weekly'), id)
+  }
+
+  const provider = selected('server/local-ai-provider.ts', 'pr')
+
+  for (const name of [
+    'ai-model-provider',
+    'execution-flow-proof',
+    'responses-handoff.integration'
+  ]) {
+    assert.ok(provider.includes(server + name + '.test.ts'), name)
+  }
+
+  const movement = graph.consumers(root + 'src/common-apis/movement.ts')
+
+  for (const name of [
+    server + 'creation-results.integration.test.ts',
+    server + 'prepared-delivery.integration.test.ts',
+    'src/ai/__tests__/interrupted-design.integration.test.ts'
+  ]) {
+    const id = prefix + name
+
+    assert.ok(
+      movement.includes(id) && graph.operation(id).events.includes('pr'),
+      name
+    )
+  }
+}
+
 test('one tree binds actual test, check, tool and build operations in both directions', (t) => {
   const seen = new Set()
   const graph = sourceOperations({
@@ -48,6 +150,8 @@ test('one tree binds actual test, check, tool and build operations in both direc
   }
 
   const tests = ids.filter((id) => id.startsWith('test:'))
+
+  assertDesignSchedules(graph, tests)
 
   const prefix = 'test:apps/asyra-design/server/__tests__/api-delivery-'
   const audit = tests.filter((id) => id.startsWith(prefix))

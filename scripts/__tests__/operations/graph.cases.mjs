@@ -438,7 +438,7 @@ test('Design source tests consume a shared sample without opening the browser tr
   const roots = [
     '__tests__/vtracer-tool-server.test.mjs',
     'server/__tests__/local-vector-artifact.test.ts',
-    'server/__tests__/responses-handoff.integration.test.ts'
+    'server/__tests__/responses-replay.integration.test.ts'
   ].map((f) => owner + '/' + f)
   const graph = inputGraph({
     files: project,

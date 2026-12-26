@@ -275,7 +275,9 @@
     }
   },
   "apps/asyra-design/server/__tests__/responses-handoff.integration.test.ts": {
-    "scratch": ["tmp"],
+    "scratch": ["tmp"]
+  },
+  "apps/asyra-design/server/__tests__/responses-replay.integration.test.ts": {
     "thread": {
       "tool": "@visioncortex/vtracer",
       "count": 1,

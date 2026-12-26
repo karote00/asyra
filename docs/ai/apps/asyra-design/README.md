@@ -34,6 +34,35 @@ diagnostics through environment flags. Use `typecheck:manual` to check
 the native and recording contracts. Run `test:bundles` and
 `test:framework-bundles` explicitly for production output checks.
 
+### Source test schedules
+
+The [test policy](../../../../scripts/ci/test-cadence.json) assigns individual
+files using the [source test schedules](../../workflows/local-affected-validation.md#source-test-schedules).
+Ordinary Design tests continue to run on affected changes and in scheduled
+suites. The explicit App commands remain available for direct verification.
+
+- **Changes** keep the focused API delivery audit, Responses continuation,
+  shutdown, restart and uncertain dispatch, plus prepared input admission,
+  identity and work counts. Keep provider selection and execution, batch
+  receipts, created results, interrupted edits, Undo and Redo on the affected
+  change path even when their integration tests cost more than a unit test.
+- **Daily** exercises the provider protocol matrix, saved drawing and
+  conversation replays, discovery and knowledge examples, tool composition,
+  batch usage, coordinate handoffs, mechanical review, recovery and full
+  prepared history. These contracts span multiple owners or enumerate
+  inputs and failure modes. Weekly includes each Daily test once.
+- **Weekly only** measures the large recorded vector representations and
+  verifies inspection work across the two large saved drawings. The change
+  checks still verify vector identity, admission and traversal counts.
+  Daily exercises the saved drawings through mechanical review.
+
+When splitting a file, keep the same case names, assertions, fixtures and
+runner environment. Update the type project and explicit commands that
+selected the original. Check the real operation graph in
+[the catalog tests](../../../../scripts/__tests__/operations/catalog.cases.mjs)
+and run every moved file. A change that moves an intact file off the PR
+path still runs it once during the transition.
+
 ## Interpretation Priority
 
 When docs overlap, follow this order:
