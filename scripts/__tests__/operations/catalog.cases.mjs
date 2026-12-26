@@ -20,70 +20,98 @@ function assertDesignSchedules(graph, tests) {
   const prefix = 'test:' + root
   const source = tests.filter((id) => id.startsWith(prefix))
 
-  // Check the actual operation graph, including dependencies shared between
-  // focused contracts, stateful replays and the large vector measurements.
+  // A change to a real owner must select its failure checks before merge.
+  // A shared import alone cannot prove that a scheduled test is equivalent.
+  const contracts = [
+    ['server/local-ai-provider.ts', 'local-ai-provider'],
+    ['server/local-tool-host.ts', 'batch-usage.integration'],
+    ['src/ai/conversation.ts', 'conversation-production-handoff.integration'],
+    ['src/ai/inspection.ts', 'coordinate-handoff.integration'],
+    ['server/local-design-sequence.ts', 'created-targets.integration'],
+    ['server/design-workflow-discovery.ts', 'discovery-delivery.integration'],
+    ['server/local-reference-tools.ts', 'discovery-identity-recovery'],
+    ['server/local-knowledge.ts', 'knowledge-contract-corpus'],
+    ['server/design-check-results.ts', 'local-tool-operation-composition'],
+    ['server/design-check-results.ts', 'mechanical-inspection.integration'],
+    [
+      'src/common-apis/inspection-evidence.ts',
+      'metadata-inspection.integration'
+    ],
+    ['src/ai/transaction.ts', 'prepared-history.integration'],
+    [
+      'src/ai/prepared-design-admission.ts',
+      'prepared-vector-delivery.integration'
+    ],
+    ['server/local-operation-tools.ts', 'purpose-discovery.integration'],
+    ['server/ai-model-provider.ts', 'responses-replay.integration'],
+    ['server/local-design-workflow.ts', 'selected-prefix-recovery']
+  ]
+
+  for (const [input, name] of contracts) {
+    const id = prefix + server + name + '.test.ts'
+
+    assert.ok(graph.consumers(root + input).includes(id), name)
+    assert.deepEqual(graph.operation(id).events, ['local', 'main', 'pr'], name)
+  }
+
+  const knowledge = prefix + 'src/ai/__tests__/knowledge-handoff.test.ts'
+
+  assert.ok(
+    graph.consumers(root + 'server/local-knowledge.ts').includes(knowledge)
+  )
+  assert.deepEqual(graph.operation(knowledge).events, ['local', 'main', 'pr'])
+
   const selected = (file, event) =>
     graph
       .consumers(root + file)
       .filter(
         (id) =>
-          id.startsWith(prefix) && graph.operation(id).events.includes(event)
+          id.startsWith(prefix + server) &&
+          graph.operation(id).events.includes(event)
       )
-      .map((id) => id.slice(prefix.length))
-      .filter((name) => name.startsWith(server))
+      .map((id) => id.slice((prefix + server).length))
       .sort()
 
-  for (const [fixture, focus, replay, cost] of [
-    ['responses-exchange', 'responses-handoff', 'responses-replay'],
+  // The same fixture must reach each complementary check on its own trigger.
+  for (const [fixture, change, daily, weekly] of [
+    [
+      'responses-exchange',
+      ['responses-handoff.integration', 'responses-replay.integration'],
+      [],
+      []
+    ],
     [
       'prepared-delivery',
-      'prepared-delivery',
-      'prepared-history',
-      'prepared-vector-cost'
+      [
+        'prepared-delivery.integration',
+        'prepared-history.integration',
+        'prepared-vector-delivery.integration'
+      ],
+      [],
+      ['prepared-vector-cost.integration']
+    ],
+    [
+      'reference-import',
+      ['discovery-identity-recovery'],
+      ['reference-import-aliases'],
+      ['reference-import-aliases']
     ]
   ]) {
     const input = server + fixture + '-fixture.ts'
 
-    const entry = (name) => server + name + '.integration.test.ts'
-
-    for (const event of ['local', 'pr', 'main']) {
-      assert.deepEqual(selected(input, event), [entry(focus)])
+    for (const [event, names] of [
+      ['pr', change],
+      ['daily', daily],
+      ['weekly', weekly]
+    ]) {
+      assert.deepEqual(
+        selected(input, event),
+        names.map((name) => name + '.test.ts'),
+        fixture + ' - ' + event
+      )
     }
-
-    assert.deepEqual(selected(input, 'daily'), [entry(replay)])
-    assert.deepEqual(selected(input, 'weekly'), [
-      entry(replay),
-      ...(cost ? [entry(cost)] : [])
-    ])
   }
 
-  const periodic = [
-    'batch-usage.integration',
-    'conversation-production-handoff.integration',
-    'coordinate-handoff.integration',
-    'created-targets.integration',
-    'discovery-delivery.integration',
-    'discovery-identity-recovery',
-    'knowledge-contract-corpus',
-    'local-ai-provider',
-    'local-tool-operation-composition',
-    'mechanical-inspection.integration',
-    'purpose-discovery.integration',
-    'selected-prefix-recovery'
-  ].map((name) => server + name + '.test.ts')
-
-  periodic.push('src/ai/__tests__/knowledge-handoff.test.ts')
-  for (const name of periodic) {
-    assert.deepEqual(
-      graph.operation(prefix + name).events,
-      ['daily', 'weekly'],
-      name
-    )
-  }
-
-  const metadata = prefix + server + 'metadata-inspection.integration.test.ts'
-
-  assert.deepEqual(graph.operation(metadata).events, ['weekly'])
   for (const id of source) {
     const events = graph.operation(id).events
 
@@ -97,7 +125,7 @@ function assertDesignSchedules(graph, tests) {
     'execution-flow-proof',
     'responses-handoff.integration'
   ]) {
-    assert.ok(provider.includes(server + name + '.test.ts'), name)
+    assert.ok(provider.includes(name + '.test.ts'), name)
   }
 
   const movement = graph.consumers(root + 'src/common-apis/movement.ts')
