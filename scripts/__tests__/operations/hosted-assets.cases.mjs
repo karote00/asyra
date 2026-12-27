@@ -15,6 +15,40 @@ import { digest } from '../../ci/planning/identity.mjs'
 import { inventoryTree } from '../../ci/execution/artifacts.mjs'
 import { packTree, openTree, checksum } from '../../ci/hosted/archives.mjs'
 
+test('archive transfer enumerates and creates each nested directory once', (t) => {
+  const tmp = testFolder(t)
+  const src = path.join(tmp, 'src')
+  const nested = path.join(src, 'a/b/c')
+
+  fs.mkdirSync(nested, { recursive: true })
+  fs.writeFileSync(path.join(nested, 'script'), 'run', { mode: 0o755 })
+  fs.symlinkSync('a/b', path.join(src, 'alias'))
+  const counts = execFileSync('python3', [
+    '-IB',
+    '-c',
+    `import os, sys, runpy, json
+from pathlib import Path
+api = runpy.run_path('scripts/ci/hosted/archive.py')
+root = Path(sys.argv[1])
+out = root / "out"
+out.mkdir()
+counts = {"scans": 0, "mkdir": 0}
+def count(event, args):
+    if event == "os.scandir":
+        counts["scans"] += 1
+    if event == "os.mkdir":
+        counts["mkdir"] += 1
+sys.addaudithook(count)
+api["pack"](root / "src", root / "files.zip")
+api["unpack"](out, root / "files.zip")
+print(json.dumps(counts))`,
+    tmp
+  ])
+
+  assert.deepEqual(inventoryTree(path.join(tmp, 'out')), inventoryTree(src))
+  assert.deepEqual(JSON.parse(counts), { scans: 4, mkdir: 3 })
+})
+
 test('archive delivery verifies bytes before materialization and checks executable bits, links and file hashes after restore', (t) => {
   const tmp = testFolder(t)
   const src = path.join(tmp, 'src')

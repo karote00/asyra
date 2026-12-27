@@ -76,7 +76,7 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
   const isolated = [entry, ...targets].map((target) => ({
     runner: target.item.operation.runner,
     items: [target.item],
-    target
+    target: { ...target, phases: {} }
   }))
   const overlap = []
   const results = await runCommands(isolated, 2, ({ target }) => {
@@ -89,6 +89,27 @@ test('one exact Vitest file proves its cases and rejects hidden work even with a
 
   assert.deepEqual(overlap, [1, 2, 1])
   assert.deepEqual(pending(), [])
+  for (const {
+    target: { phases }
+  } of isolated) {
+    for (const key of [
+      'treeMs',
+      'mountMs',
+      'childMs',
+      'cleanupMs',
+      'harnessMs',
+      'environmentMs',
+      'transformWaitMs',
+      'testsMs',
+      'closeMs',
+      'workerCpuUs',
+      'workerPeakKiB',
+      'harnessCpuUs'
+    ]) {
+      assert.ok(Number.isFinite(phases[key]) && phases[key] >= 0, key)
+    }
+  }
+
   assert.notEqual(results[0].pid, results[1].pid)
   const [report] = results
 

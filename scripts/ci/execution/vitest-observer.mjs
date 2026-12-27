@@ -26,6 +26,19 @@ function record(row) {
 }
 
 record({ type: 'worker', pid: process.pid })
+const cpu = process.cpuUsage.bind(process)
+const resources = process.resourceUsage.bind(process)
+
+function recordUsage() {
+  const usage = cpu()
+
+  record({
+    type: 'usage',
+    workerCpuUs: usage.user + usage.system,
+    workerPeakKiB: resources().maxRSS
+  })
+}
+
 if (modules.length) {
   const root = fs.realpathSync(process.env.TOOL_ROOT)
   const resolve = fs.realpathSync
@@ -138,6 +151,7 @@ process.on('validation:domain', (key, rows) => {
 
   record({ type: 'domain', key, size })
 })
-process.on('validation:environment', (environment) =>
+process.on('validation:environment', (environment) => {
   record({ type: 'environment', environment })
-)
+  globalThis.__vitest_worker__.onCleanup(recordUsage)
+})

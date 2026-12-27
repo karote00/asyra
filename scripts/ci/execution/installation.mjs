@@ -8,6 +8,7 @@ import { inventoryTree } from './artifacts.mjs'
 import { digest, isDigest } from '../planning/identity.mjs'
 
 import { admit } from './grants.mjs'
+import { clock } from './timings.mjs'
 
 // A private worker normally reserves only the stable key. Another store
 // sharing its parent must never open, overwrite or remove that directory.
@@ -100,7 +101,7 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
   let locks
   let downloads
 
-  function prepare(record) {
+  function prepare(record, phases = {}) {
     const { key, kind, project } = record
 
     assert.ok(
@@ -117,7 +118,10 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
       return found.resource
     }
 
+    const lookup = clock()
     const prior = restore?.(record, parent)
+
+    phases.lookupMs = clock() - lookup
 
     if (prior) {
       assert.ok(
@@ -126,7 +130,10 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
           prior.identity === identity,
         'Unverified installation'
       )
+      const checking = clock()
       const observed = inventoryTree(prior.path)
+
+      phases.verifyMs = clock() - checking
 
       assert.deepEqual(
         observed,
@@ -139,6 +146,8 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
 
       return prior
     }
+
+    const staging = clock()
 
     locks ??= lockedPackages(
       source.bytes('yarn.lock').toString('utf8'),
@@ -154,7 +163,13 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
         downloads ??= fs.mkdtempSync(path.join(parent, 'packages-'))
       }
 
+      const installing = clock()
+
+      phases.stageMs = installing - staging
       install(cwd, cache, effects, key, downloads)
+      const checking = clock()
+
+      phases.yarnMs = checking - installing
       const result = lockedPackages(
         fs.readFileSync(path.join(cwd, 'yarn.lock'), 'utf8'),
         project.resolutions
@@ -172,6 +187,7 @@ export function toolStore({ source, parent, cache, restore, authenticate }) {
 
       const summary = inventoryTree(folder)
 
+      phases.verifyMs = clock() - checking
       Object.assign(effects.at(-1), summary)
       const resource = Object.freeze({
         key,

@@ -9,6 +9,7 @@ import { runtimeReadFlags, toolGrants } from './grants.mjs'
 import { moduleGrants, verifyEffects } from './vitest-effects.mjs'
 import { verifyRegistration } from './vitest-membership.mjs'
 import { safePath } from '../planning/paths.mjs'
+import { clock } from './timings.mjs'
 
 const script = (name) =>
   fileURLToPath(new URL('./' + name + '.mjs', import.meta.url))
@@ -69,7 +70,14 @@ export function verifyVitest({ operation: op, tools }, { pid, observed }) {
   verifyRegistration(op.cases, observed)
 }
 
-export async function runVitest({ item, source, parent, tool, archive }) {
+export async function runVitest({
+  item,
+  source,
+  parent,
+  tool,
+  archive,
+  phases = {}
+}) {
   const { operation: op, key } = item
   const [file, config] = op.roots
 
@@ -87,7 +95,10 @@ export async function runVitest({ item, source, parent, tool, archive }) {
   )
   assert.equal(config, op.owner + '/vitest.config.ts')
 
-  return isolatedTree({ op, source, parent }, async (area) => {
+  const start = clock()
+
+  return isolatedTree({ op, source, parent, phases }, async (area) => {
+    phases.treeMs = clock() - start
     const { cwd, env } = area
     const root = path.join(cwd, op.owner)
 
@@ -109,8 +120,11 @@ export async function runVitest({ item, source, parent, tool, archive }) {
     )
     const common = ['--permission', '--allow-fs-read=' + cwd]
 
+    const mounting = clock()
+
     archive.mount(op, area)
     toolGrants(op, tool, area, common)
+    phases.mountMs = clock() - mounting
     const journal = path.join(cwd, '.observations')
 
     fs.writeFileSync(journal, '', { flag: 'wx' })
@@ -146,6 +160,7 @@ export async function runVitest({ item, source, parent, tool, archive }) {
     }
 
     const wrapper = fileURLToPath(new URL('./supervise.py', import.meta.url))
+    const launching = clock()
     const proc = await launchChild(
       supervised ? 'python3' : process.execPath,
       [
@@ -188,6 +203,8 @@ export async function runVitest({ item, source, parent, tool, archive }) {
       }
     )
 
+    phases.childMs = clock() - launching
+    const verifying = clock()
     const events = fs
       .readFileSync(journal, 'utf8')
       .trim()
@@ -203,7 +220,13 @@ export async function runVitest({ item, source, parent, tool, archive }) {
       op.id + ' - ' + proc.stderr.slice(-3200) + ' - ' + proc.stdout.slice(-500)
     )
     assert.equal(proc.signal, null)
-    const observed = JSON.parse(proc.output[3])
+    const { phases: diagnostics, ...observed } = JSON.parse(proc.output[3])
+    const usage = events.find((event) => event.type === 'usage')
+
+    Object.assign(phases, diagnostics, {
+      workerCpuUs: usage?.workerCpuUs ?? null,
+      workerPeakKiB: usage?.workerPeakKiB ?? null
+    })
 
     if (op.fixture) {
       observed.fixture = JSON.parse(proc.output[4])
@@ -211,7 +234,9 @@ export async function runVitest({ item, source, parent, tool, archive }) {
 
     assert.deepEqual(
       events
-        .filter((r) => !['domain', 'native', 'thread'].includes(r.type))
+        .filter(
+          (r) => !['domain', 'native', 'thread', 'usage'].includes(r.type)
+        )
         .map((r) => r.type),
       ['worker', 'environment']
     )
@@ -231,6 +256,7 @@ export async function runVitest({ item, source, parent, tool, archive }) {
     const report = { id: op.id, key, pid: proc.pid, status: 'passed', observed }
 
     verifyVitest(item, report)
+    phases.verifyMs = clock() - verifying
 
     return report
   })

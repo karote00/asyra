@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict'
 import { availableParallelism, totalmem } from 'node:os'
 
+const memoryBudget = () =>
+  Math.min(totalmem(), process.constrainedMemory() || Infinity)
+
+export function workerCapacity() {
+  const cpus = availableParallelism()
+  const memoryBytes = memoryBudget()
+
+  return { cpus, memoryBytes, slots: testConcurrency(cpus, memoryBytes) }
+}
+
 // A slot includes a harness, its test worker and the private source tree.
 export function testConcurrency(
   cpus = availableParallelism(),
-  bytes = Math.min(totalmem(), process.constrainedMemory() || Infinity)
+  bytes = memoryBudget()
 ) {
   return Math.max(1, Math.min(4, cpus, Math.floor(bytes / (3 * 1024 ** 3))))
 }

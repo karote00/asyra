@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { safePath } from '../planning/paths.mjs'
 import { blobId } from '../planning/trees.mjs'
 import { dedicatedSource } from '../operations/boundary.mjs'
+import { clock } from './timings.mjs'
 
 function admissible(file) {
   assert.ok(
@@ -56,7 +57,7 @@ export function snapshotReader(entries, read) {
 
 // Separate filesystem per contract. Only the temporary output directories
 // survive as writable targets under the child permission policy.
-export function isolatedTree({ op, source, parent }, execute) {
+export function isolatedTree({ op, source, parent, phases }, execute) {
   // Bundlers embed paths relative to the task in maps and asset names.
   // Reserve the directory exclusively, never reopen a previous execution.
   const cwd =
@@ -68,7 +69,14 @@ export function isolatedTree({ op, source, parent }, execute) {
     fs.mkdirSync(cwd)
   }
 
-  const cleanup = () => fs.rmSync(cwd, { recursive: true, force: true })
+  const cleanup = () => {
+    const start = clock()
+
+    fs.rmSync(cwd, { recursive: true, force: true })
+    if (phases) {
+      phases.cleanupMs = clock() - start
+    }
+  }
 
   let result
 
@@ -94,6 +102,15 @@ export function isolatedTree({ op, source, parent }, execute) {
       return target
     })
     const files = new Set(op.inputs)
+    const directories = new Set([cwd])
+
+    // Only this synchronous materialization owns the private tree until execute.
+    function ensureDirectory(dir) {
+      if (!directories.has(dir)) {
+        fs.mkdirSync(dir, { recursive: true })
+        directories.add(dir)
+      }
+    }
 
     // A listing is a signed snapshot of immediate names, not a grant to
     // read the contents. Readers reject attempts to open name-only entries.
@@ -107,9 +124,9 @@ export function isolatedTree({ op, source, parent }, execute) {
         )
       )
       if (dir) {
-        fs.mkdirSync(target, { recursive: true })
+        ensureDirectory(target)
       } else if (!files.has(name)) {
-        fs.mkdirSync(path.dirname(target), { recursive: true })
+        ensureDirectory(path.dirname(target))
         if (!fs.existsSync(target)) {
           fs.writeFileSync(target, '', { flag: 'wx', mode: 0 })
         }
@@ -145,7 +162,7 @@ export function isolatedTree({ op, source, parent }, execute) {
       assert.ok(
         !writable.some((dir) => output === dir || output.startsWith(dir + '/'))
       )
-      fs.mkdirSync(path.dirname(output), { recursive: true })
+      ensureDirectory(path.dirname(output))
       const bytes = source.bytes(file)
 
       // cpSync propagates the source mode to generated files. For Node-only

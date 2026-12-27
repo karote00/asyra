@@ -384,6 +384,10 @@ export async function runWorker(dir, plan, id, adapters = {}) {
         id,
         operations: group.operations.length,
         workerMs: clock() - started,
+        slots: result.timing.slots,
+        cpus: result.timing.cpus,
+        memoryBytes: result.timing.memoryBytes,
+        resources: result.timing.resources,
         elapsedMs: result.timing.elapsedMs,
         preparationMs: result.timing.preparationMs,
         commandMs: result.timing.commands.reduce((n, row) => n + row.ms, 0),
@@ -398,7 +402,10 @@ export async function runWorker(dir, plan, id, adapters = {}) {
 
     return result
   } finally {
+    const cleaning = clock()
+
     fs.rmSync(parent, { recursive: true, force: true })
+    console.log(JSON.stringify({ id, cleanupMs: clock() - cleaning }))
   }
 }
 
