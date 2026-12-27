@@ -6,6 +6,8 @@ This file tracks framework planning topics and points to detailed references.
 
 ## Contributor workflows
 
+- [Contributor decision quality](plans/agent-decision-quality.md) - active.
+  Verify owner selection, escalation and completion against the task contract.
 - [Agent task quality](plans/agent-task-quality.md) - active. Verify completion
   claims, interaction behavior and contributor guidance with repository evals.
 
