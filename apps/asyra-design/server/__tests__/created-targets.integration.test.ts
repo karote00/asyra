@@ -655,14 +655,15 @@ beforeAll(async () => {
   const { applyPreset, PresetProfiles, PresetDefaults } =
     await import('@asyra/preset')
 
+  // These host replays read canonical Core state. The prepared-history
+  // integration suite checks every intermediate UI hierarchy projection.
   applyPreset(core, {
     profile: PresetProfiles.CUSTOM,
     defaults: [
       PresetDefaults.BASIC_SHAPES,
       PresetDefaults.CONTAINERS,
       PresetDefaults.VECTOR,
-      PresetDefaults.SELECTION,
-      PresetDefaults.UI_CONTEXT
+      PresetDefaults.SELECTION
     ]
   })
 })
@@ -812,7 +813,7 @@ const fixture = async (
   const exchanges: string[][] = []
   const calls: string[] = []
   let root = ''
-  let count = 0
+  const appliedCounts: number[] = []
   let ops!: ReturnType<typeof createLocalOperationTools>
 
   const dispatchBatch: Parameters<typeof createLocalOperationTools>[2] = async (
@@ -858,7 +859,7 @@ const fixture = async (
 
       if (action.name === 'apply_prepared_design') {
         root = String(result.compositionId)
-        count = Number(result.appliedElementCount)
+        appliedCounts.push(Number(result.appliedElementCount))
       }
 
       actionResults.push({
@@ -931,7 +932,9 @@ const fixture = async (
 
     root: () => root,
 
-    count: () => count,
+    appliedCounts,
+
+    count: () => appliedCounts.at(-1) ?? 0,
 
     call: async (name: string, input: unknown) =>
       JSON.parse((await host.invoke({ name, input })).text)
@@ -4416,6 +4419,7 @@ it('executes all recorded E1 geometry using one authored-input alias submission'
     expect(
       f.calls.filter((name) => name === 'apply_prepared_design')
     ).toHaveLength(3)
+    expect(f.appliedCounts).toEqual([5252, 5237, 5237])
     expect(reads).toBe(0)
     expect(reply.saved.map((v: { name: string }) => v.name)).toContain(alias)
     expect(JSON.stringify(reply)).not.toContain('50800')
@@ -4575,6 +4579,7 @@ it.each([
       expect(reply.outcome.status, reply.text).toBe('success')
       const groupId = result.fields.group[0].result.value.groupId
 
+      expect(f.appliedCounts).toEqual([817])
       expect(core.getElementChildren(groupId, 0, 100).elementIds).toHaveLength(
         6
       )
