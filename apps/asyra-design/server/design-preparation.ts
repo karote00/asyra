@@ -5,7 +5,6 @@ import { DesignKeyConflictError } from './design-face'
 import { inspectDesignBudget } from './design-budget'
 import { createDesignCheckResults } from './design-check-results'
 import { createHash } from 'node:crypto'
-import type { PropsRawData } from '@asyra/utils'
 import type { AiToolOwnership } from '@asyra/ai-agent-runtime/schema'
 import {
   isDesignFill,
@@ -632,13 +631,14 @@ function* prepareDesignSteps(
     const id = `design-${identity}-${ordinal++}`
 
     keyToId[node.key] = id
-    const props: PropsRawData = {
+    const props = {
       position: `${id}-position`,
       dimension: `${id}-dimension`
-    }
+    } satisfies PreparedDesignEntry['descriptor']['props']
+    const propertyIds: Record<string, string> = props
 
     for (const name of preparedPropertyLayout(node.type).additional) {
-      props[name] = `${id}-${name}`
+      propertyIds[name] = `${id}-${name}`
     }
 
     const descriptor = {
