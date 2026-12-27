@@ -8,7 +8,10 @@ import {
   AiToolFailureCodes,
   isDesignProviderEntry
 } from '../src/constants/ai-design'
-import { requireSupportedToolSchemas } from '@asyra/ai-agent-runtime/schema'
+import {
+  requireProjectableToolResults,
+  requireSupportedToolSchemas
+} from '@asyra/ai-agent-runtime/schema'
 import type { AiToolImage } from '@asyra/ai-agent-runtime'
 import type { ExchangeConversationResults } from '@asyra/ai-agent-runtime'
 import { type DeliveryRequest } from '@asyra/ai-agent-runtime'
@@ -365,7 +368,7 @@ export const createLocalToolHost = (options: {
       })
 
       requireSupportedToolSchemas(definition)
-      modelToolResultSchemas(definition)
+      requireProjectableToolResults(definition)
 
       bindings.set(name, {
         owner: group.owner,
@@ -378,20 +381,15 @@ export const createLocalToolHost = (options: {
         access: source.executionAccess
       })
       registry.register({
-        ...createAiToolContract({
-          ...definition,
-          // Runtime consumes unchanged owner data alongside explicit execution state.
-          ...Object.fromEntries(
-            ['outputSchema', 'partialOutputSchema', 'recoveryOutputSchema'].map(
-              (key) => [
-                key,
-                runtimeOperationSchema(
-                  definition[key as keyof typeof definition]
-                )
-              ]
-            )
-          )
-        }),
+        // The registry admits and detaches this final runtime view once.
+        ...definition,
+        outputSchema: runtimeOperationSchema(definition.outputSchema),
+        partialOutputSchema: runtimeOperationSchema(
+          definition.partialOutputSchema
+        ),
+        recoveryOutputSchema: runtimeOperationSchema(
+          definition.recoveryOutputSchema
+        ),
         inputSchema: runtimeOperationSchema(definition.inputSchema, true),
         name,
         composition: source.composition ?? 'control-plane',

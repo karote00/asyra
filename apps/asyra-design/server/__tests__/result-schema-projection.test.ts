@@ -1,8 +1,30 @@
 import { expect, it, vi } from 'vitest'
 import * as runtime from '@asyra/ai-agent-runtime'
+import { workflowUsageParameters } from '../design-workflow-discovery'
 import { runtimeOperationSchema } from '../local-operation-batch'
 import { createLocalOperationTools } from '../local-operation-tools'
 import { toolSemantics, toolResultObject } from '../../src/ai/tool-contract'
+
+it('prices each normalized usage node once per projection and sees later edits', () => {
+  const schema = { anyOf: [{ type: 'integer', minimum: 3 }, { type: 'null' }] }
+  const stringify = vi.spyOn(JSON, 'stringify')
+  let visits: unknown[]
+
+  try {
+    const view = workflowUsageParameters(schema)
+
+    visits = stringify.mock.calls
+      .map(([node]) => node)
+      .filter((node) => node?.minimum === 3)
+    expect(view).toEqual(schema)
+  } finally {
+    stringify.mockRestore()
+  }
+
+  expect(visits).toHaveLength(1)
+  schema.anyOf[0].minimum = 5
+  expect(workflowUsageParameters(schema)).toEqual(schema)
+})
 
 const result = {
   type: 'object',
@@ -75,7 +97,6 @@ const discover = (outputSchema: object) => {
           name: 'a',
           namespace: 'numbers',
           registeredName: 'numbers.a',
-          revision: 1,
           description: 'Produce one numeric value',
           inputSchema: toolResultObject({}),
           ...toolSemantics(outputSchema, 'read', []),

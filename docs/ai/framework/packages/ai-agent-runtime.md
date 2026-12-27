@@ -763,6 +763,18 @@ and the `projectToolDelivery`/`modelToolResultSchemas` external-view boundary.
 The entry requires the optional Lodash peer (`^4.18.1`); consumers selecting this
 adapter declare that dependency. Root imports do not load the adapter or Lodash.
 
+At registration, call `requireSupportedToolSchemas` and then
+`requireProjectableToolResults` to check vocabulary and model visibility before
+publishing tools. The second check visits every result that can reach delivery,
+including failure evidence for a child view. A whole-result view replaces those
+alternatives. Build the external schemas with `modelToolResultSchemas` when
+discovery or an invocation needs them.
+
+The runtime can reuse its own detached, deeply frozen schema roots and their
+successful vocabulary checks within the same reference scope. Caller-owned
+objects remain subject to admission on every registration. Every input and
+result value still requires validation.
+
 Complete result validation precedes projection. Recipes consume the validated
 complete value, independently of model delivery and named retention. Projection
 failure preserves execution settlement and cannot authorize replay. Unsupported

@@ -811,6 +811,24 @@ export const workflowUsageParameters = (input: unknown) => {
 
   preserveAddresses(input)
   const counts = new Map<string, number>()
+  // Only normalized nodes participate. Their children are final before union
+  // deduplication, counting and projection. A new call gets a fresh index.
+  const keys = new WeakMap<object, string>()
+
+  const normalizedKey = (node: unknown): string => {
+    if (!record(node)) {
+      return JSON.stringify(node)
+    }
+
+    let key = keys.get(node)
+
+    if (key === undefined) {
+      key = JSON.stringify(node)
+      keys.set(node, key)
+    }
+
+    return key
+  }
 
   const normalize = (value: unknown): unknown => {
     if (!record(value)) {
@@ -878,7 +896,7 @@ export const workflowUsageParameters = (input: unknown) => {
 
         result[key] = [
           ...new Map(
-            alternatives.map((branch) => [JSON.stringify(branch), branch])
+            alternatives.map((branch) => [normalizedKey(branch), branch])
           ).values()
         ]
       }
@@ -895,7 +913,7 @@ export const workflowUsageParameters = (input: unknown) => {
       return
     }
 
-    const key = JSON.stringify(value)
+    const key = normalizedKey(value)
 
     counts.set(key, (counts.get(key) ?? 0) + 1)
     for (const name of maps) {
@@ -927,7 +945,7 @@ export const workflowUsageParameters = (input: unknown) => {
       return value
     }
 
-    const key = JSON.stringify(value)
+    const key = normalizedKey(value)
     const count = counts.get(key) ?? 1
 
     if (!addressedAncestors.has(value) && references.has(key)) {
@@ -963,10 +981,10 @@ export const workflowUsageParameters = (input: unknown) => {
   }
 
   // Existing references remain rooted at the same definitions, never renamed.
-  const originalDefinitions = record(root.$defs) ? root.$defs : {}
+  const { $defs, ...body } = root
+  const originalDefinitions = record($defs) ? $defs : {}
 
-  delete root.$defs
-  const result = mapChildren(root, project)
+  const result = mapChildren(body, project)
 
   for (const [name, definition] of Object.entries(originalDefinitions)) {
     definitions[name] = project(definition)

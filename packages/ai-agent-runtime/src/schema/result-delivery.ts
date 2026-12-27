@@ -58,13 +58,15 @@ const declaredToolResults = (contract: {
   return alternatives.length ? { anyOf: alternatives } : false
 }
 
-/** Failure evidence has its own delivery contract; it is never success data. */
-export const modelToolDeliveryFailureSchema = (contract: {
+interface ToolResults {
   outputSchema?: unknown
   partialOutputSchema?: unknown
   recoveryOutputSchema?: unknown
   delivery?: AiToolContractInput['delivery']
-}) =>
+}
+
+/** Failure evidence has its own delivery contract; it is never success data. */
+export const modelToolDeliveryFailureSchema = (contract: ToolResults) =>
   toolDeliveryFailureSchema(
     contract.delivery?.path === ''
       ? contract.delivery.outputSchema
@@ -72,12 +74,7 @@ export const modelToolDeliveryFailureSchema = (contract: {
   )
 
 /** Discovery and final egress publish the same complete partial-result contract. */
-export const modelToolResultSchemas = (contract: {
-  outputSchema?: unknown
-  partialOutputSchema?: unknown
-  recoveryOutputSchema?: unknown
-  delivery?: AiToolContractInput['delivery']
-}) => {
+export const modelToolResultSchemas = (contract: ToolResults) => {
   const annotate = (schema: unknown) => modelResultSchema(schema)
 
   const rootView = contract.delivery?.path === ''
@@ -108,24 +105,59 @@ export const modelToolResultSchemas = (contract: {
   }
 }
 
-/** Preserve the owner's schema vocabulary while removing declared internal fields. */
-const modelResultSchema = (
+/** Check admitted roots before publication without building receipt envelopes.
+ * A whole-result delivery replaces every owner alternative at this boundary.
+ * Otherwise failure evidence can expose all three, even with a child view.
+ */
+export const requireProjectableToolResults = (contract: ToolResults): void => {
+  if (contract.delivery?.path !== '') {
+    for (const schema of [
+      contract.outputSchema,
+      contract.partialOutputSchema,
+      contract.recoveryOutputSchema
+    ]) {
+      visitResultSchema(schema, schema, false)
+    }
+  }
+
+  if (contract.delivery) {
+    const schema = contract.delivery.outputSchema
+
+    visitResultSchema(schema, schema, false)
+  }
+}
+
+const modelResultSchema = (schema: unknown) =>
+  visitResultSchema(schema, schema, true)
+
+const compositions = ['anyOf', 'oneOf', 'allOf', 'not']
+const childSchemas = [
+  ...compositions,
+  'prefixItems',
+  'items',
+  'additionalProperties'
+]
+
+/** Registration and delivery use the same visibility and constraint rules. */
+const visitResultSchema = (
   schema: unknown,
-  inherited?: { omitted: Set<string> },
-  referenceRoot: unknown = schema
+  referenceRoot: unknown,
+  project: boolean,
+  inherited?: { omitted: Set<string> }
 ): unknown => {
   if (!schema || typeof schema !== 'object') {
     return schema
   }
 
   if (Array.isArray(schema)) {
-    return schema.map((child) =>
-      modelResultSchema(child, inherited, referenceRoot)
-    )
+    const visit = (child: unknown) =>
+      visitResultSchema(child, referenceRoot, project, inherited)
+
+    return project ? schema.map(visit) : schema.forEach(visit)
   }
 
   const source = schema as Record<string, unknown>
-  const result = { ...source }
+  const result = project ? { ...source } : undefined
   const context = {
     omitted: new Set(inherited?.omitted)
   }
@@ -240,47 +272,48 @@ const modelResultSchema = (
     )
   }
 
-  const properties = source.properties as Record<string, unknown> | undefined
+  for (const key of ['properties', '$defs', 'definitions']) {
+    const children = source[key]
 
-  if (properties) {
-    result.properties = Object.fromEntries(
-      Object.entries(properties)
-        .filter(([key]) => !omitted.has(key))
-        .map(([key, child]) => [
-          key,
-          modelResultSchema(child, undefined, referenceRoot)
-        ])
-    )
+    if (!children || typeof children !== 'object' || Array.isArray(children)) {
+      continue
+    }
+
+    const fields: [string, unknown][] | undefined = result ? [] : undefined
+
+    for (const [name, child] of Object.entries(children)) {
+      if (key === 'properties' && omitted.has(name)) {
+        continue
+      }
+
+      const view = visitResultSchema(child, referenceRoot, project)
+
+      fields?.push([name, view])
+    }
+
+    if (result && fields) {
+      result[key] = Object.fromEntries(fields)
+    }
   }
 
-  if (Array.isArray(source.required)) {
+  if (result && Array.isArray(source.required)) {
     result.required = source.required.filter((key) => !omitted.has(key))
   }
 
-  for (const key of ['$defs', 'definitions']) {
-    const children = source[key]
-
-    if (children && typeof children === 'object' && !Array.isArray(children)) {
-      result[key] = Object.fromEntries(
-        Object.entries(children).map(([name, child]) => [
-          name,
-          modelResultSchema(child, undefined, referenceRoot)
-        ])
+  // Compositions constrain this object. Value children start a new field scope.
+  for (const key of childSchemas) {
+    if (source[key] !== undefined) {
+      const sameObject = compositions.includes(key)
+      const view = visitResultSchema(
+        source[key],
+        referenceRoot,
+        project,
+        sameObject ? context : undefined
       )
-    }
-  }
 
-  // Composition constraints apply to this object; value children start a new
-  // field-count and dependency scope. Never leak a parent's private keys inward.
-  for (const key of ['anyOf', 'oneOf', 'allOf', 'not']) {
-    if (source[key] !== undefined) {
-      result[key] = modelResultSchema(source[key], context, referenceRoot)
-    }
-  }
-
-  for (const key of ['prefixItems', 'items', 'additionalProperties']) {
-    if (source[key] !== undefined) {
-      result[key] = modelResultSchema(source[key], undefined, referenceRoot)
+      if (result) {
+        result[key] = view
+      }
     }
   }
 

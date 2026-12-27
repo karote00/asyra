@@ -25,6 +25,45 @@ const definition = (): AiToolContractInput => ({
 })
 
 describe('common tool contracts', () => {
+  it('reuses admitted schemas across new contracts without trusting frozen caller objects', () => {
+    const child = { type: 'number' }
+    const source = Object.freeze({ properties: { value: child } })
+    const first = createAiToolContract({ ...definition(), inputSchema: source })
+    const scan = vi.spyOn(Object, 'entries')
+    let visits = 0
+
+    try {
+      const next = createAiToolContract({ ...first, revision: 2 })
+
+      visits = scan.mock.calls.filter(
+        ([value]) => value === first.inputSchema
+      ).length
+      expect(next).not.toBe(first)
+      expect(next.revision).toBe(2)
+      expect(next.inputSchema).toBe(first.inputSchema)
+      expect(next.outputSchema).toBe(first.outputSchema)
+    } finally {
+      scan.mockRestore()
+    }
+
+    expect(visits).toBe(0)
+    child.type = 'string'
+    const current = createAiToolContract({
+      ...definition(),
+      inputSchema: source
+    })
+
+    expect(first.inputSchema).toEqual({
+      properties: { value: { type: 'number' } }
+    })
+    expect(current.inputSchema).toEqual(source)
+    expect(current.inputSchema).not.toBe(source)
+    Object.assign(child, { invalid: () => undefined })
+    expect(() =>
+      createAiToolContract({ ...definition(), inputSchema: source })
+    ).toThrow(/JSON/)
+  })
+
   it('retains a detached model delivery declaration without replacing internal output', () => {
     const delivery = {
       path: '/modelResult',

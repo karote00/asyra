@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   AiActionRegistryError,
   createAiActionRegistry,
+  createAiToolContract,
   type AiActionDefinition
 } from '..'
 
@@ -168,6 +169,17 @@ describe('AI action registry', () => {
     )
     expectRegistryError(() => second.list(), 'AI_ACTION_REGISTRY_EMPTY')
   })
+})
+
+it('carries detached input and result schemas through registry admission', () => {
+  const registry = createAiActionRegistry()
+  const source = action('resize')
+  const contract = createAiToolContract(source)
+
+  registry.register({ ...source, ...contract })
+
+  expect(registry.get('resize')?.inputSchema).toBe(contract.inputSchema)
+  expect(registry.get('resize')?.outputSchema).toBe(contract.outputSchema)
 })
 
 it('retains the common immutable contract while projecting only provider input fields', () => {

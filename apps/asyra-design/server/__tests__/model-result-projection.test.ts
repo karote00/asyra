@@ -1,4 +1,6 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import * as schemas from '@asyra/ai-agent-runtime/schema'
+import { createToolHostFixture } from './tool-host-fixture'
 import {
   modelToolResultSchemas,
   modelToolDeliveryFailureSchema,
@@ -8,9 +10,68 @@ import {
 } from '@asyra/ai-agent-runtime/schema'
 import {
   toolInternalResult,
+  toolSemantics,
   toolResultObject
 } from '../../src/ai/tool-contract'
 import { operationContractIssue } from '@asyra/ai-agent-runtime/schema'
+
+it('checks every owner at registration and builds a model view only for the selected call', async () => {
+  const output = toolResultObject({
+    public: { type: 'string' },
+    work: toolInternalResult({ type: 'number' })
+  })
+  const call = vi.fn(async () => JSON.stringify({ public: 'visible', work: 2 }))
+
+  const register = (schema: unknown) =>
+    createToolHostFixture(() => [
+      {
+        name: 'review',
+        description: 'Report the selected inspection',
+        owner: {
+          definitions: ['first', 'second'].map((name) => ({
+            name,
+            description: 'Read inspection results',
+            inputSchema: toolResultObject({}),
+            ...toolSemantics(schema, 'read', [])
+          })),
+          call
+        }
+      }
+    ])
+
+  expect(() => register({ ...output, minProperties: 2 })).toThrow(
+    /hidden-field/
+  )
+  expect(() => register({ ...output, unsupported: true })).toThrow(
+    /unsupported schema/
+  )
+  expect(call).not.toHaveBeenCalled()
+  const project = vi.spyOn(schemas, 'modelToolResultSchemas')
+
+  try {
+    const host = register(output)
+
+    const selected = () =>
+      project.mock.calls.filter(
+        ([contract]) => 'name' in contract && contract.name === 'first'
+      )
+
+    expect(selected()).toHaveLength(0)
+    const reply = await host.invoke({ name: 'review.first', input: {} })
+
+    expect(reply.success, reply.text).toBe(true)
+    expect(JSON.parse(reply.text)).toEqual({ public: 'visible' })
+    expect(call).toHaveBeenCalledTimes(1)
+    expect(selected()).toHaveLength(1)
+    expect(
+      project.mock.calls.some(
+        ([contract]) => 'name' in contract && contract.name === 'second'
+      )
+    ).toBe(false)
+  } finally {
+    project.mockRestore()
+  }
+})
 
 it('keeps missing-owner delivery failures valid without admitting undeclared evidence', () => {
   const schema = modelToolDeliveryFailureSchema({})
@@ -272,7 +333,7 @@ it('preserves local result references inside acknowledged delivery failure evide
     { status: 'success', settlement: 'completed' }
   )
 
-  expect(failure.executionResult).toEqual(original)
+  expect(failure).toHaveProperty('executionResult', original)
   expect(
     operationContractIssue(
       failure,

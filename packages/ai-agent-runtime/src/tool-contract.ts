@@ -82,6 +82,28 @@ const nonempty = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0
 
 const registeredContracts = new WeakSet<object>()
+const schemaSnapshots = new WeakSet<object>()
+
+// Only roots copied and recursively frozen by this runtime can cross another
+// registration boundary unchanged. A frozen caller can still have mutable children.
+export const isToolSchemaSnapshot = (
+  value: unknown
+): value is AiJsonValue & object =>
+  typeof value === 'object' && value !== null && schemaSnapshots.has(value)
+
+export const detachToolSchema = (value: unknown): AiJsonValue => {
+  if (isToolSchemaSnapshot(value)) {
+    return value
+  }
+
+  const snapshot = detachAiJsonValue(value)
+
+  if (snapshot !== null && typeof snapshot === 'object') {
+    schemaSnapshots.add(snapshot)
+  }
+
+  return snapshot
+}
 
 /** One portable descriptor; host validators retain authority over schema semantics. */
 export const createAiToolContract = (
@@ -186,14 +208,14 @@ export const createAiToolContract = (
     name: input.name,
     description: input.description,
     revision: input.revision,
-    inputSchema: detachAiJsonValue(input.inputSchema),
-    outputSchema: detachAiJsonValue(input.outputSchema),
+    inputSchema: detachToolSchema(input.inputSchema),
+    outputSchema: detachToolSchema(input.outputSchema),
     ...(input.delivery === undefined
       ? {}
       : {
           delivery: Object.freeze({
             path: input.delivery.path,
-            outputSchema: detachAiJsonValue(input.delivery.outputSchema),
+            outputSchema: detachToolSchema(input.delivery.outputSchema),
             ...(input.delivery.receipt
               ? { receipt: Object.freeze({ ...input.delivery.receipt }) }
               : {})
@@ -201,11 +223,11 @@ export const createAiToolContract = (
         }),
     ...(input.partialOutputSchema === undefined
       ? {}
-      : { partialOutputSchema: detachAiJsonValue(input.partialOutputSchema) }),
+      : { partialOutputSchema: detachToolSchema(input.partialOutputSchema) }),
     ...(input.recoveryOutputSchema === undefined
       ? {}
       : {
-          recoveryOutputSchema: detachAiJsonValue(input.recoveryOutputSchema)
+          recoveryOutputSchema: detachToolSchema(input.recoveryOutputSchema)
         }),
     ...(input.verification
       ? { verification: Object.freeze({ ...input.verification }) }

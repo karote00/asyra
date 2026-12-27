@@ -1,5 +1,8 @@
-import { createAiToolContract, describeAiTool } from './tool-contract.js'
-import { detachAiJsonValue } from './json-value.js'
+import {
+  createAiToolContract,
+  describeAiTool,
+  detachToolSchema
+} from './tool-contract.js'
 import type {
   AiActionDefinition,
   AiRegisteredActionDefinition,
@@ -32,7 +35,7 @@ const registryError = (
 
 const detachJsonValue = (value: unknown): AiJsonValue => {
   try {
-    return detachAiJsonValue(value)
+    return detachToolSchema(value)
   } catch (error) {
     return registryError(
       'AI_ACTION_INVALID_INPUT_SCHEMA',
