@@ -9,9 +9,6 @@ Current tools:
 - [`developer-agent/`](developer-agent/README.md) - Asyra Skill, shared development guidance,
   tool installation adapters, reference snapshots and release maintenance.
 
-- [`agent-evals/`](agent-evals/README.md) - repository-agent task fixtures,
-  evidence verification, semantic review, and failure summaries.
-
 - [`flow-inspector/`](flow-inspector/README.md) - static architecture contract
   viewer, implemented test-failure localization and optional node interactions.
 

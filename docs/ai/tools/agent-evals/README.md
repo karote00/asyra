@@ -1,7 +1,7 @@
 # Repository Agent Evals
 
 This repository-owned Node.js tool evaluates a small, fixed set of development
-tasks. Any agent can consume a prepared prompt. The tool captures task files,
+tasks. The tool captures task files,
 runs formal tests and independent behavioral assertions, requires semantic
 review, and groups failures by the layer that owns their correction.
 
@@ -89,7 +89,11 @@ to act. Every case still requires semantic review.
 
 ## Run a Case
 
-From the worktree root, use `yarn agent:eval` or its equivalent direct entrypoint:
+Use the direct entry point from the worktree root for a dedicated, authorized
+assessment. No general task, skill or scheduled job starts an assessment.
+Read the checkout's `AGENTS.md` and [task scope](../../workflows/agent-task.md)
+first. If the CLI is missing, report the gap. Never substitute another
+checkout's executable. Assessment alone permits no adoption of a change.
 
 ```sh
 node scripts/agent-evals/cli.mjs list
@@ -176,10 +180,17 @@ Small pilot samples are descriptive, not statistical proof.
 
 ## Run an Improvement Experiment
 
-The [agent-improvement-eval skill](../../../../.agents/skills/agent-improvement-eval/SKILL.md)
-guides failure analysis, case selection, experiments and interpretation. Invoke
-it with `$agent-improvement-eval` or an improvement-assessment request.
-Read the checkout copy linked above. No global installation is required.
+Separate diagnosis, [case authoring](case-authoring.md), comparison and
+adoption. Identify observed evidence, expected behavior, correction owner,
+editable scope and stop conditions. Reuse representative cases. Resolve
+missing inputs that affect validity before comparing results.
+
+Stop on changed expectations, candidate identity or scope, unavailable
+independent review or an exhausted sample budget. Retain failures and pending
+reviews. Report the missing prerequisite, hypothesis, owner change, compared
+configurations, per-case attempts, comparison path and recommendation.
+A missing valid comparison is inconclusive. Never dispatch agents, authorize
+a retry or change policy from a result.
 
 Use one experiment for one improvement hypothesis. Write a definition inside the
 project, for example `tmp/agent-evals/owner-comparison.json`:
@@ -213,8 +224,8 @@ session yourself. The CLI neither configures nor invokes a model. Answer-informe
 or scripted executions must use `replay`, including demonstrations of this guide.
 
 ```sh
-yarn agent:eval experiment owner-comparison tmp/agent-evals/owner-comparison.json
-yarn agent:eval trial owner-comparison baseline docs-routing owner-before-1 coder-1
+node scripts/agent-evals/cli.mjs experiment owner-comparison tmp/agent-evals/owner-comparison.json
+node scripts/agent-evals/cli.mjs trial owner-comparison baseline docs-routing owner-before-1 coder-1
 ```
 
 The trial command prepares a fresh run and returns its prompt, workspace,
@@ -240,8 +251,8 @@ the development evaluation IDs and snapshots. Revising that evidence, tuning the
 candidate again, or exceeding the planned sample count requires a new experiment.
 
 ```sh
-yarn agent:eval trial owner-comparison candidate feature-ownership owner-holdout-1 coder-1
-yarn agent:eval compare owner-comparison
+node scripts/agent-evals/cli.mjs trial owner-comparison candidate feature-ownership owner-holdout-1 coder-1
+node scripts/agent-evals/cli.mjs compare owner-comparison
 ```
 
 Holdout is a procedural partition, not a secret test store: the repository's
@@ -365,7 +376,10 @@ indefinite retries.
 
 ## Permanent Verification
 
-The source planner assigns each catalog reference to its consuming tests.
+Synthetic regression checks run for affected local, PR and main changes.
+They exercise isolated fixtures without scheduling an assessment or creating
+a record of observed agent performance. The source planner assigns each
+catalog reference to its consuming tests.
 Shared evaluation code selects every dependent suite. Experiment tests use
 both development and holdout references. Each isolated suite must account
 for its own fixture setup and positive, negative and hostile outcomes.

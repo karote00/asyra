@@ -54,7 +54,6 @@ not create a parallel architecture or duplicate the source documentation.
 | `docs/ai/framework/GETTING_STARTED.md` and `docs/ai/apps/README.md`     | Route work to Framework or App owners                                                     | Use as the architecture and documentation map.                                             |
 | `docs/ai/workflows/agent-task.md` and task workflows                    | Route requests, bound work, and define delivery                                           | Reuse rather than creating a second task lifecycle.                                        |
 | `docs/ai/skills/`                                                       | On-demand specialist procedures                                                           | Keep specialist guidance modular and load it only when relevant.                           |
-| `docs/ai/tools/agent-evals/` and `agent-improvement-eval`               | Capture and assess recurring agent failures                                               | Use for representative workflow evaluation when changing agent guidance.                   |
 | `docs/public/start/extend-with-ai.md`                                   | Explain how to ask an AI coding agent to extend Asyra                                     | Keep as the public product-building guide and link it from the installer entry.            |
 | `docs/ai/framework/plans/adoption-entry-and-onboarding-program-plan.md` | Own the wider adoption journey and retain the completed Starter coding-agent verification | Reference its completed evidence; do not reopen its bounded remaining website work.        |
 | `scripts/install-skills.sh`                                             | Copy repository Skills into the local Codex skills directory                              | Treat as a Codex-specific local installer, not a cross-tool distribution or update system. |
@@ -82,8 +81,8 @@ provider, conversation, and action-execution work is outside this plan.
 
 Keep one canonical source for Asyra behavior in the repository. Provide one
 short developer-agent entry page that routes to the existing task workflow,
-Framework/App maps, public build guides, specialist Skills, and evaluation
-procedure. Tool-specific adapters should contain only the format and setup
+Framework/App maps, public build guides and specialist Skills.
+Tool-specific adapters should contain only the format and setup
 needed by that tool; Asyra ownership rules and implementation guidance remain
 in the canonical sources.
 
@@ -144,8 +143,8 @@ source ref. These are current host contracts, not Asyra-owned APIs:
 
 - Evaluate one new-App task and one existing-App feature task using the shared
   guidance and the selected tool adapter.
-- Reuse the agent-eval framework where its cases fit; add permanent cases only
-  when evidence identifies a recurring behavior that needs an oracle.
+- Use the product acceptance scenarios. Add permanent regressions only when
+  evidence identifies a recurring behavior that needs an oracle.
 - Check that the assistant routes users to the correct owner and public API,
   honors task scope, selects formal proof, and reports remaining limitations.
 - Record observed failures at their owning layer: source contract, workflow,
@@ -510,9 +509,9 @@ installed cache, external product or remote branch was changed.
 
 Independent comparison status: zero baseline trials, zero candidate trials,
 zero independent semantic reviews. Creation and extension outcomes are pending;
-there is no pass-rate or measured model-improvement result. The evaluation skill
-requires fresh contexts and a distinct reviewer and explicitly does not authorize
-agent dispatch. A fresh desktop conversation using the actual 0.1.2 installation
+there is no pass-rate or measured model-improvement result. Independent trials
+require fresh contexts and a distinct reviewer. No agent dispatch is authorized.
+A fresh desktop conversation using the actual 0.1.2 installation
 is the next product trial; the informed maintenance session cannot replace it.
 This completes source synchronization and trial preparation only.
 

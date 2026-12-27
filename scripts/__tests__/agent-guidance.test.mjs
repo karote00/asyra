@@ -359,6 +359,7 @@ test('Codex discovers the repository skills from the documented checkout paths',
     const source = read(file)
     const { name, description, license } = yaml.load(source.split('---')[1])
 
+    assert.doesNotMatch(source, /agent:eval\b|agent-evals\/cli\.mjs/)
     assert.equal(name, directory)
     assert.ok(description.trim())
     assert.ok(!names.has(name))
@@ -384,7 +385,14 @@ test('Codex discovers the repository skills from the documented checkout paths',
     assert.ok(names.has(name), name)
   }
 
-  assert.ok(names.has('agent-improvement-eval'))
+  assert.ok(!names.has('agent-improvement-eval'))
+  const root = JSON.parse(read('package.json'))
+
+  assert.ok(!Object.hasOwn(root.scripts, 'agent:eval'))
+  for (const command of Object.values(root.scripts)) {
+    assert.doesNotMatch(command, /agent-evals\/cli\.mjs/)
+  }
+
   assert.match(index, /~\/[.]codex\/skills\//)
   assert.match(index, /personal (?:edits|changes|customizations)/i)
 })
@@ -458,6 +466,14 @@ test('active guidance links to current local instructions and leaves room for Ap
 
   for (const file of sources) {
     const source = read(file)
+
+    if (file !== 'docs/ai/tools/agent-evals/README.md') {
+      assert.doesNotMatch(
+        source,
+        /agent-improvement-eval|agent:eval\b|agent-evals\/cli\.mjs/i,
+        file
+      )
+    }
 
     for (const [, link] of source.matchAll(/\]\(([^\s)#]+)(?:#[^)]*)?\)/g)) {
       if (!link.includes(':')) {

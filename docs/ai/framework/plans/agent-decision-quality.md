@@ -11,7 +11,8 @@ experiment, review and closeout requirements intact.
 routes, refactor and API workflows, task context, evaluator and their direct
 tests and CI consumers. Change only these instructions, this plan and index,
 and the synthetic cases, checks and registrations that verify them. Preserve
-all existing cases, entry points, authorization, review and delivery gates.
+all existing cases, authorization, review and delivery gates. The delivery
+amendment below supersedes the original entry point requirement.
 Exclude product changes, installs of new tools, automatic actions and releases.
 Stop on conflicting authority, lost coverage or an unresolved owner boundary.
 Keep independent in-scope work moving.
@@ -72,6 +73,18 @@ one hypothesis at a time (owner selection, escalation or completion), the
 same suite, settings, rubric, splits and budget for both variants. Keep tuning
 separate from unseen cases. Require fresh attempts and independent semantic
 review under the [experiment protocol](../../tools/agent-evals/README.md#run-an-improvement-experiment).
+
+### Delivery amendment - Isolate the evaluator
+
+Separate operating an assessment from testing the tool. Retire the general
+workflow triggers, discoverable evaluation Skill and root assessment alias.
+Move unique safeguards to the tool guide. Preserve the direct CLI, evidence
+formats, experiment controls, independent review and synthetic regression
+checks. Select the regression files on affected local, PR and main changes.
+Remove periodic repetition. Check the Skill index, active instructions,
+script routing, isolated inputs and actual source test triggers.
+Retain historical evidence. Exclude
+changes to product behavior, external installations and unrelated schedules.
 
 ### Local verification
 

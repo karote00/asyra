@@ -11,15 +11,14 @@ Asyra Skill instructions and code examples use [MIT](../../../LICENSE).
 The [CC BY 4.0 documentation license](../../LICENSE.md) covers educational
 text and diagrams. Third-party Skills keep their own licenses.
 
-| When the task involves                                | Procedure                                                                               |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Comparing workflow improvements or recurring failures | [Agent improvement eval](../../../.agents/skills/agent-improvement-eval/SKILL.md)       |
-| Checking visual claims against the live product       | [App visual review](../../../.agents/skills/app-visual-review-sync/SKILL.md)            |
-| Synchronizing changed behavior and documentation      | [Documentation contracts](../../../.agents/skills/docs-contract-sync/SKILL.md)          |
-| Auditing package imports and public facades           | [Import boundaries](../../../.agents/skills/framework-import-boundary-auditor/SKILL.md) |
-| Closing an entire reviewed plan                       | [Plan closeout](../../../.agents/skills/plan-done-closeout/SKILL.md)                    |
-| Admitting and validating property values              | [Property schemas](../../../.agents/skills/props-schema-validation-guard/SKILL.md)      |
-| Building or redesigning interfaces                    | [Frontend design](../../../.agents/skills/frontend-design/SKILL.md)                     |
+| When the task involves                           | Procedure                                                                               |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Checking visual claims against the live product  | [App visual review](../../../.agents/skills/app-visual-review-sync/SKILL.md)            |
+| Synchronizing changed behavior and documentation | [Documentation contracts](../../../.agents/skills/docs-contract-sync/SKILL.md)          |
+| Auditing package imports and public facades      | [Import boundaries](../../../.agents/skills/framework-import-boundary-auditor/SKILL.md) |
+| Closing an entire reviewed plan                  | [Plan closeout](../../../.agents/skills/plan-done-closeout/SKILL.md)                    |
+| Admitting and validating property values         | [Property schemas](../../../.agents/skills/props-schema-validation-guard/SKILL.md)      |
+| Building or redesigning interfaces               | [Frontend design](../../../.agents/skills/frontend-design/SKILL.md)                     |
 
 ## Migrating from personal copies
 

@@ -110,7 +110,8 @@ test('contributor guidance runs with current App, skill and workflow inputs in i
     'create-app/asyra-design/template/README.md',
     'create-app/asyra-design/README.md',
     'apps/asyra-design/README.md',
-    '.agents/skills/agent-improvement-eval/SKILL.md'
+    'docs/ai/tools/agent-evals/README.md',
+    '.agents/skills/docs-contract-sync/SKILL.md'
   ]) {
     assert.ok(op.inputs.includes(file), file)
     assert.ok(report.reads.includes(file), file)
@@ -270,6 +271,11 @@ test('an evaluation reference schedules the consuming cases and shared runner ed
   assert.deepEqual(suites('docs/ai/framework/rules/composability-review.md'), [
     'test:scripts/agent-evals/__tests__/accepted-behavior-preservation.test.mjs'
   ])
+  // Keep the evaluator's own regression checks on affected changes only.
+  for (const id of shared) {
+    assert.deepEqual(graph.operation(id).events, ['local', 'main', 'pr'], id)
+  }
+
   const registrations = shared.flatMap((id) =>
     graph.operation(id).cases.map((row) => row.title)
   )

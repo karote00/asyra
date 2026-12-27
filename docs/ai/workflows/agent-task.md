@@ -58,17 +58,5 @@ request. Find the first wrong decision or missed check in the
 When authorized, correct that owner and rerun the failing case and preserved
 controls. Otherwise report the gap. Avoid new global rules.
 
-## Evaluate the Workflow
-
-Use [agent improvement eval](../../../.agents/skills/agent-improvement-eval/SKILL.md)
-for recurring failure assessments, comparisons or `$agent-improvement-eval`.
-For workflow or evaluator changes run the
-[tool's checks](../tools/agent-evals/README.md).
-List cases with `yarn agent:eval list`. Ordinary tasks need no eval suite.
-
-For authorized [experiments](../tools/agent-evals/README.md#run-an-improvement-experiment),
-freeze evidence, hypothesis, configurations, splits and sample count before
-trials. Require fresh runs and a named independent reviewer of the actual
-source, tests and handoff. Keep holdouts separate from tuning. Compare all
-attempts including failures and report regressions and uncertainty. No
-automatic dispatch, retry or rule change.
+For workflow changes, run the applicable permanent regression tests.
+A passing regression cannot establish improved agent performance.

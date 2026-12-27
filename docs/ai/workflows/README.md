@@ -98,9 +98,7 @@ for each workflow's outputs and [diagnostics](diagnostics.md) for operations.
 ## Agentic Engineering System
 
 [`agentic-engineering-system.md`](agentic-engineering-system.md) maps Skills,
-Architecture, Verification, and Evals to their executable owners. The
-[agent eval tool](../tools/agent-evals/README.md) prepares repeatable tasks,
-checks source and test evidence, and aggregates reviewed failure patterns.
+Architecture, Verification and failure analysis to their owners.
 
 ## Visual Review Contract
 
