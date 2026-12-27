@@ -191,6 +191,8 @@ in `scripts/ci/hosted/costs.mjs` to compare elapsed time, worker start
 delays, the last dependency and total runner demand. Compare like inputs
 and report modeled pool contention separately from hosted queue delays.
 No functional pass criterion depends on these observations.
+The [CI worker analysis](ci-worker-analysis.md) compares job placement,
+command overlap and the effect of a faster test on group completion.
 
 For Vite and editor builds, resolution-only package manifests omit test
 commands. The impact comparison, cache key and isolated tree must use the
