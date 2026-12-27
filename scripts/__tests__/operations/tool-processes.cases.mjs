@@ -210,9 +210,9 @@ test('Agent evaluation preserves real CLI outcomes and isolates its generated ca
     assert.throws(() => verifyNode(op, changed, tool))
   }
 
-  assert.equal(cases, 62)
-  assert.equal(commands, 363)
-  assert.equal(launches, 372 + 4 * suites.length)
+  assert.equal(cases, 66)
+  assert.equal(commands, 405)
+  assert.equal(launches, 414 + 4 * suites.length)
   assert.equal(timeouts, 2)
   for (const f of [
     'AGENTS.md',
@@ -257,7 +257,11 @@ test('an evaluation reference schedules the consuming cases and shared runner ed
   const shared = suites('scripts/agent-evals/engine.mjs')
   const local = suites('docs/ai/workflows/local-affected-validation.md')
 
+  const review = 'test:scripts/agent-evals/__tests__/refactor-review.test.mjs'
+
+  assert.deepEqual(suites('docs/ai/workflows/runtime-refactor.md'), [review])
   assert.deepEqual(local, [
+    review,
     'test:scripts/agent-evals/__tests__/validation-integrity.test.mjs'
   ])
   assert.deepEqual(suites('docs/ai/framework/rules/task-iteration-replan.md'), [
