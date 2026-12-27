@@ -388,7 +388,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/ai-agent-runtime.md",
-          "sha256": "fc4a6874fd3031ee02dc7feeae98b9660e34d88542e9f9bbbd8771efa803e182"
+          "sha256": "c40ba51e4cea61ad0a4814516f3a68d806029e500b47d78218aaeeb5d73ac348"
         },
         {
           "path": "docs/ai/framework/golden-paths/compose-ai-agent-runtime.md",
@@ -402,7 +402,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/ai-agent-runtime.md",
-          "sha256": "fc4a6874fd3031ee02dc7feeae98b9660e34d88542e9f9bbbd8771efa803e182"
+          "sha256": "c40ba51e4cea61ad0a4814516f3a68d806029e500b47d78218aaeeb5d73ac348"
         },
         {
           "path": "docs/ai/framework/packages/feature-system.md",
@@ -668,7 +668,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/ai-agent-runtime.md",
-          "sha256": "fc4a6874fd3031ee02dc7feeae98b9660e34d88542e9f9bbbd8771efa803e182"
+          "sha256": "c40ba51e4cea61ad0a4814516f3a68d806029e500b47d78218aaeeb5d73ac348"
         },
         {
           "path": "packages/ai-agent-runtime/package.json",

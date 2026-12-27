@@ -1,4 +1,5 @@
 import type { AiToolValidator, AiToolContractInput } from '../tool-contract.js'
+import { isToolSchemaSnapshot } from '../tool-contract.js'
 import lodash from 'lodash'
 const { isEqual } = lodash
 
@@ -85,11 +86,21 @@ const schemaKeywords = new Set<string>([
   'writeOnly'
 ])
 
+// A different reference root can change the meaning of the same $ref.
+// Cache only successful vocabulary checks, never value validation.
+const supportedRoots = new WeakSet<object>()
+
 /** The adapter supports an explicit schema vocabulary; unknown semantics never mean valid. */
 export const operationSchemaIssue = (
   schema: unknown,
   referenceRoot: unknown = schema
 ): string | undefined => {
+  const reusable = referenceRoot === schema && isToolSchemaSnapshot(schema)
+
+  if (reusable && supportedRoots.has(schema)) {
+    return
+  }
+
   const seen = new Set<object>()
 
   const strings = (value: unknown): value is string[] =>
@@ -271,7 +282,13 @@ export const operationSchemaIssue = (
     }
   }
 
-  return visit(schema, 'schema')
+  const issue = visit(schema, 'schema')
+
+  if (reusable && !issue) {
+    supportedRoots.add(schema)
+  }
+
+  return issue
 }
 
 /** Registration is the publication boundary, before any owner can execute. */

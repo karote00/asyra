@@ -1047,6 +1047,7 @@
             "operationSchemaIssue",
             "projectToolDelivery",
             "projectToolResultFields",
+            "requireProjectableToolResults",
             "requireSupportedToolSchemas",
             "resolveLocalSchemaReference",
             "toolDeliveryFailure"
@@ -1081,6 +1082,7 @@
             "operationSchemaIssue",
             "projectToolDelivery",
             "projectToolResultFields",
+            "requireProjectableToolResults",
             "requireSupportedToolSchemas",
             "resolveLocalSchemaReference",
             "toolDeliveryFailure"
