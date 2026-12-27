@@ -5,6 +5,7 @@ import { DesignKeyConflictError } from './design-face'
 import { inspectDesignBudget } from './design-budget'
 import { createDesignCheckResults } from './design-check-results'
 import { createHash } from 'node:crypto'
+import type { PropsRawData } from '@asyra/utils'
 import type { AiToolOwnership } from '@asyra/ai-agent-runtime/schema'
 import {
   isDesignFill,
@@ -35,6 +36,7 @@ import {
   DesignTextDefaults,
   DesignTextValidators,
   PREPARED_DESIGN_VERSION,
+  preparedPropertyLayout,
   type PreparedDesign,
   type PreparedDesignEntry,
   type DesignFinding
@@ -630,15 +632,15 @@ function* prepareDesignSteps(
     const id = `design-${identity}-${ordinal++}`
 
     keyToId[node.key] = id
-    const propertyNames =
-      node.type === 'text'
-        ? ['position', 'dimension', 'typography', 'fills']
-        : [
-            'position',
-            'dimension',
-            'fills',
-            ...(node.type === 'frame' ? [] : ['strokes'])
-          ]
+    const props: PropsRawData = {
+      position: `${id}-position`,
+      dimension: `${id}-dimension`
+    }
+
+    for (const name of preparedPropertyLayout(node.type).additional) {
+      props[name] = `${id}-${name}`
+    }
+
     const descriptor = {
       id,
       type: node.type,
@@ -652,13 +654,7 @@ function* prepareDesignSteps(
         : {}),
       visible: true,
       lock: false,
-      props: {
-        ...Object.fromEntries(
-          propertyNames.map((name) => [name, `${id}-${name}`])
-        ),
-        position: `${id}-position`,
-        dimension: `${id}-dimension`
-      },
+      props,
       ...(isDesignContainerType(node.type) ? { children: [] } : {}),
       fills: compileFill(
         node.fill ?? (node.type === 'text' ? '#000000' : undefined),
@@ -769,20 +765,7 @@ function* prepareDesignSteps(
         networks,
         closed: true,
         pointCoordinateSpace: 'workspace',
-        fillRule: 'nonzero',
-        props: {
-          ...descriptor.props,
-          ...Object.fromEntries(
-            [
-              'points',
-              'segments',
-              'networks',
-              'closed',
-              'pointCoordinateSpace',
-              'fillRule'
-            ].map((key) => [key, `${id}-${key}`])
-          )
-        }
+        fillRule: 'nonzero'
       })
     }
 

@@ -8,6 +8,8 @@ import {
   PREPARED_DESIGN_VERSION,
   PREPARED_DESIGN_DELIVERY_VERSION,
   PreparedVectorRecordFields,
+  PreparedVectorPropertyNames,
+  preparedPropertyLayout,
   type PreparedDesign
 } from './prepared-design'
 
@@ -26,17 +28,12 @@ const finite = (v: unknown, maximum = limits.dimension * (limits.depth + 2)) =>
 const keysOnly = (v: Record<string, unknown>, keys: readonly string[]) =>
   Object.keys(v).every((k) => keys.includes(k))
 
-const vectorFields = [
-  'points',
-  'segments',
-  'networks',
-  'closed',
-  'pointCoordinateSpace',
-  'fillRule'
-]
 const textFields = TEXT_PROPERTY_SCHEMA.fields.map((f) => f.key)
 
-function validateVector(d: Record<string, unknown>): number {
+function validateVector(
+  d: Record<string, unknown>,
+  claim: (id: string) => void
+): number {
   check(
     d.closed === true &&
       d.pointCoordinateSpace === 'workspace' &&
@@ -58,7 +55,10 @@ function validateVector(d: Record<string, unknown>): number {
   const usedPoints = new Set<string>(),
     usedSegments = new Set<string>()
 
-  for (const [id, p] of Object.entries(points)) {
+  for (const id of pointKeys) {
+    claim(id)
+    const p = points[id]
+
     check(
       record(p) &&
         p.id === id &&
@@ -84,7 +84,11 @@ function validateVector(d: Record<string, unknown>): number {
     }
   }
 
-  for (const [id, n] of Object.entries(networks)) {
+  segmentKeys.forEach(claim)
+  for (const id of networkKeys) {
+    claim(id)
+    const n = networks[id]
+
     check(
       record(n) &&
         n.id === id &&
@@ -182,6 +186,7 @@ export function admitPreparedDesignDelivery(input: unknown): PreparedDesign {
       input.entries.length <= limits.expandedNodes
   )
   const keyToId: Record<string, string> = Object.create(null)
+  const networks: Record<string, unknown>[] = []
   const entries = input.entries.map((entry: unknown) => {
     check(
       record(entry) &&
@@ -216,7 +221,13 @@ export function admitPreparedDesignDelivery(input: unknown): PreparedDesign {
           Object.entries(records).map(([key, value]) => {
             check(record(value) && !Object.hasOwn(value, 'id'))
 
-            return [key, { ...value, id: key }]
+            const node = { ...value, id: key }
+
+            if (field === 'networks') {
+              networks.push(node)
+            }
+
+            return [key, node]
           })
         )
       }
@@ -225,16 +236,58 @@ export function admitPreparedDesignDelivery(input: unknown): PreparedDesign {
     return { ...entry, descriptor: restored }
   })
 
-  return admitPreparedDesign({
+  const design = {
     ...input,
     version: PREPARED_DESIGN_VERSION,
     entries,
-    keyToId
+    keyToId: { ...keyToId }
+  }
+
+  validatePreparedDesign(design)
+
+  // Restoring the wire format already allocated the entries, property maps
+  // and vector records. After validation only the nested arrays, materials
+  // and document evidence still refer to sender-owned data.
+  const snapshot = structuredClone({
+    findings: design.findings,
+    continuation: design.continuation,
+    fills: entries.map(({ descriptor }) => descriptor.fills)
   })
+
+  for (const [index, { descriptor }] of entries.entries()) {
+    descriptor.fills = snapshot.fills[index]
+    // Canonical admission requires both collections to be empty when present.
+    if (Object.hasOwn(descriptor, 'children')) {
+      descriptor.children = []
+    }
+
+    if (Object.hasOwn(descriptor, 'strokes')) {
+      descriptor.strokes = []
+    }
+  }
+
+  for (const network of networks) {
+    network.pointIds = (network.pointIds as string[]).slice()
+    network.segmentIds = (network.segmentIds as string[]).slice()
+  }
+
+  return {
+    ...design,
+    findings: snapshot.findings,
+    ...(design.continuation && { continuation: snapshot.continuation })
+  }
 }
 
 /** Canonical admission consumes prepared geometry without recomputing it. */
 export function admitPreparedDesign(input: unknown): PreparedDesign {
+  validatePreparedDesign(input)
+
+  return structuredClone(input)
+}
+
+function validatePreparedDesign(
+  input: unknown
+): asserts input is PreparedDesign {
   check(
     record(input) &&
       keysOnly(input, [
@@ -370,7 +423,7 @@ export function admitPreparedDesign(input: unknown): PreparedDesign {
       depth = parent.depth + 1
     }
 
-    const props = ['position', 'dimension']
+    const props = preparedPropertyLayout(d.type).names
     const fields = [
       'id',
       'type',
@@ -390,7 +443,6 @@ export function admitPreparedDesign(input: unknown): PreparedDesign {
     }
 
     if (d.type === 'text') {
-      props.push('typography')
       fields.push(...textFields)
       for (const f of TEXT_PROPERTY_SCHEMA.fields) {
         check(f.validate?.(d[f.key]))
@@ -400,7 +452,6 @@ export function admitPreparedDesign(input: unknown): PreparedDesign {
       check(textCount <= limits.textCharacters)
     }
 
-    props.push('fills')
     fields.push('fills')
     check(Array.isArray(d.fills) && d.fills.length <= 1)
     if (d.type === 'group') {
@@ -455,21 +506,13 @@ export function admitPreparedDesign(input: unknown): PreparedDesign {
     }
 
     if (d.type !== 'frame' && d.type !== 'text') {
-      props.push('strokes')
       fields.push('strokes')
       check(Array.isArray(d.strokes) && d.strokes.length === 0)
     }
 
     if (d.type === 'vector') {
-      props.push(...vectorFields)
-      fields.push(...vectorFields)
-      pointCount += validateVector(d)
-      for (const field of ['points', 'segments', 'networks']) {
-        const nodes = d[field]
-
-        check(record(nodes))
-        Object.keys(nodes).forEach(claim)
-      }
+      fields.push(...PreparedVectorPropertyNames)
+      pointCount += validateVector(d, claim)
 
       check(pointCount <= limits.expandedPathCommands)
     }
@@ -501,6 +544,4 @@ export function admitPreparedDesign(input: unknown): PreparedDesign {
       }
     }
   }
-
-  return structuredClone(input) as unknown as PreparedDesign
 }

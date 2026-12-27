@@ -73,6 +73,41 @@ export const PreparedVectorRecordFields = [
   'networks'
 ] as const
 
+export const PreparedVectorPropertyNames = Object.freeze([
+  ...PreparedVectorRecordFields,
+  'closed',
+  'pointCoordinateSpace',
+  'fillRule'
+] as const)
+
+// Stable wire layouts. Only the property IDs depend on the current element.
+const propertyLayout = (...additional: string[]) =>
+  Object.freeze({
+    additional: Object.freeze(additional),
+    names: Object.freeze(['position', 'dimension', ...additional])
+  })
+
+const frameProperties = propertyLayout('fills')
+const shapeProperties = propertyLayout('fills', 'strokes')
+const textProperties = propertyLayout('typography', 'fills')
+const vectorProperties = propertyLayout(
+  ...shapeProperties.additional,
+  ...PreparedVectorPropertyNames
+)
+
+export function preparedPropertyLayout(type: string) {
+  switch (type) {
+    case 'vector':
+      return vectorProperties
+    case 'text':
+      return textProperties
+    case 'frame':
+      return frameProperties
+    default:
+      return shapeProperties
+  }
+}
+
 type PreparedVectorRecordDelivery = Readonly<Record<string, unknown>> & {
   readonly id?: never
 }

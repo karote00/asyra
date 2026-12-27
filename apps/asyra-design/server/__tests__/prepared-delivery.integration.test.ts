@@ -17,6 +17,7 @@ import {
   admitPreparedDesignDelivery
 } from '../../src/ai/prepared-design-admission'
 import { actions, readPreparedFixture } from './prepared-delivery-fixture'
+import * as prepared from '../../src/ai/prepared-design'
 
 const fixture = readPreparedFixture()
 
@@ -222,6 +223,84 @@ it('preserves all supported descriptor kinds and shared references without recom
   }
 
   expect(JSON.stringify(canonical)).toBe(unchanged)
+})
+
+it('shares property layouts across preparation and admission but derives IDs for each element', () => {
+  const layout = vi.spyOn(prepared, 'preparedPropertyLayout')
+
+  try {
+    const { sharedFillIds: _shared, ...source } = prepareDesign(
+      mixedDraft,
+      'layouts'
+    )
+    const expected = source.entries.map(({ descriptor }) => descriptor.type)
+
+    expect(layout.mock.calls.flat()).toEqual(expected)
+    const layouts = layout.mock.results.map((result) => result.value)
+
+    layout.mockClear()
+    const admitted = admitPreparedDesignDelivery(deliverPreparedDesign(source))
+
+    expect(layout.mock.calls.flat()).toEqual(expected)
+    for (const [index, { descriptor }] of admitted.entries.entries()) {
+      const current = layout.mock.results[index].value
+
+      expect(current).toBe(layouts[index])
+      expect(Object.keys(descriptor.props)).toEqual(current.names)
+      for (const name of current.names) {
+        expect(descriptor.props[name]).toBe(`${descriptor.id}-${name}`)
+      }
+    }
+  } finally {
+    layout.mockRestore()
+  }
+})
+
+it('keeps the restored geometry isolated without deep copying rebuilt identity maps', () => {
+  const { sharedFillIds: _shared, ...source } = prepareDesign(
+    mixedDraft,
+    'owned'
+  )
+  const wire = deliverPreparedDesign(source)
+  const clone = vi.spyOn(globalThis, 'structuredClone')
+  let admitted: PreparedDesign
+  let inputs: unknown[]
+
+  try {
+    admitted = admitPreparedDesignDelivery(wire)
+    inputs = clone.mock.calls.map(([input]) => input)
+  } finally {
+    clone.mockRestore()
+  }
+
+  // Both directions must be independent, including nested network arrays,
+  // materials, empty child lists, text findings and the next admission.
+  const objects = (value: unknown, seen = new Set<object>()) => {
+    if (value && typeof value === 'object' && !seen.has(value)) {
+      seen.add(value)
+      for (const child of Object.values(value)) {
+        objects(child, seen)
+      }
+    }
+
+    return seen
+  }
+
+  const borrowed = objects(wire)
+  const owned = objects(admitted)
+
+  expect(admitted).toEqual(source)
+  expect([...owned].some((item) => borrowed.has(item))).toBe(false)
+  const next = admitPreparedDesignDelivery(wire)
+
+  expect(next).toEqual(source)
+  expect([...objects(next)].some((item) => owned.has(item))).toBe(false)
+  // Identity maps are built here. Only data still owned by the sender
+  // should cross the deep-copy boundary.
+  const copied = [...objects(inputs)]
+
+  expect(copied.some((item) => Object.hasOwn(item, 'segments'))).toBe(false)
+  expect(copied.some((item) => Object.hasOwn(item, 'keyToId'))).toBe(false)
 })
 
 it('rejects inconsistent canonical identity maps before projection can conceal them', () => {
