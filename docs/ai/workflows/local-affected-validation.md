@@ -67,6 +67,22 @@ workspace, Playwright, production and planning work. Recompute planning and
 check effective selections on every verification. A planner edit alone does
 not invalidate a matching browser result.
 
+### Running one browser discovery contract
+
+For a focused local check, use the repository-relative path listed in
+`browserCadence.discovery` in `scripts/ci/test-cadence.json`. For example,
+Whiteboard's workspace Vitest configuration collects tests under `src/`.
+Its Playwright configuration test lives under `scripts/`. Run it from the
+repository root with the same entry point that `e2e-discovery` uses.
+
+```sh
+node scripts/ci/run-browser-discovery.mjs apps/asyra-whiteboard/scripts/__tests__/playwright-config.test.ts
+```
+
+This checks the browser configuration. Product scenarios still require
+local E2E verification. Follow [delivery verification](git-commit-push-policy.md#delivery-verification)
+for the push receipt.
+
 ### Reusing local results
 
 A new commit, rebase or changed index alone does not expire browser results.
