@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'node:path'
-import { readdirSync, readlinkSync } from 'node:fs'
+import fs, { readdirSync, readlinkSync } from 'node:fs'
 import { sourceOperations } from '../../ci/operations/catalog.mjs'
 import { isolatedNode, verifyNode } from '../../ci/execution/node.mjs'
 import {
@@ -151,6 +151,39 @@ test('source material is checked by content once, cannot escape the input tree a
     )
   }
 
+  assert.deepEqual(readdirSync(parent), [])
+})
+
+test('isolated inputs and listings create each shared parent once per private tree', (t) => {
+  const parent = testFolder(t)
+  const bytes = Buffer.from('source')
+  const inputs = ['src/first', 'src/second']
+  const entries = Object.fromEntries(
+    inputs.map((file) => [file, { mode: '100644', oid: blobId(bytes) }])
+  )
+  const source = snapshotReader(entries, () => bytes)
+  const op = {
+    inputs,
+    presence: ['src/placeholder'],
+    directories: [{ path: 'src', members: ['placeholder', 'first', 'second'] }]
+  }
+  const mkdir = t.mock.method(fs, 'mkdirSync')
+  const roots = []
+
+  for (let pass = 0; pass < 2; pass++) {
+    isolatedTree({ op, parent, source }, ({ cwd }) => {
+      roots.push(path.join(cwd, 'src'))
+      for (const file of inputs) {
+        assert.deepEqual(fs.readFileSync(path.join(cwd, file)), bytes)
+      }
+    })
+  }
+
+  assert.notEqual(roots[0], roots[1])
+  assert.deepEqual(
+    mkdir.mock.calls.map((call) => call.arguments[0]),
+    roots
+  )
   assert.deepEqual(readdirSync(parent), [])
 })
 

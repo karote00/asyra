@@ -10,6 +10,7 @@ import { prepareWorkerTools } from '../../ci/hosted/jobs.mjs'
 import { mainSource } from '../../ci/hosted/main-materials.mjs'
 import { comparisonFor, comparisonFrom } from '../../ci/planning/comparison.mjs'
 import { workerInputs } from '../../ci/execution/group.mjs'
+import { resourceWindow } from '../../ci/execution/worker-resources.mjs'
 import { syntaxIndex } from '../../ci/planning/syntax-index.mjs'
 import { blobId } from '../../ci/planning/trees.mjs'
 import { fileLinks } from '../../ci/operations/syntax.mjs'
@@ -20,6 +21,41 @@ import {
   identity,
   tree
 } from './plan-examples.mjs'
+
+test('resource windows sample each available counter file once per boundary and keep missing readings distinct from zero', () => {
+  let reads = 0
+  let total = 10
+
+  function read(file) {
+    reads++
+    if (file.endsWith('cpu.stat')) {
+      return 'usage_usec ' + total * 2 + '\nthrottled_usec 5\n'
+    }
+
+    if (file.endsWith('memory')) {
+      throw new Error('Unavailable')
+    }
+
+    const value = file.endsWith('io') ? 30 - total : total
+
+    return 'some avg10=0.01 total=' + value + '\nfull avg10=0.00 total=7\n'
+  }
+
+  const finish = resourceWindow(read, 'linux')
+
+  total += 7
+  assert.deepEqual(finish(), {
+    cpuPressureUs: 7,
+    memoryPressureUs: null,
+    ioPressureUs: null,
+    cgroupCpuUs: 14,
+    throttledUs: 0
+  })
+  assert.ok(
+    Object.values(resourceWindow(read, 'darwin')()).every((n) => n === null)
+  )
+  assert.equal(reads, 8)
+})
 
 test('source classification runs once per input per policy snapshot', () => {
   const policy = {

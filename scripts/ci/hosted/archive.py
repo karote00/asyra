@@ -9,15 +9,23 @@ import zipfile
 
 
 def pack(root, file):
-    with zipfile.ZipFile(file, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
-        for path in sorted(root.rglob("*")):
-            name = path.relative_to(root).as_posix()
-            if path.is_symlink():
+    def visit(directory, prefix):
+        # Keep the component sort order without collecting the entire tree.
+        with os.scandir(directory) as entries:
+            children = sorted(entries, key=lambda entry: entry.name)
+        for entry in children:
+            name = prefix + entry.name
+            if entry.is_symlink():
                 info = zipfile.ZipInfo(name)
                 info.external_attr = 0o120777 << 16
-                archive.writestr(info, os.readlink(path))
+                archive.writestr(info, os.readlink(entry.path))
             else:
-                archive.write(path, name)
+                archive.write(entry.path, name)
+                if entry.is_dir(follow_symlinks=False):
+                    visit(entry.path, name + "/")
+
+    with zipfile.ZipFile(file, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
+        visit(root, "")
 
 
 def validate(path):
@@ -39,18 +47,22 @@ def unpack(root, file):
                     kind == stat.S_IFDIR) != member.is_dir():
                 raise ValueError("Unsupported member")
             seen[name] = (kind, member)
+        directories = []
         for name, (kind, member) in seen.items():
-            parent = str(Path(name).parent)
-            if parent != "." and (parent not in seen or seen[parent][0] != stat.S_IFDIR):
+            parent = os.path.dirname(name)
+            if parent and (parent not in seen or seen[parent][0] != stat.S_IFDIR):
                 raise ValueError("Undeclared directory")
             if kind == stat.S_IFDIR:
-                (root / name).mkdir(parents=True, exist_ok=True)
+                directories.append(name)
+        # Validate all parents before writing, even for out-of-order entries.
+        for name in sorted(directories):
+            os.mkdir(os.path.join(root, name))
         for name, (kind, member) in seen.items():
             if kind == stat.S_IFREG:
-                path = root / name
-                with archive.open(member) as src, path.open("xb") as dst:
-                    shutil.copyfileobj(src, dst)
-                path.chmod(0o644 | ((member.external_attr >> 16) & 0o111))
+                path = os.path.join(root, name)
+                with archive.open(member) as src, open(path, "xb") as dst:
+                    shutil.copyfileobj(src, dst, 1024 * 1024)
+                os.chmod(path, 0o644 | ((member.external_attr >> 16) & 0o111))
         for name, (kind, member) in seen.items():
             if kind == stat.S_IFLNK:
                 link = archive.read(member).decode()

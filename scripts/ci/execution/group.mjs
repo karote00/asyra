@@ -6,7 +6,7 @@ import {
 import { prepareGroup, verifiedWork } from './shared-inputs.mjs'
 import { launchChild } from './vitest-process.mjs'
 import { clock, observeWork, verifyTimings } from './timings.mjs'
-import { runCommands, testConcurrency } from './test-scheduling.mjs'
+import { runCommands, workerCapacity } from './test-scheduling.mjs'
 import { audit } from './audit.mjs'
 import { supportedNode } from './node-probes.mjs'
 import { runVitest } from './vitest.mjs'
@@ -219,19 +219,26 @@ export async function executeGroup(
 
   for (const key of demanded) {
     const at = clock()
-    const tool = store.prepare(all.get(key))
+    const phases = {}
+    const tool = store.prepare(all.get(key), phases)
 
     prepared.set(key, tool)
     if (store.effects.at(-1).action === 'install') {
-      installations?.save(tool)
+      if (installations?.save) {
+        const packing = clock()
+
+        installations.save(tool)
+        phases.archiveMs = clock() - packing
+      }
     }
 
-    observation.tool(at, store.effects.at(-1))
+    observation.tool(at, store.effects.at(-1), phases)
   }
 
-  const timing = observation.begin(work)
-  const batches = await runCommands(work, testConcurrency(), (task) =>
-    timing.run(task, async ({ runner, items }) => {
+  const capacity = workerCapacity()
+  const timing = observation.begin(work, capacity)
+  const batches = await runCommands(work, capacity.slots, (task) =>
+    timing.run(task, async ({ runner, items }, phases) => {
       const reports = []
       const [{ operation, key, tools }] = items
 
@@ -259,7 +266,14 @@ export async function executeGroup(
         })
       } else if (runner === 'vitest' || runner === 'supervised') {
         reports.push(
-          await runVitest({ item: items[0], source, parent, tool, archive })
+          await runVitest({
+            item: items[0],
+            source,
+            parent,
+            tool,
+            archive,
+            phases
+          })
         )
       } else if (runner === 'tsc' || runner === 'build') {
         const run = ['node', 'vite', 'next'].includes(operation.tool)

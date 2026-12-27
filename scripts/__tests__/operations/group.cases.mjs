@@ -269,6 +269,11 @@ test('2224 - cold, changed and proven Sim selections charge actual bytes, tools,
         assert.deepEqual(fetched, [sim])
       }
 
+      const { timing } = result[0]
+
+      assert.ok(timing.slots >= 1 && timing.slots <= 4)
+      assert.ok(timing.commands.every((c) => c.startMs >= timing.preparationMs))
+      assert.ok(timing.tools.every((tool) => tool.phases.verifyMs >= 0))
       assert.throws(() => verify([]))
       assert.throws(() => verify([...result, ...result]))
       for (const change of [
@@ -282,6 +287,11 @@ test('2224 - cold, changed and proven Sim selections charge actual bytes, tools,
         (r) => r.launches.pop(),
         (r) => r.timing.commands.pop(),
         (r) => (r.timing.commands[0].ms = -1),
+        (r) => (r.timing.commands[0].startMs = r.timing.elapsedMs + 1),
+        (r) => (r.timing.slots = 0),
+        (r) => (r.timing.resources.throttledUs = -1),
+        (r) => (r.timing.commands[0].resources.cpuPressureUs = 'unknown'),
+        (r) => (r.timing.tools[0].phases.verifyMs = -1),
         (r) => (r.timing.elapsedMs = -1),
         (r) => (r.plan = digest('other'))
       ]) {

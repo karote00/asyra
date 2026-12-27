@@ -193,6 +193,44 @@ and report modeled pool contention separately from hosted queue delays.
 No functional pass criterion depends on these observations.
 The [CI worker analysis](ci-worker-analysis.md) compares job placement,
 command overlap and the effect of a faster test on group completion.
+Its older runs lack the direct resource samples described below.
+
+### Reading worker measurements
+
+Use the matching `source-group` artifact and its plan. The worker logs
+the capacity, group counters and a separate final directory cleanup time.
+Group timing ends before publishing the result and removing the group
+directory. Measurements describe the execution and never select work.
+
+- `cpus`, `memoryBytes` and `slots` record the actual inputs and result
+  of the existing concurrency calculation. Commands remain in plan order.
+  Treat each as the half-open interval from `startMs` to `startMs + ms`
+  relative to group start. The offset already includes preparation.
+- `resources` holds deltas for the group and each command. Linux
+  `cpuPressureUs`, `ioPressureUs` and `memoryPressureUs` measure host
+  time with at least one task stalled. `cgroupCpuUs` and `throttledUs`
+  use the visible cgroup v2 root. Missing, unreadable or reset counters
+  yield `null`. These intervals can overlap and include other processes.
+  Never sum overlapping samples or attribute host stalls to one test.
+- In `tools[].phases`, `lookupMs` covers the restore attempt including
+  transfer, unpacking and archive verification. A miss can also include
+  package manager setup. Cold installs separate staging, Yarn and archive
+  creation. `verifyMs` covers the consumer's independent tree inspection
+  and, on cold installs, lock and root checks. Cache hits retain the
+  admission check because a returned directory can change.
+- Vitest command phases include private tree creation, mounts and grants,
+  child execution, report verification and private cleanup. Within
+  `childMs`, `harnessMs` runs from process start to the test run.
+  Environment setup, harness preparation, setup files, module collection,
+  tests with hooks and runner close have separate readings. Vitest's
+  `transformWaitMs` measures time waiting for module fetches during setup
+  and collection. It overlaps those phases and includes communication.
+  It cannot isolate compiler CPU or identify identical transformed bytes.
+- `workerCpuUs` and `harnessCpuUs` record process user plus system CPU
+  through worker cleanup and harness reporting respectively. Their
+  `PeakKiB` values are process peak resident sizes. These samples exclude
+  auxiliary processes. Compare the same keys, case counts, runner class
+  and restore state before drawing conclusions about resource contention.
 
 For Vite and editor builds, resolution-only package manifests omit test
 commands. The impact comparison, cache key and isolated tree must use the

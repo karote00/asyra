@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { performance } from 'node:perf_hooks'
 import { restrictBundler } from './tool-process.mjs'
 
 const { op, flags, mounted } = JSON.parse(
@@ -11,7 +12,8 @@ const observe = restrictBundler({ flags })
 
 process.env.VITEST = 'true'
 process.env.TEST = 'true'
-const { createVitest } = await import(
+const phases = {}
+const { createVitest, experimental_getRunnerTask } = await import(
   pathToFileURL(path.join(process.env.TOOL_ROOT, 'vitest/dist/node.js'))
 )
 const [file, config] = op.roots
@@ -46,6 +48,19 @@ const reporter = {
     outcomes.push(reason)
     errors.push(...issues, ...modules.flatMap((m) => m.errors()))
     for (const m of modules) {
+      const diagnostics = m.diagnostic()
+      const task = experimental_getRunnerTask(m)
+
+      // The fetch waits overlap setup and collection. Do not add them to elapsed time.
+      Object.assign(phases, {
+        environmentMs: diagnostics.environmentSetupDuration,
+        prepareMs: diagnostics.prepareDuration,
+        setupMs: diagnostics.setupDuration,
+        collectMs: diagnostics.collectDuration,
+        transformWaitMs:
+          (task.setupFetchDuration ?? 0) + (task.collectFetchDuration ?? 0),
+        testsMs: diagnostics.duration
+      })
       for (const t of m.children.allTests()) {
         errors.push(...(t.result().errors ?? []))
       }
@@ -150,12 +165,16 @@ try {
       plugins: [monitor]
     }
   )
+  phases.harnessMs = performance.now()
   await runner.start([entry])
 } catch (error) {
   fs.writeSync(2, error.stack + ' - ' + error.resource + '\n')
   throw error
 } finally {
+  const closing = performance.now()
+
   await runner?.close()
+  phases.closeMs = performance.now() - closing
   observe()
 }
 
@@ -171,9 +190,14 @@ if (errors.length || process.exitCode) {
 }
 
 assert.deepEqual(outcomes, ['passed'])
+const usage = process.cpuUsage()
+
+phases.harnessCpuUs = usage.user + usage.system
+phases.harnessPeakKiB = process.resourceUsage().maxRSS
 fs.writeFileSync(
   process.env.TEST_REPORT ?? 3,
   JSON.stringify({
+    phases,
     pid: process.pid,
     fsModuleCache: runner.config.fsModuleCache,
     tools: [process.env.TOOL_KEY],

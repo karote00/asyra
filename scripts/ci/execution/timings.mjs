@@ -1,28 +1,36 @@
 import assert from 'node:assert/strict'
 import { performance } from 'node:perf_hooks'
+import { resourceWindow, validResources } from './worker-resources.mjs'
+import { testConcurrency } from './test-scheduling.mjs'
 
 export const clock = () => Math.floor(performance.now())
 
 export function observeWork() {
   const start = clock()
+  const resources = resourceWindow()
   const commands = []
   const tools = []
   const products = []
 
   return {
-    begin(tasks) {
+    begin(tasks, capacity) {
       const lookup = new Map(tasks.map((task, i) => [task, i]))
       const ready = clock()
 
       return {
         async run(task, execute) {
+          const usage = resourceWindow()
+          const phases = {}
           const at = clock()
-          const reports = await execute(task)
+          const reports = await execute(task, phases)
 
           commands[lookup.get(task)] = {
             ids: task.items.map((row) => row.operation.id),
             runner: task.runner,
-            ms: clock() - at
+            startMs: at - start,
+            ms: clock() - at,
+            phases,
+            resources: usage()
           }
 
           return reports
@@ -30,6 +38,8 @@ export function observeWork() {
 
         finish() {
           return {
+            ...capacity,
+            resources: resources(),
             elapsedMs: clock() - start,
             preparationMs: ready - start,
             commands,
@@ -40,8 +50,8 @@ export function observeWork() {
       }
     },
 
-    tool(at, { key, action }) {
-      tools.push({ key, action, ms: clock() - at })
+    tool(at, { key, action }, phases) {
+      tools.push({ key, action, ms: clock() - at, phases })
     },
 
     product(at, id, action) {
@@ -88,5 +98,22 @@ export function verifyTimings({ timing, launches, effects, restored }) {
   assert.ok(
     [...tools, ...products].reduce((n, row) => n + row.ms, 0) <= preparationMs
   )
-  assert.ok(commands.every((row) => row.ms <= elapsedMs - preparationMs))
+  const { cpus, memoryBytes, slots } = timing
+
+  assert.ok([cpus, memoryBytes].every((n) => Number.isSafeInteger(n) && n > 0))
+  assert.equal(slots, testConcurrency(cpus, memoryBytes))
+  assert.ok(validResources(timing.resources))
+  for (const { startMs, ms, resources } of commands) {
+    assert.ok(validResources(resources))
+    assert.ok(Number.isSafeInteger(startMs) && startMs >= preparationMs)
+    assert.ok(startMs + ms <= elapsedMs)
+  }
+
+  for (const { phases } of [...tools, ...commands]) {
+    assert.ok(
+      Object.values(phases).every(
+        (v) => v === null || (Number.isFinite(v) && v >= 0)
+      )
+    )
+  }
 }
