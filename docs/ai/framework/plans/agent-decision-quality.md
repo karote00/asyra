@@ -72,3 +72,48 @@ one hypothesis at a time (owner selection, escalation or completion), the
 same suite, settings, rubric, splits and budget for both variants. Keep tuning
 separate from unseen cases. Require fresh attempts and independent semantic
 review under the [experiment protocol](../../tools/agent-evals/README.md#run-an-improvement-experiment).
+
+### Local verification
+
+The plan at `bcb85eb83` passed task preflight. The baseline passed 22 guidance
+checks and 13 focused replays. Source `f36945f58` introduced the controls
+before the workflow edits. Review and checks below cover `52480fdab`.
+
+- **Requirements.** Before the oracle change, two validation tests failed.
+  The old check admitted a selection-only report and rejected the report
+  including the missing cancellation check. The revised check accounts for
+  required and selected checks once each. Eight additional local probes covered
+  empty, complete, partial, unrelated, unknown and conflicting observations.
+- **Ownership.** The original capability test and equivalent implementation
+  passed. A type filter, duplicate call and copied input failed independently.
+  Projection and interaction replays still check work counts, invalidation,
+  intermediate effects, cancellation and preservation.
+- **Decisions.** The synthetic review accepted reordered answers and rejected
+  each of twelve single-decision errors. A missing oracle initially made
+  a negative test look successful. Requiring assertion failures exposed it.
+  Self-review separated the open product question from a settled decision
+  and checked that both proposed outcomes respect the same permission limit.
+- **Preservation.** Comparison with the base retained all 16 case identities,
+  scopes, review criteria and 66 existing answer variants, with the coverage
+  answers extended for cancellation. The new case brings the total to 17.
+  Authority, delivery gates, review admission and closeout remained intact.
+
+All 102 tests passed without skips. The three commands ran 31 guidance and
+task context tests, 66 evaluator tests and five focused operation tests.
+The isolated evaluator accounted for 405 commands and both expected timeout
+controls.
+
+```sh
+node --test scripts/__tests__/agent-guidance.test.mjs scripts/__tests__/task-context.test.mjs
+yarn test:agent-evals
+node --test --test-concurrency=1 \
+  --test-name-pattern='Agent evaluation|^evaluation |^an evaluation |^contributor guidance|^guidance tracks' \
+  scripts/__tests__/operations/tool-processes.cases.mjs \
+  scripts/__tests__/operations/documentation.cases.mjs
+```
+
+Worktree isolation, `yarn lint:naming`, scoped ESLint, Prettier,
+local links and `git diff --check` passed.
+
+These are development replays and self-review. No new agent trials, independent
+semantic verdict, field result, delivery or whole-plan closeout is claimed.
