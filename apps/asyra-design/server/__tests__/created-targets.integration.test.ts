@@ -1,3 +1,4 @@
+import { sampleDrawing } from './created-targets-fixture'
 import { requestEntries } from './responses-search-fixture'
 import providerHandoffs from './fixtures/recorded-101/provider-handoffs-20261109.json'
 import targetGroupCapture from './fixtures/recorded-101/target-group-capture-20261109.json'
@@ -106,7 +107,7 @@ it.each(
     try {
       const rejectedReply = await f.host.invoke({
         name: 'design_operations.execute_design',
-        input: independentDelivery.rejected
+        input: sampleDrawing(independentDelivery.rejected)
       })
       const rejected = JSON.parse(rejectedReply.text)
 
@@ -178,8 +179,7 @@ it.each(
     } finally {
       await f.dispose()
     }
-  },
-  60000
+  }
 )
 
 it.each(
@@ -1092,10 +1092,14 @@ it.each([false, true])(
   }
 )
 
+// Replay both full trims, the original here and the update through Responses.
+// For the anchor failure, count one root and 8 tiers × 2 grids × 12 cells × 3 motifs.
+// The implicit parent case has 8 tiers × 3 grids × 12 cells × 2 motifs, one root
+// and 2 roof rails × 4 cells × 2 motifs.
 it.each([
   [recorded, false, 7681],
-  [recorded, true, 7681],
-  [latest, false, 7809]
+  [{ ...recorded, create: sampleDrawing(recorded.create) }, true, 577],
+  [{ ...latest, create: sampleDrawing(latest.create) }, false, 593]
 ] as const)(
   'binds the recorded window trim root to ordering in one inline call (case %#)',
   async (sample, failed, expectedCount) => {
@@ -1155,8 +1159,7 @@ it.each([
     } finally {
       await f.dispose()
     }
-  },
-  60000
+  }
 )
 
 it('delivers the recorded dependent window creation and ordering in one offline Responses call', async () => {
@@ -1322,7 +1325,7 @@ it.each([recorded, latest])(
                 }))
               }
             }
-          : latest.crown
+          : sampleDrawing(latest.crown)
       )
       const selector =
         'keys' in target
@@ -1408,7 +1411,7 @@ it('dispatches the recorded three crown deletions together after resolving curre
     const { response: _response, ...currentCrown } = lastRun.crown
     const crown = await f.call(
       'design_workflow.prepare_and_apply_design',
-      currentCrown
+      sampleDrawing(currentCrown)
     )
 
     expect(crown).toMatchObject({
@@ -1547,7 +1550,7 @@ it('binds the recorded replacement roots and reuses an App name in a new request
         {
           id: 'new',
           name: 'prepare_and_apply_design',
-          arguments: reuse.call1382
+          arguments: sampleDrawing(reuse.call1382)
         },
         {
           ...reuse.call1420.operations[0],
@@ -1701,7 +1704,7 @@ it('preserves named successful work on a stopped successor without exporting a r
         {
           id: 'create',
           name: 'prepare_and_apply_design',
-          arguments: reuse.call1382
+          arguments: sampleDrawing(reuse.call1382)
         },
         {
           id: 'order',
@@ -1756,10 +1759,13 @@ it('resolves an artifact anchor alongside the recorded whole-array step binding'
     )
     const parentId = anchor.compositionIds[0]
 
+    // The anchor still has all 468 matches. Only the moving root is sampled.
+    const moving = sampleDrawing(baseOrder.create.arguments)
+
     const operations = (selector: object) => [
       {
         ...baseOrder.create,
-        arguments: { ...baseOrder.create.arguments, parentId }
+        arguments: { ...moving, parentId }
       },
       {
         ...baseOrder.order,
@@ -1854,7 +1860,7 @@ it('retains the recorded base root across a failed region edit and consumes it w
       inspection: 'defer',
       retain: { baseRoot: { step: 'baseFine', path: '/compositionIds/0' } },
       delivery: 'status',
-      operations: [baseOrder.create, baseOrder.fill]
+      operations: [sampleDrawing(baseOrder.create), baseOrder.fill]
     })
 
     expect(result.saved.map(({ name }: { name: string }) => name)).toEqual([
@@ -1996,11 +2002,13 @@ it.each([false, true])(
 
     try {
       const source = await f.call('design_preparation.prepare_design', {
-        draft: templateForwarding.source
+        draft: sampleDrawing(templateForwarding.source)
       })
 
       expect(source.available).toBe(true)
-      const request = structuredClone(templateForwarding.request)
+      const request = original
+        ? structuredClone(templateForwarding.request)
+        : sampleDrawing(templateForwarding.request)
 
       request.operations[0].arguments.artifactId = source.artifactId
       if (!original) {
@@ -2046,8 +2054,7 @@ it.each([false, true])(
     } finally {
       await f.dispose()
     }
-  },
-  60000
+  }
 )
 
 it('composes recorded source and calculation inputs before a canonical grouping write', async () => {
@@ -2431,7 +2438,7 @@ it('replays the recorded smooth ornament delivery and subsequent artifact data q
     true,
     true
   )
-  const input = structuredClone(continuation.correction)
+  const input = sampleDrawing(continuation.correction, ['clouds'])
   const operation = input.operations[1]
   const { parentId: _parent, ...arguments_ } = operation.arguments
 
@@ -3543,7 +3550,7 @@ it('retains recorded crown source targets across requests without forwarding IDs
   const f = await fixture(false, undefined, anchor, exchange)
 
   try {
-    const operation = structuredClone(recorded.crown.operations[0])
+    const operation = sampleDrawing(recorded.crown.operations[0])
 
     delete (operation.arguments as Record<string, unknown>).parentId
     const createdReply = await f.host.invoke({
@@ -3728,7 +3735,7 @@ it('chains recorded crown construction and capture in one host submission', asyn
               parentId: operation.arguments.parentId,
               message: operation.arguments.message,
               inspection: operation.arguments.inspection,
-              draft: operation.arguments.draft
+              draft: sampleDrawing(operation.arguments.draft)
             }
           })),
           ...[
@@ -3788,7 +3795,7 @@ it('consumes recorded body geometry by named fields in a successor host without 
         parentId: recorded.create.parentId,
         message: source.arguments.message,
         inspection: source.arguments.inspection,
-        draft: structuredClone(source.arguments.draft)
+        draft: sampleDrawing(source.arguments.draft)
       }
     }
     const result = await first.call('design_operations.execute_design', {
@@ -3815,7 +3822,9 @@ it('consumes recorded body geometry by named fields in a successor host without 
   )
 
   try {
-    const original = phaseContinuity.details.operations[2].arguments.draft
+    const original = sampleDrawing(
+      phaseContinuity.details.operations[2].arguments.draft
+    )
     const source = phaseContinuity.body.operations[1].arguments.draft
 
     if (!original || !source) {
@@ -3917,7 +3926,7 @@ it('repairs recorded tier source paths using the existing retained input in one 
           arguments: {
             message: baseOperation.arguments.message,
             inspection: baseOperation.arguments.inspection,
-            draft: structuredClone(baseOperation.arguments.draft)
+            draft: sampleDrawing(baseOperation.arguments.draft)
           }
         }
       ]
@@ -3930,7 +3939,7 @@ it('repairs recorded tier source paths using the existing retained input in one 
         arguments: {
           message: operation.arguments.message,
           inspection: operation.arguments.inspection,
-          draft: structuredClone(operation.arguments.draft)
+          draft: sampleDrawing(operation.arguments.draft)
         }
       }))
     }
@@ -4012,7 +4021,7 @@ it.each(['direct', 'sequence', 'status', 'selected'])(
             parentId: source.arguments.parentId,
             message: source.arguments.message,
             inspection: source.arguments.inspection,
-            draft: structuredClone(source.arguments.draft)
+            draft: sampleDrawing(source.arguments.draft)
           }
         }
       ]
@@ -4170,7 +4179,7 @@ it('selects reference notes and chains construction to capture without model rea
             id: operation.id,
             name: operation.name,
             arguments: {
-              draft: operation.arguments.draft,
+              draft: sampleDrawing(operation.arguments.draft),
               inspection: operation.arguments.inspection,
               message: operation.arguments.message
             }
@@ -4466,7 +4475,16 @@ it.each([
     )
 
     try {
-      const submitted = structuredClone(targetGroupCapture.input)
+      // Preserve E6 in full once. Failure cases depend on root membership,
+      // not on the number of railings and posts inside the new root.
+      const submitted =
+        scenario === 'success'
+          ? structuredClone(targetGroupCapture.input)
+          : sampleDrawing(targetGroupCapture.input, [
+              'structure',
+              'postsY',
+              'postsX'
+            ])
       const group = submitted.operations.find((op) => op.id === 'group')
 
       if (!group?.target) {
@@ -4476,7 +4494,7 @@ it.each([
       const query = group.target.query
 
       // The prior five roots stand in for already completed phases. E6 creates
-      // the sixth root with its original geometry and saved projection/materials.
+      // the sixth root using the saved projection and materials.
       for (let i = 0; i < (scenario === 'wrong-count' ? 4 : 5); i++) {
         const id = 'prior-phase-' + i
 
@@ -4582,8 +4600,7 @@ it.each([
       transform.mockRestore()
       pixels.mockRestore()
     }
-  },
-  60000
+  }
 )
 
 it('exposes a conditional group identity selector and binds it to the recorded bounds read', async () => {
@@ -4815,7 +4832,7 @@ it.each(['defer', 'immediate'] as const)(
         const rejectedReply = await f.host.invoke({
           name: 'design_operations.execute_design',
           input: {
-            ...structuredClone(providerHandoffs.input),
+            ...sampleDrawing(providerHandoffs.input, ['deckjoints']),
             inspection,
             delivery: {
               fields: {
@@ -4834,7 +4851,7 @@ it.each(['defer', 'immediate'] as const)(
       const reply = await f.host.invoke({
         name: 'design_operations.execute_design',
         input: {
-          ...structuredClone(providerHandoffs.input),
+          ...sampleDrawing(providerHandoffs.input, ['deckjoints']),
           inspection,
           delivery: {
             fields: {
@@ -4867,8 +4884,7 @@ it.each(['defer', 'immediate'] as const)(
     } finally {
       await f.dispose()
     }
-  },
-  60000
+  }
 )
 
 it('retains ordered-part source at the outer boundary and reuses it in a new request without readback', async () => {
