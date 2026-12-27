@@ -52,29 +52,45 @@ its local instructions. Verify affected consumers across owner boundaries.
 - [SDK](../sdk/README.md) covers embedding and packaged consumers.
 - [Tools](../tools/README.md) covers repository automation and developer support.
 
-Open known paths directly. For an unfamiliar request, translate the intent to
-repository terms and search the current checkout with `rg` or `git grep`. Check
-symbols, public exports, implementation, callers and formal tests. Include
-untracked work when relevant. Use exact references for rename and deletion
-checks. Expand to adjacent owners only when behavior crosses a boundary.
-Verify findings against current sources. Historical records provide context.
+Start with one action and the result its caller needs. Separate required
+behavior from a suggested mechanism. Use the current design and contracts
+to identify who decides, who can write and what other owners may rely on.
+Trace the input, applied change and derived results through the last affected
+reader. Check timing, lifetime and any information lost along the way.
+
+Verify symbols and public exports against current docs, implementation and
+formal tests. Trace relevant Core APIs, Preset defaults, shared utilities and
+registries through instances and callers, including shortcuts, input and
+custom providers where applicable. Identify the first divergence. Before
+adding or optimizing a step, check which requirement would fail without it.
+Prefer removal or reuse when the contract still holds. Explain conflicts
+and their impact. Stop for direction if the change would exceed scope.
+
+Open known paths directly. Translate unfamiliar terms and search the current
+checkout with `rg` or `git grep`. Include relevant untracked work and exact
+references for renames or deletions. Follow only affected boundaries.
+Use history for context and verify findings against current sources.
 
 ## Shared Output Contract
 
-Choose a concise format unless the request or an applicable contract requires
-one. Preserve [task context](task-context.md#shared-context) in handoffs and PRs.
-Report what changed, its owner and why. Include contract changes, reproduction
-steps, handoff details, risks, open questions and next steps when relevant.
-For each requested outcome and preserved behavior, give the command or
-observation, actual result, source and relevant evidence. Group outcomes
-only when the same evidence covers them. State missing, failed, skipped or
-pending checks and the limits they impose. For verified reuse, identify the
-producer and why the inputs still match.
+Check the original outcomes against actual evidence, including preserved
+behavior. Passing checks can omit a requirement. Compare what changed
+at the producer with what reached the consumer, including required order.
+For example, a successful drag assertion cannot verify a missing side view.
+If a test conflicts with the contract, resolve the discrepancy at its owner.
+[Prove equivalent failure detection](../framework/rules/test-layering.md)
+before retiring coverage.
 
-For example, a browser assertion can confirm a drag committed on release
-while a requested side view still lacks a matching capture. Report the drag
-result and leave that view unverified. A task may finish while its parent
-plan, review or release remains open. Claim only the verified stage.
+Keep the report concise unless a specific format applies. Carry
+[task context](task-context.md#shared-context) through handoffs and PRs.
+Explain the change, owner and rationale. Include relevant contract changes,
+reproduction, handoffs, risks, open decisions and next steps. Match each
+outcome to its command or observation, result, source and evidence. Group
+only outcomes supported by the same evidence. Explain exclusions. For reuse,
+identify the producer and why the inputs still match. Report failed, skipped,
+missing or pending checks and their limits. Claim only the
+verified stage. Parent plans, reviews and releases can remain open.
+
 Follow [local validation](local-affected-validation.md#reporting-coverage) for
 selection and reuse, [stage guidance](../framework/rules/release-update-guidance.md)
 for each workflow's outputs and [diagnostics](diagnostics.md) for operations.

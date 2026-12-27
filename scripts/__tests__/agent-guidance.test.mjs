@@ -182,6 +182,11 @@ test('task and command entries reach the responsible workflow and shared evidenc
     ),
     new Set(['live.md#section'])
   )
+  requireRoutes('AGENTS.md', ['docs/ai/workflows/' + owners])
+  for (const name of ['framework-api-change', 'runtime-refactor']) {
+    requireRoutes(workflows + '/' + name + '.md', [owners, handoff])
+  }
+
   requireRoutes(workflows + '/agent-task.md', [
     'feature.md',
     'refactor.md',
@@ -189,6 +194,7 @@ test('task and command entries reach the responsible workflow and shared evidenc
     'bugfix.md',
     'framework-api-change.md',
     'task-context.md',
+    'task-context.md#resolve-open-decisions',
     'git-commit-push-policy.md',
     owners,
     handoff
@@ -244,6 +250,7 @@ test('specialist instructions link to the governing decision before resuming or 
     '../framework/rules/task-iteration-replan.md'
   ])
   requireRoutes(workflows + '/README.md', [
+    '../framework/rules/test-layering.md',
     'local-affected-validation.md#reporting-coverage',
     'task-context.md#shared-context',
     '../framework/rules/release-update-guidance.md'

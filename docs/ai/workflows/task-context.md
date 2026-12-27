@@ -7,11 +7,28 @@ This workflow owns the association carried through a handoff and PR. The named
 closeout owner coordinates whole-plan completion; finishing a child task does
 not close the whole plan.
 
-At task entry, read the supplied handoff and relevant conversation context.
-Identify an existing plan before editing. Missing metadata is unresolved, not
-proof that the task is standalone. Do not search or rewrite all repository plans
-to establish the association for one task. Ask the assigning owner when the
-available context is insufficient.
+At entry and resumption, recover the task from the handoff and relevant
+conversation. Verify the plan association before editing. Missing metadata
+cannot establish standalone work. Do not search or rewrite all plans for
+one task. Ask the assigning owner if the association remains unclear.
+
+## Resolve open decisions
+
+Recover current approvals, conditions, holds and rejected alternatives.
+Verify which decisions still apply. Proceed within existing authority once
+its conditions are met. Reopen a settled choice only for a changed request
+or conflicting evidence. Explain the new facts and their impact first.
+
+Use the [owner route](README.md#find-the-owner) to resolve facts. Choose
+reversible implementation details within authority. A request for explanation
+grants no edit permission. If a product choice, missing approval or scope
+conflict blocks progress, pause the affected action and continue independent
+authorized work. Carry unresolved decisions and holds through the handoff.
+
+Ask only for the missing decision. Explain why it matters. For a design
+choice, show who does what, when, and what they would see under each option
+in the same example. Separate facts from assumptions, recommend an option
+and explain the tradeoff. Use a sketch or timeline if it clarifies the choice.
 
 ## Shared Context
 
@@ -81,15 +98,14 @@ check. The assigning owner must first resolve the intended base.
 
 ## Plan review before implementation
 
-Review the complete behavior with its owner, inputs, outputs, handoffs,
+Before editing, review design, feasibility, owner, inputs, outputs, steps, handoffs,
 failure modes and preserved behavior. Identify focused tests and any required
-human review before editing. Carry that scope through implementation and
-closeout. Record the test commands, source revision, observed outcome and
-remaining gaps. In the existing task section, connect each observable outcome
-and preserved behavior to a check that can distinguish a plausible wrong
-result. Verify both on the same candidate. Use the
-[shared handoff](README.md#shared-output-contract) to report partial progress.
-A failed or missing required product check prevents completion.
+human review. In the selected task section, connect each outcome and invariant
+to a check that would expose a plausible wrong result. Keep that scope through
+closeout. Verify old and new obligations on the same candidate. Record commands,
+source revision, results and gaps. A missing or failed required product check
+blocks completion. Report partial progress in the
+[shared handoff](README.md#shared-output-contract).
 
 ## Closeout Verification Contract
 

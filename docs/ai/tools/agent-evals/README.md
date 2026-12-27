@@ -344,34 +344,24 @@ to execute hostile third-party candidates or to authorize deployment.
 
 ## Improve the Owning Layer
 
-Use the summary's failed criterion and evidence to choose one bounded change:
-Skills for missed routing/procedures, Architecture for boundary errors,
-Verification for ineffective tests, or Evals for a missing representative case.
-Retain the failing case and its original expected outcome. After changing the
-owning layer, run the same case set again. A changed suite fingerprint begins a
-new group; compare the actual changed contract before interpreting the outcome.
-No automatic rule editing or unbounded retry loop is part of this tool.
+The contributor owns the improvement. Use the failed criterion and
+[owning layer](../../workflows/agentic-engineering-system.md#apply-the-feedback)
+to choose one authorized correction. Preserve the failing example and its
+expected outcome. Rerun the same cases and inspect the actual contract delta.
+Keep different suite fingerprints in separate groups. The tool supplies
+evidence. Results grant no authority to change rules or accept a candidate.
 
 ### Automation Assessment - Not Implemented
 
-Automatic rule changes could be useful for producing a bounded candidate patch
-from repeated failure evidence. A future implementation would need an explicit
-instruction-file allowlist, fixed expectations, comparison against untouched
-holdout cases, and review before adoption. It must not change its own grading
-rules, authorization boundaries or acceptance criteria to obtain a pass. For
-now, an agent may propose or implement an improvement only within the user's
-authorized task scope; experiment results never authorize a global rule change.
+This tool records attempts. It cannot schedule work, dispatch agents, edit
+rules, retry, merge or run in the background. Any future automated proposal
+would require explicit file scope, fixed grading and acceptance criteria,
+untouched holdouts and review before adoption. Preserve authorization boundaries.
 
-Unattended retries could be useful for transient infrastructure failures or a
-bounded correction within one already-authorized task. A future implementation
-would need explicit attempt/time/cost limits, a fixed task scope, owned process
-cleanup, an interruption path, preserved failed attempts and a stop on repeated
-nonprogress or required input. Semantic rejection must not silently turn into
-infinite retries. The current tool records attempts but does not schedule,
-retry, dispatch agents, merge changes or continue work in the background.
-
-Both capabilities remain assessment-only. Agent dispatch is excluded from this
-eval improvement scope.
+Unattended retries would require a fixed authorized task, attempt, time and
+cost limits, owned cleanup, interruption and retained failures. Stop on
+repeated nonprogress or required input. Semantic rejection cannot authorize
+indefinite retries.
 
 ## Permanent Verification
 

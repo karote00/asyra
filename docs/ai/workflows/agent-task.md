@@ -19,21 +19,21 @@ workflow from the requested result and current source. No command is required.
   implementation sync use `.agents/skills/docs-contract-sync/SKILL.md`.
 
 Use the [owner routes](README.md#find-the-owner), [App index](../apps/README.md)
-and applicable [procedures](../skills/README.md). Check current APIs, helpers,
-registries and callers before proposing a new owner. Current contracts govern
-behavior. Use one agent by default. Routing grants no additional authority.
+and applicable [procedures](../skills/README.md). Follow current contracts.
+Keep one agent by default. Routing grants no additional authority.
 
 ## Execute One Bounded Task
 
-1. Verify [task context](task-context.md) at entry and carry it through handoff
-   and PR. Before editing, [freeze the scope](../framework/rules/bounded-task-scope-and-closure.md)
+1. Verify [task context](task-context.md) at entry, handoff and PR.
+   [Resolve open decisions](task-context.md#resolve-open-decisions) before asking.
+   Before editing, [freeze the scope](../framework/rules/bounded-task-scope-and-closure.md)
    in one statement or the existing plan. Identify the owner, contracts,
    authorized changes, checks, exclusions and stopping conditions.
-2. Name observable outcomes and preserved behavior. For interactions include
-   initial state, intermediate effects, cancellation and release as applicable.
-   For planned work review the design, feasibility, steps, handoffs and
-   preservation before implementation. Pass on the reviewed contract, test
-   selectors and required results.
+2. For each requested or preserved outcome, identify a plausible wrong
+   result and a check that would expose it. For interactions include starting
+   state, intermediate effects, cancellation and release as applicable.
+   [Review planned work](task-context.md#plan-review-before-implementation)
+   before editing. Pass on the reviewed contract, selectors and required results.
 3. Choose focused checks for the change and direct consumers. Apply naming,
    test-first and visual rules at their triggers. For recurring work or
    shared results,
@@ -44,18 +44,19 @@ behavior. Use one agent by default. Routing grants no additional authority.
 4. After multiple failed iterations or exceeding a user time limit, stop
    patching. [Replan and self-review](../framework/rules/task-iteration-replan.md)
    within scope before resuming.
-5. Review the bounded diff. Recheck affected prior behavior after the final
-   edit. In the [handoff](README.md#shared-output-contract), match each outcome
-   to evidence on the delivered source or state the gap. Apply [Git policy](git-commit-push-policy.md)
+5. Review the bounded diff against the original request. Verify affected
+   prior behavior and new outcomes on the final candidate. Apply the
+   [handoff](README.md#shared-output-contract), [Git policy](git-commit-push-policy.md)
    for each remote action and [stage guidance](../framework/rules/release-update-guidance.md)
    for each delivery.
 
 ## Learn from a Failure
 
-Trace recurring failures to a missed procedure, incorrect boundary, weak
-check or missing case using the [four layers](agentic-engineering-system.md#four-layers-and-their-owners).
-Use existing evidence. If authorized, correct that owner and rerun the case.
-Otherwise report the finding. Keep the task bounded and avoid new global rules.
+If a result needs correction, distinguish a missed requirement from a changed
+request. Find the first wrong decision or missed check in the
+[four layers](agentic-engineering-system.md#four-layers-and-their-owners).
+When authorized, correct that owner and rerun the failing case and preserved
+controls. Otherwise report the gap. Avoid new global rules.
 
 ## Evaluate the Workflow
 
