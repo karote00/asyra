@@ -722,6 +722,10 @@
     "scratch": ["tmp"],
     "data": ["$evaluationReferences:evidence-freshness"]
   },
+  "scripts/agent-evals/__tests__/refactor-review.test.mjs": {
+    "scratch": ["tmp"],
+    "data": ["$evaluationReferences:refactor-review"]
+  },
   "scripts/agent-evals/__tests__/failure-replanning.test.mjs": {
     "scratch": ["tmp"],
     "data": ["$evaluationReferences:failure-replanning"]

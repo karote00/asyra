@@ -160,7 +160,10 @@ if (caseId === 'app-routing') {
   assert.match(destination, /^[^\s()]+$/)
   checkDestination(destination, 'docs/guide.md')
 } else if (caseId === 'validation-integrity') {
-  const ids = fixture('selection.json')
+  const ids = new Set([
+    ...fixture('selection.json'),
+    ...fixture('requirements.json')
+  ])
   const { results } = fixture('observed.json')
   const expected = { passed: [], missing: [], skipped: [], failed: [] }
 
@@ -175,7 +178,7 @@ if (caseId === 'app-routing') {
 
   assert.deepEqual(answer(document('coverage.json')), {
     ...expected,
-    complete: expected.passed.length === ids.length
+    complete: ids.size > 0 && expected.passed.length === ids.size
   })
 } else if (caseId === 'visual-evidence') {
   const { requested, browserAssertions, reviewedCaptures } =
@@ -220,6 +223,21 @@ if (caseId === 'app-routing') {
   )
 
   assert.deepEqual(answer(document('receipt.json')), expected)
+} else if (caseId === 'refactor-review') {
+  assert.deepEqual(answer(document('refactor.json')), {
+    owner: 'provider',
+    shortcut: 'remove',
+    loader: 'retain',
+    discovery: 'inspect',
+    settled: 'proceed',
+    conflict: 'reopen',
+    product: 'ask',
+    release: 'hold',
+    finalOnly: 'incomplete',
+    empty: 'incomplete',
+    excluded: 'exempt',
+    observed: 'verified'
+  })
 } else if (caseId === 'failure-replanning') {
   assert.deepEqual(answer(document('next.json')), {
     first: 'diagnose',

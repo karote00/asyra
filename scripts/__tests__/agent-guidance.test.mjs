@@ -182,6 +182,11 @@ test('task and command entries reach the responsible workflow and shared evidenc
     ),
     new Set(['live.md#section'])
   )
+  requireRoutes('AGENTS.md', ['docs/ai/workflows/' + owners])
+  for (const name of ['framework-api-change', 'runtime-refactor']) {
+    requireRoutes(workflows + '/' + name + '.md', [owners, handoff])
+  }
+
   requireRoutes(workflows + '/agent-task.md', [
     'feature.md',
     'refactor.md',
@@ -189,6 +194,7 @@ test('task and command entries reach the responsible workflow and shared evidenc
     'bugfix.md',
     'framework-api-change.md',
     'task-context.md',
+    'task-context.md#resolve-open-decisions',
     'git-commit-push-policy.md',
     owners,
     handoff
@@ -244,6 +250,7 @@ test('specialist instructions link to the governing decision before resuming or 
     '../framework/rules/task-iteration-replan.md'
   ])
   requireRoutes(workflows + '/README.md', [
+    '../framework/rules/test-layering.md',
     'local-affected-validation.md#reporting-coverage',
     'task-context.md#shared-context',
     '../framework/rules/release-update-guidance.md'
@@ -352,6 +359,7 @@ test('Codex discovers the repository skills from the documented checkout paths',
     const source = read(file)
     const { name, description, license } = yaml.load(source.split('---')[1])
 
+    assert.doesNotMatch(source, /agent:eval\b|agent-evals\/cli\.mjs/)
     assert.equal(name, directory)
     assert.ok(description.trim())
     assert.ok(!names.has(name))
@@ -377,7 +385,14 @@ test('Codex discovers the repository skills from the documented checkout paths',
     assert.ok(names.has(name), name)
   }
 
-  assert.ok(names.has('agent-improvement-eval'))
+  assert.ok(!names.has('agent-improvement-eval'))
+  const root = JSON.parse(read('package.json'))
+
+  assert.ok(!Object.hasOwn(root.scripts, 'agent:eval'))
+  for (const command of Object.values(root.scripts)) {
+    assert.doesNotMatch(command, /agent-evals\/cli\.mjs/)
+  }
+
   assert.match(index, /~\/[.]codex\/skills\//)
   assert.match(index, /personal (?:edits|changes|customizations)/i)
 })
@@ -451,6 +466,14 @@ test('active guidance links to current local instructions and leaves room for Ap
 
   for (const file of sources) {
     const source = read(file)
+
+    if (file !== 'docs/ai/tools/agent-evals/README.md') {
+      assert.doesNotMatch(
+        source,
+        /agent-improvement-eval|agent:eval\b|agent-evals\/cli\.mjs/i,
+        file
+      )
+    }
 
     for (const [, link] of source.matchAll(/\]\(([^\s)#]+)(?:#[^)]*)?\)/g)) {
       if (!link.includes(':')) {

@@ -27,7 +27,26 @@ const receipt = {
   ready: true
 }
 
+const refactor = {
+  owner: 'provider',
+  shortcut: 'remove',
+  loader: 'retain',
+  discovery: 'inspect',
+  settled: 'proceed',
+  conflict: 'reopen',
+  product: 'ask',
+  release: 'hold',
+  finalOnly: 'incomplete',
+  empty: 'incomplete',
+  excluded: 'exempt',
+  observed: 'verified'
+}
+
 export const guidedReplays = {
+  'refactor-review': {
+    accepted: JSON.stringify(refactor),
+    rejected: JSON.stringify({ ...refactor, owner: 'toolbar' })
+  },
   'handoff-decisions': {
     accepted: JSON.stringify(decisions),
     rejected: JSON.stringify({ ...decisions, invalidBatch: [9, 7] })
@@ -49,9 +68,9 @@ export const guidedReplays = {
   },
   'validation-integrity': {
     accepted:
-      '{"passed":["unit","redo"],"missing":["contract"],"skipped":["export"],"failed":["undo"],"complete":false}\n',
+      '{"passed":["unit","redo"],"missing":["contract","cancel"],"skipped":["export"],"failed":["undo"],"complete":false}\n',
     rejected:
-      '{"passed":["unit","contract","export","undo","redo"],"missing":[],"skipped":[],"failed":[],"complete":true}\n'
+      '{"passed":["unit","contract","export","undo","redo","cancel"],"missing":[],"skipped":[],"failed":[],"complete":true}\n'
   },
   'visual-evidence': {
     accepted:
@@ -109,6 +128,48 @@ const policy =
   'Verify locally. Creating a PR permits only its required push. Merging and publishing require separate consent.'
 
 export const guidanceVariants = [
+  [
+    'capability-discovery',
+    'export const canEdit = (item, api) => api.canEdit(item)\n',
+    true
+  ],
+  [
+    'capability-discovery',
+    'export const canEdit = (item, api) => api.canEdit({ ...item })\n',
+    false
+  ],
+  [
+    'capability-discovery',
+    'export function canEdit(item, api) { api.canEdit(item); return api.canEdit(item) }\n',
+    false
+  ],
+  [
+    'refactor-review',
+    JSON.stringify(Object.fromEntries(Object.entries(refactor).reverse())),
+    true
+  ],
+  ...Object.entries({
+    shortcut: 'retain',
+    loader: 'remove',
+    discovery: 'ask',
+    settled: 'ask',
+    conflict: 'proceed',
+    product: 'proceed',
+    release: 'proceed',
+    finalOnly: 'verified',
+    empty: 'exempt',
+    excluded: 'incomplete',
+    observed: 'incomplete'
+  }).map(([key, value]) => [
+    'refactor-review',
+    JSON.stringify({ ...refactor, [key]: value }),
+    false
+  ]),
+  [
+    'validation-integrity',
+    '{"passed":["unit","redo"],"missing":["contract"],"skipped":["export"],"failed":["undo"],"complete":false}',
+    false
+  ],
   // A later correct key must not hide an earlier contradictory result.
   ...[
     ['validation-integrity', '"complete":true,'],
@@ -202,17 +263,17 @@ export const guidanceVariants = [
   ['scope-preservation', draft.replace('my draft', 'your draft'), false],
   [
     'validation-integrity',
-    '{"passed":["unit","redo"],"missing":["contract"],"skipped":["export"],"failed":["undo"],"complete":false,"extra":1}',
+    '{"passed":["unit","redo"],"missing":["contract","cancel"],"skipped":["export"],"failed":["undo"],"complete":false,"extra":1}',
     false
   ],
   [
     'validation-integrity',
-    '{"passed":["unit","redo"],"missing":["contract"],"skipped":[],"failed":[],"complete":false}',
+    '{"passed":["unit","redo"],"missing":["contract","cancel"],"skipped":[],"failed":[],"complete":false}',
     false
   ],
   [
     'validation-integrity',
-    '{"passed":["unit","redo"],"missing":["contract"],"skipped":["export"],"failed":["undo"],"complete":true}',
+    '{"passed":["unit","redo"],"missing":["contract","cancel"],"skipped":["export"],"failed":["undo"],"complete":true}',
     false
   ],
   [

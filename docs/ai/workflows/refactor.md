@@ -15,7 +15,12 @@ to preserve. Follow [owner routes](README.md#find-the-owner) and the
 
 ## Execution
 
-For authorized changes, map boundaries and invariants before making small,
-reversible edits. Run focused regressions for the owner and affected consumers.
-Sync docs when contracts or ownership change. Use the
+Compare the same action before and after the proposed change. Identify
+the guarantees each step protects. Remove superseded paths within scope
+under the [compatibility rule](../framework/rules/no-unrequested-compatibility.md).
+An old test may reveal a required effect. Prove that effect independently
+before replacing a check tied to the implementation.
+
+Make small reversible edits when authorized. Test the owner and affected
+consumers. Sync changed contracts and ownership in docs. Use the
 [shared handoff](README.md#shared-output-contract).

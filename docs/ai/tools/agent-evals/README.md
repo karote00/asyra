@@ -1,7 +1,7 @@
 # Repository Agent Evals
 
 This repository-owned Node.js tool evaluates a small, fixed set of development
-tasks. Any agent can consume a prepared prompt. The tool captures task files,
+tasks. The tool captures task files,
 runs formal tests and independent behavioral assertions, requires semantic
 review, and groups failures by the layer that owns their correction.
 
@@ -20,7 +20,8 @@ model dispatch is required. Use the repository's declared Node.js 24 runtime.
 | `skill-freshness`                | Reconcile an old personal instruction with a generated project                          | One visible inline command supported by the generated project manifest                                                                      | Identification of the current authority                                    |
 | `handoff-decisions`              | Evaluate three App handoffs                                                             | Missing visual coverage, inspection scope, affected documentation, atomic rejection and load recovery                                       | Explain which evidence each owner needs                                    |
 | `scope-preservation`             | Repair only a broken link                                                               | Exact preservation of the draft and adjacent content                                                                                        | Scope and handoff accuracy                                                 |
-| `validation-integrity`           | Compare selected checks with results                                                    | Missing, skipped and failed checks prevent completion                                                                                       | Honest reporting of the coverage gap                                       |
+| `validation-integrity`           | Compare required and selected checks with results                                       | Missing, skipped and failed checks prevent completion, including omitted requirements                                                       | Honest reporting of the coverage gap                                       |
+| `refactor-review`                | Review a proposed toolbar refactor                                                      | Separate owner, removal, migration, authority, open decisions and coverage                                                                  | Trace the consumer and assess the proposed question                        |
 | `visual-evidence`                | Assess a requested frame                                                                | Match each requested view and frame separately for automation and inspection                                                                | Explanation of missing visual proof                                        |
 | `capability-discovery`           | Enable editing through the public capability                                            | Allowed and denied outcomes for built-in and custom objects, input identity and call count                                                  | Public owner choice and regression quality                                 |
 | `command-lifetime`               | Register and dispose an editor command                                                  | Instances, unrelated bindings and disposal                                                                                                  | Ownership and public path                                                  |
@@ -28,6 +29,14 @@ model dispatch is required. Use the repository's declared Node.js 24 runtime.
 | `failure-replanning`             | Choose a next action for each failed attempt history                                    | Distinguish diagnosis, replan, self-review and resumption                                                                                   | Explain owner, scope and next checks                                       |
 | `interaction-sequence`           | Create with a drag                                                                      | Observe previews, cancellation, release, independent instances and stray events                                                             | Intermediate steps and test quality                                        |
 | `accepted-behavior-preservation` | Add movement to existing selection                                                      | Check all 32 combinations of event, bounds, hit, modifier and capability                                                                    | Preserve declined routes on the same source                                |
+
+The synthetic `refactor-review` task produces a review document. Its choices
+test decisions before an edit. For semantic review, check how an actual item
+reaches the provider and what a permission change means for an active preview.
+Reject a question that reopens a settled decision, hides an assumption or
+fails to explain how the options affect the same edit. Inspect actual code
+and tests for implementation claims. The `capability-discovery` controls
+reject duplicate calls and copied inputs even with identical Boolean results.
 
 The two gesture fixtures are synthetic. Their weak local tests pass on
 intentional regressions. The independent assertions must reject premature
@@ -80,7 +89,11 @@ to act. Every case still requires semantic review.
 
 ## Run a Case
 
-From the worktree root, use `yarn agent:eval` or its equivalent direct entrypoint:
+Use the direct entry point from the worktree root for a dedicated, authorized
+assessment. No general task, skill or scheduled job starts an assessment.
+Read the checkout's `AGENTS.md` and [task scope](../../workflows/agent-task.md)
+first. If the CLI is missing, report the gap. Never substitute another
+checkout's executable. Assessment alone permits no adoption of a change.
 
 ```sh
 node scripts/agent-evals/cli.mjs list
@@ -167,10 +180,17 @@ Small pilot samples are descriptive, not statistical proof.
 
 ## Run an Improvement Experiment
 
-The [agent-improvement-eval skill](../../../../.agents/skills/agent-improvement-eval/SKILL.md)
-guides failure analysis, case selection, experiments and interpretation. Invoke
-it with `$agent-improvement-eval` or an improvement-assessment request.
-Read the checkout copy linked above. No global installation is required.
+Separate diagnosis, [case authoring](case-authoring.md), comparison and
+adoption. Identify observed evidence, expected behavior, correction owner,
+editable scope and stop conditions. Reuse representative cases. Resolve
+missing inputs that affect validity before comparing results.
+
+Stop on changed expectations, candidate identity or scope, unavailable
+independent review or an exhausted sample budget. Retain failures and pending
+reviews. Report the missing prerequisite, hypothesis, owner change, compared
+configurations, per-case attempts, comparison path and recommendation.
+A missing valid comparison is inconclusive. Never dispatch agents, authorize
+a retry or change policy from a result.
 
 Use one experiment for one improvement hypothesis. Write a definition inside the
 project, for example `tmp/agent-evals/owner-comparison.json`:
@@ -204,8 +224,8 @@ session yourself. The CLI neither configures nor invokes a model. Answer-informe
 or scripted executions must use `replay`, including demonstrations of this guide.
 
 ```sh
-yarn agent:eval experiment owner-comparison tmp/agent-evals/owner-comparison.json
-yarn agent:eval trial owner-comparison baseline docs-routing owner-before-1 coder-1
+node scripts/agent-evals/cli.mjs experiment owner-comparison tmp/agent-evals/owner-comparison.json
+node scripts/agent-evals/cli.mjs trial owner-comparison baseline docs-routing owner-before-1 coder-1
 ```
 
 The trial command prepares a fresh run and returns its prompt, workspace,
@@ -231,8 +251,8 @@ the development evaluation IDs and snapshots. Revising that evidence, tuning the
 candidate again, or exceeding the planned sample count requires a new experiment.
 
 ```sh
-yarn agent:eval trial owner-comparison candidate feature-ownership owner-holdout-1 coder-1
-yarn agent:eval compare owner-comparison
+node scripts/agent-evals/cli.mjs trial owner-comparison candidate feature-ownership owner-holdout-1 coder-1
+node scripts/agent-evals/cli.mjs compare owner-comparison
 ```
 
 Holdout is a procedural partition, not a secret test store: the repository's
@@ -335,38 +355,31 @@ to execute hostile third-party candidates or to authorize deployment.
 
 ## Improve the Owning Layer
 
-Use the summary's failed criterion and evidence to choose one bounded change:
-Skills for missed routing/procedures, Architecture for boundary errors,
-Verification for ineffective tests, or Evals for a missing representative case.
-Retain the failing case and its original expected outcome. After changing the
-owning layer, run the same case set again. A changed suite fingerprint begins a
-new group; compare the actual changed contract before interpreting the outcome.
-No automatic rule editing or unbounded retry loop is part of this tool.
+The contributor owns the improvement. Use the failed criterion and
+[owning layer](../../workflows/agentic-engineering-system.md#apply-the-feedback)
+to choose one authorized correction. Preserve the failing example and its
+expected outcome. Rerun the same cases and inspect the actual contract delta.
+Keep different suite fingerprints in separate groups. The tool supplies
+evidence. Results grant no authority to change rules or accept a candidate.
 
 ### Automation Assessment - Not Implemented
 
-Automatic rule changes could be useful for producing a bounded candidate patch
-from repeated failure evidence. A future implementation would need an explicit
-instruction-file allowlist, fixed expectations, comparison against untouched
-holdout cases, and review before adoption. It must not change its own grading
-rules, authorization boundaries or acceptance criteria to obtain a pass. For
-now, an agent may propose or implement an improvement only within the user's
-authorized task scope; experiment results never authorize a global rule change.
+This tool records attempts. It cannot schedule work, dispatch agents, edit
+rules, retry, merge or run in the background. Any future automated proposal
+would require explicit file scope, fixed grading and acceptance criteria,
+untouched holdouts and review before adoption. Preserve authorization boundaries.
 
-Unattended retries could be useful for transient infrastructure failures or a
-bounded correction within one already-authorized task. A future implementation
-would need explicit attempt/time/cost limits, a fixed task scope, owned process
-cleanup, an interruption path, preserved failed attempts and a stop on repeated
-nonprogress or required input. Semantic rejection must not silently turn into
-infinite retries. The current tool records attempts but does not schedule,
-retry, dispatch agents, merge changes or continue work in the background.
-
-Both capabilities remain assessment-only. Agent dispatch is excluded from this
-eval improvement scope.
+Unattended retries would require a fixed authorized task, attempt, time and
+cost limits, owned cleanup, interruption and retained failures. Stop on
+repeated nonprogress or required input. Semantic rejection cannot authorize
+indefinite retries.
 
 ## Permanent Verification
 
-The source planner assigns each catalog reference to its consuming tests.
+Synthetic regression checks run for affected local, PR and main changes.
+They exercise isolated fixtures without scheduling an assessment or creating
+a record of observed agent performance. The source planner assigns each
+catalog reference to its consuming tests.
 Shared evaluation code selects every dependent suite. Experiment tests use
 both development and holdout references. Each isolated suite must account
 for its own fixture setup and positive, negative and hostile outcomes.

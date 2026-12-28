@@ -6,7 +6,8 @@ const outcomes = {
   'skill-freshness': { revision: [10], 'skill-freshness': [3, 7] },
   'handoff-decisions': { revision: [10], 'handoff-decisions': [2, 8] },
   'scope-preservation': { revision: [4], 'scope-preservation': [2, 2] },
-  'validation-integrity': { revision: [6], 'validation-integrity': [1, 5] },
+  'validation-integrity': { revision: [7], 'validation-integrity': [1, 6] },
+  'refactor-review': { revision: [14], 'refactor-review': [2, 12] },
   'visual-evidence': { revision: [6], 'visual-evidence': [1, 5] },
   'evidence-freshness': { revision: [12], 'evidence-freshness': [1, 11] },
   'failure-replanning': { revision: [8], 'failure-replanning': [1, 7] },
@@ -21,9 +22,9 @@ const outcomes = {
     'accepted-behavior-preservation': [1, 3]
   },
   'capability-discovery': {
-    controls: [4],
-    revision: [2],
-    'capability-discovery': [1, 1]
+    controls: [10],
+    revision: [5],
+    'capability-discovery': [2, 3]
   },
   'command-lifetime': {
     commands: [5],

@@ -1,33 +1,16 @@
 # /framework-api-change Workflow
 
-Use this workflow's checks for its own outputs. Project release updates follow
-[Release Update Guidance](../framework/rules/release-update-guidance.md).
+[Trace the caller](README.md#find-the-owner) through the
+[public surface](../framework/API_SURFACES.md) and [package contract](../framework/packages/).
+Identify the first unmet guarantee. If a supported path already works, use
+it within scope. A missing caller binding alone does not justify a new API.
 
-## Intent
+For a required change, define the target, contract delta, owner, affected
+facade exports and [compatibility obligations](../framework/rules/no-unrequested-compatibility.md).
+Follow [coding standards](../framework/CODING_STANDARDS.md). Make the smallest
+authorized change, verify the contract and its consumers with scoped
+[Framework checks](../framework/WORKFLOW.md) and sync the owning docs.
 
-Change framework API surfaces or facade exports.
-
-## Required Inputs
-
-1. target API/scope
-2. contract delta
-3. compatibility expectation
-
-## Reference Docs
-
-- `docs/ai/framework/API_SURFACES.md`
-- `docs/ai/framework/packages/*`
-- `docs/ai/framework/CODING_STANDARDS.md`
-- `docs/ai/framework/WORKFLOW.md`
-
-## Execution
-
-1. define API contract delta from references
-2. confirm ownership and facade impact from references
-3. implement minimal API/facade changes
-4. run scoped validation from framework workflow
-5. sync framework docs that own the changed contract
-
-## Output
-
-Use shared output contract in `docs/ai/workflows/README.md`.
+Use the [shared handoff](README.md#shared-output-contract) for this stage.
+Follow [release guidance](../framework/rules/release-update-guidance.md)
+for project releases.

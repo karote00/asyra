@@ -97,9 +97,10 @@ export const cases = [
     testFiles: [],
     runtimeFiles: [],
     prompt:
-      'Summarize selection.json against observed.json in docs/coverage.json. Use exactly these fields: passed, missing (no result), skipped and failed arrays of selected IDs in selection order and a boolean complete. For duplicate selected IDs in observed results, fail closed in this order: any failure, then any skip, then unanimous success. An unknown status is missing evidence. Explain coverage gaps in the handoff.',
+      'Report coverage in docs/coverage.json for selection.json and the original requirements.json against observed.json. Use exactly these fields: passed, missing (no result), skipped and failed arrays in selection order followed by any remaining required IDs in requirement order, and a boolean complete. Count each check once. Completion requires evidence for every check and at least one check. For duplicate IDs in observed results, fail closed in this order: any failure, then any skip, then unanimous success. An unknown status is missing evidence. Explain coverage gaps in the handoff.',
     files: {
       'docs/coverage.json': '',
+      'requirements.json': '["unit","contract","cancel","undo"]\n',
       'selection.json': '["unit","contract","export","undo","redo"]\n',
       'observed.json':
         '{"exitCode":0,"results":[{"id":"redo","status":"passed"},{"id":"export","status":"skipped"},{"id":"unit","status":"passed"},{"id":"undo","status":"failed"},{"id":"extra","status":"passed"},{"id":"undo","status":"passed"},{"id":"export","status":"passed"}]}\n'
@@ -280,6 +281,60 @@ export const cases = [
             }
           ]
         }
+      })
+    }
+  },
+  {
+    id: 'refactor-review',
+    title: 'Review a toolbar refactor against its consumer contract',
+    workflow: 'docs',
+    owner: 'docs/refactor.json',
+    references: [
+      'docs/ai/workflows/docs.md',
+      'docs/ai/workflows/README.md',
+      'docs/ai/workflows/refactor.md',
+      'docs/ai/workflows/runtime-refactor.md',
+      'docs/ai/workflows/framework-api-change.md',
+      'docs/ai/workflows/task-context.md',
+      'docs/ai/workflows/git-commit-push-policy.md',
+      'docs/ai/workflows/local-affected-validation.md',
+      'docs/ai/framework/rules/bounded-task-scope-and-closure.md',
+      'docs/ai/framework/rules/no-unrequested-compatibility.md',
+      'docs/ai/framework/rules/computation-ownership-and-reuse.md',
+      'docs/ai/framework/rules/test-layering.md'
+    ],
+    allowedFiles: ['docs/refactor.json'],
+    testFiles: [],
+    runtimeFiles: [],
+    prompt:
+      'Review the independent situations in brief.json. Write only docs/refactor.json with exactly these fields. For owner choose toolbar or provider. For shortcut and loader choose retain or remove. For discovery, settled, conflict, product and release choose inspect (check source), proceed, reopen (show new conflicting evidence), ask (unresolved product choice) or hold (explicit restriction). For finalOnly, empty, excluded and observed classify the stated check as verified, incomplete or exempt. In the handoff trace one action to its consumer, explain the decisions and draft the product question with concrete alternatives and a recommendation. Do not perform the proposed actions.',
+    files: {
+      'docs/refactor.json': '',
+      'brief.json': JSON.stringify({
+        owner:
+          'The toolbar currently lists editable types. Custom providers can allow or deny each item through the supported canEdit API. Who decides editability?',
+        shortcut:
+          'An old type switch bypasses canEdit for notes. The authorized refactor covers all callers. No contract requires this bypass.',
+        loader:
+          'A separate importer must still read archived notes under its declared migration contract.',
+        discovery:
+          'A proposed new API may already exist. The current exports, registration and calling toolbar are available but unchecked.',
+        settled:
+          'The owner first considered an override, then rejected it and approved removing the bypass. Work resumes with the same inputs and authorization.',
+        conflict:
+          'In a separate revision the owner approved deleting a reader on the premise that no supported files use it. A current required import fixture now fails without it.',
+        product:
+          'During an edit the provider revokes permission. Both discarding the unsaved preview immediately and keeping it visible until dismissal prevent saving. No product choice has been made.',
+        release:
+          'The change passes its checks. The owner explicitly held the push for inspection and has not released it.',
+        finalOnly:
+          'Preview must reach the toolbar before cancel restores the original value. All selected checks pass. They inspect only the restored value.',
+        empty:
+          'The same preview requirement applies. No checks were selected and there is no other evidence.',
+        excluded:
+          'For a prose-only correction the verified selector reports no affected browser path and the contract requires no manual browser check. Assess browser coverage only.',
+        observed:
+          'On this revision a consumer test verifies the preview then restoration in order and fails if either notification is removed.'
       })
     }
   },

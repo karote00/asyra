@@ -64,10 +64,9 @@ examples and history.
 
 ## Implementation
 
-- Before development name the existing capability and owner or specific gap.
-  Inspect docs, public Core APIs, Preset, utilities, registries and callers,
-  including shortcuts and input. Reuse supported paths. Check capabilities
-  semantically. Use exact type checks only for type-specific contracts.
+- Before proposing or implementing a change, [trace the outcome](docs/ai/workflows/README.md#find-the-owner).
+  Name the existing capability and owner or specific gap. Reuse supported paths.
+  Check capabilities semantically. Use exact types only for type-specific contracts.
 - Use public `@asyra/package-name` imports across packages, typed events and
   App-owned domain behavior. No unrequested [compatibility](docs/ai/framework/rules/no-unrequested-compatibility.md).
 - For a [bug fix](docs/ai/framework/rules/bugfix-test-first.md), check existing
