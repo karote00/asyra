@@ -7,6 +7,7 @@ import {
   supportsDecision,
   routeTargets,
   hasSection,
+  visibleText,
   workspaceChecks
 } from './guidance-contracts.mjs'
 import { visualReviewExamples } from '../visual-review-examples.mjs'
@@ -123,16 +124,29 @@ test('documentation checks retain required references and agreement across consu
   }
 
   assert.ok(hasSection(sync, anchor))
-  const preflight = sync
-    .split(/^##+ Public source preflight$/im)[1]
-    .split(/^##+ /m)[0]
+  const manifest = '`docs/public/content-manifest.json`'
+  const command =
+    '`node --test scripts/docs/__tests__/public-source-map.test.mjs`'
 
-  assert.match(preflight, /docs\/public\/content-manifest\.json/)
-  assert.ok(supportsDecision('publicSource', preflight))
-  assert.match(
-    preflight,
-    /`node --test scripts\/docs\/__tests__\/public-source-map\.test\.mjs`/
-  )
+  function verifyPreflight(source) {
+    const preflight = visibleText(source)
+      .split(/^##+ Public source preflight$/im)[1]
+      ?.split(/^##+ /m)[0]
+
+    assert.ok(preflight?.includes(manifest))
+    assert.ok(supportsDecision('publicSource', preflight))
+    assert.ok(preflight.includes(command))
+  }
+
+  verifyPreflight(sync)
+  for (const input of [manifest, command]) {
+    for (const hidden of [`<!-- ${input} -->`, `\n~~~\n${input}\n~~~\n`]) {
+      assert.throws(
+        () => verifyPreflight(sync.replace(input, hidden)),
+        assert.AssertionError
+      )
+    }
+  }
 })
 
 test('schema guidance distinguishes rejected writes from recoverable load values', () => {

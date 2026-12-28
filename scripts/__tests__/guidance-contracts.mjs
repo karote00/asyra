@@ -1,6 +1,6 @@
 // A bounded drift check for maintained English instructions. Actual choices
 // are assessed separately by the repository-owned evaluation scenarios.
-function visibleText(source) {
+export function visibleText(source) {
   let fence
   const visible = []
 
