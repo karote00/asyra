@@ -15,8 +15,9 @@ workflow from the requested result and current source. No command is required.
 - Preserve behavior with [refactor](refactor.md). For imports use
   `.agents/skills/framework-import-boundary-auditor/SKILL.md`. For runtime
   boundaries follow [runtime refactor](runtime-refactor.md).
-- Change [docs](docs.md) or [audit drift](docs-reality-check.md). For
-  implementation sync use `.agents/skills/docs-contract-sync/SKILL.md`.
+- Change [docs](docs.md) or [audit drift](docs-reality-check.md). Use
+  [contract sync](../../../.agents/skills/docs-contract-sync/SKILL.md#contract-sync)
+  for implementation changes that affect documentation.
 
 Use the [owner routes](README.md#find-the-owner), [App index](../apps/README.md)
 and applicable [procedures](../skills/README.md). Follow current contracts.
@@ -34,7 +35,9 @@ Keep one agent by default. Routing grants no additional authority.
    state, intermediate effects, cancellation and release as applicable.
    [Review planned work](task-context.md#plan-review-before-implementation)
    before editing. Pass on the reviewed contract, selectors and required results.
-3. Choose focused checks for the change and direct consumers. Apply naming,
+3. Choose focused checks for the change and direct consumers. As soon as
+   changed paths are known, check the [public source preflight](../../../.agents/skills/docs-contract-sync/SKILL.md#public-source-preflight)
+   even for tooling or manifest edits without prose changes. Apply naming,
    test-first and visual rules at their triggers. For recurring work or
    shared results,
    [identify required and avoidable operations](../framework/rules/computation-ownership-and-reuse.md#1-establish-the-work-boundary-before-implementation)

@@ -1,45 +1,44 @@
 ---
 name: docs-contract-sync
-description: Synchronize implementation changes with framework/app docs contracts across API surfaces, behavior specs, and constraints. Use when code changes must be reflected in docs.
+description: Check public documentation inputs before costly validation, including changes to package manifests and internal guides. Sync implementation changes with documented contracts.
 ---
 
 # Skill: docs-contract-sync
 
-## Trigger Signals
+Use for "update docs with changes", "docs drift", "implementation vs docs",
+"sync contracts" and changes to public documentation inputs, even in tooling.
+Respect holds on documentation edits. Report blocked updates and leave
+experimental behavior out of the contract until it is ready.
 
-Use this skill when requests include:
+## Public source preflight
 
-- "update docs with changes"
-- "docs drift"
-- "implementation vs docs"
-- "sync contracts"
+Once the change set is known, compare paths against `docs/public/content-manifest.json`.
+Include deletions and both sides of moves. Match page paths under `docs/public/`
+and repository-relative sources, including `package.json` and internal guides.
+Changes to the manifest or `docs/public/generated/source-map.json` also qualify.
+Skip this preflight for unrelated paths.
 
-## Do Not Use When
-
-- Request explicitly asks to avoid docs updates.
-- Behavior/API is intentionally experimental and not yet contract-ready.
+Run the source map test for affected inputs as soon as the edits are in place,
+before `yarn validate:routing` or expensive site checks.
+Use `node --test scripts/docs/__tests__/public-source-map.test.mjs` once per
+input revision where reuse is permitted. A path match alone does not require
+regeneration. If the map is stale and edits are in scope,
+run `yarn docs:public`, inspect the generated diff, rerun the test and verify
+`yarn docs:public:check`. Keep affected site and delivery checks. Investigate
+other failures at their source.
 
 ## Required Inputs
 
-- Code changes in scope.
+- Changed paths in scope.
 - Relevant doc sets:
   - framework docs (`docs/ai/framework/*`)
   - target App entry from `docs/ai/apps/README.md`
   - SDK and tooling changes from `docs/ai/sdk/README.md` and `docs/ai/tools/README.md`
 
-## Preflight
+## Contract sync
 
-1. Build list of changed code files.
-2. Map each changed area to contract type:
-
-- API surface
-- runtime behavior
-- boundary/rule
-- PRD/BDD behavior
-
-3. Find docs currently describing each contract.
-
-## Deterministic Procedure
+Map the affected API, behavior, boundary, rule or PRD/BDD requirement to
+the documents that describe it.
 
 1. Update minimum required docs in same change.
 2. Remove or rewrite stale statements that conflict with code.
@@ -47,13 +46,7 @@ Use this skill when requests include:
 4. Align feature docs, requirements and API surfaces. Check affected
    direct consumers and generated templates. Verify examples against their
    own manifests and source. Keep standalone commands distinct from monorepo checks.
-5. Check changed paths against `docs/public/content-manifest.json`, including
-   internal guides used as public sources. For a listed input run
-   `node --test scripts/docs/__tests__/public-source-map.test.mjs`. If stale,
-   regenerate with `yarn docs:public`, inspect the generated diff, rerun the
-   source map test and verify `yarn docs:public:check`. Include affected site
-   checks in the same change.
-6. Do not add future plan items unless explicitly requested.
+5. Do not add future plan items unless explicitly requested.
 
 ## Validation Matrix
 
