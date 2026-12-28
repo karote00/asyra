@@ -7,6 +7,7 @@ import {
   supportsDecision,
   routeTargets,
   hasSection,
+  visibleText,
   workspaceChecks
 } from './guidance-contracts.mjs'
 import { visualReviewExamples } from '../visual-review-examples.mjs'
@@ -114,6 +115,38 @@ test('documentation checks retain required references and agreement across consu
   assert.match(guide, /Use Context7.*\.antigravity\/rules\.md/)
   assert.ok(supportsDecision('agreement', sync))
   assert.match(sync, /direct consumers and generated templates/)
+
+  const anchor = 'public-source-preflight'
+  const target = '../../../.agents/skills/docs-contract-sync/SKILL.md#' + anchor
+
+  for (const entry of ['agent-task', 'local-affected-validation']) {
+    requireRoutes(`${workflows}/${entry}.md`, [target])
+  }
+
+  assert.ok(hasSection(sync, anchor))
+  const manifest = '`docs/public/content-manifest.json`'
+  const command =
+    '`node --test scripts/docs/__tests__/public-source-map.test.mjs`'
+
+  function verifyPreflight(source) {
+    const preflight = visibleText(source)
+      .split(/^##+ Public source preflight$/im)[1]
+      ?.split(/^##+ /m)[0]
+
+    assert.ok(preflight?.includes(manifest))
+    assert.ok(supportsDecision('publicSource', preflight))
+    assert.ok(preflight.includes(command))
+  }
+
+  verifyPreflight(sync)
+  for (const input of [manifest, command]) {
+    for (const hidden of [`<!-- ${input} -->`, `\n~~~\n${input}\n~~~\n`]) {
+      assert.throws(
+        () => verifyPreflight(sync.replace(input, hidden)),
+        assert.AssertionError
+      )
+    }
+  }
 })
 
 test('schema guidance distinguishes rejected writes from recoverable load values', () => {
@@ -510,6 +543,12 @@ test('active guidance links to current local instructions and leaves room for Ap
 test('guidance controls accept equivalent obligations and reject inverted or missing decisions', () => {
   const samples = [
     [
+      'publicSource',
+      'Run the source map test for affected inputs before `yarn validate:routing`.',
+      'For affected pages execute the source map test before yarn validate:routing.',
+      'Do not run the source map test for affected inputs before yarn validate:routing.'
+    ],
+    [
       'visual',
       'Run all affected maintained visual-review E2E cases for the requested claim.',
       'For the requested claim, run every maintained visual-review E2E case that it affects.',
@@ -539,6 +578,10 @@ test('guidance controls accept equivalent obligations and reject inverted or mis
     [
       'ready',
       'Open unauthorized PRs ready for review unless the user requests a draft.'
+    ],
+    [
+      'publicSource',
+      'Run the source map test for affected inputs after yarn validate:routing.'
     ],
     ['visual', 'Run all unaffected maintained visual-review E2E cases.'],
     ['visual', 'Run all affected unmaintained visual-review E2E cases.'],

@@ -1,6 +1,6 @@
 // A bounded drift check for maintained English instructions. Actual choices
 // are assessed separately by the repository-owned evaluation scenarios.
-function visibleText(source) {
+export function visibleText(source) {
   let fence
   const visible = []
 
@@ -36,6 +36,14 @@ const rules = {
   agreement: {
     subject: [/\bfeature docs?\b/i, /\brequirements?\b/i, /\bapi surfaces?\b/i],
     obligation: [/\balign\b|\bconsistent\b|\bagree\b/i]
+  },
+  publicSource: {
+    subject: [/\bsource map test\b/i],
+    obligation: [
+      /\b(?:run|execute)\b/i,
+      /\baffected\b/i,
+      /\bbefore `?yarn validate:routing\b/i
+    ]
   },
   ready: {
     subject: [/\bprs?\b|pull requests?/i, /ready for review/i],

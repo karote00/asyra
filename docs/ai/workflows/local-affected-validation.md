@@ -8,6 +8,10 @@ for an explicit comparison. Even `--full` covers source checks only.
 Normal commands cannot run E2E or browser discovery through a changed file,
 an alias, an environment variable, a helper or a child process.
 
+For changes to public pages, canonical sources, the content manifest or the
+generated source map, follow the [public source preflight](../../../.agents/skills/docs-contract-sync/SKILL.md#public-source-preflight)
+as soon as the affected paths are known.
+
 ### Reporting coverage
 
 Compare selected IDs with the actual results for this candidate. Identify
@@ -48,9 +52,8 @@ handoff.
 Verify the clone's shared pre-push hook and run `yarn validate:delivery <run-id>` as
 described in [delivery verification](git-commit-push-policy.md#delivery-verification).
 It rejects a dirty tree, a mismatched push, a moving candidate or target,
-missing proof and unclassified PR work. Changes to a canonical public
-source, its manifest or the generated source map also require the selected
-source map test before delivery. The hosted collector checks the
+missing proof and unclassified PR work. The selected source map test must
+still pass on the delivery inputs. The hosted collector checks the
 required routing files against the PR plan. GitHub cannot attest to a local
 browser run through this hook.
 
