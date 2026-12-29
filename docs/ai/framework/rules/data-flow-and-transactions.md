@@ -22,6 +22,27 @@ Read the [required lifecycle and mode diagrams](../ARCHITECTURE.md#required-edit
   intents; they must use their owning migration/validation/apply pipeline rather
   than introduce another feature-decision runtime.
 
+## Ownership controls
+
+These seven principles govern the complete operation, regardless of the
+package, caller or implementation technique.
+
+1. Packages communicate through contracts. A package root receives events
+   and passes them inward without exposing another package's implementation.
+2. Layers depend only on the capability they use. A component can report an
+   edit through an injected callback without knowing its manager or root.
+3. Give each responsibility one entrance and exit. Submission and lifetime
+   changes must reach those same boundaries in a batch.
+4. Use one method for the same action. Preserve the owner's decisions,
+   including identity, placement and the order of repeated field writes.
+5. Reuse the flow for individual and composed calls, history and remote
+   application. Allow nested transactions to settle at the outer boundary.
+6. Express differences in policy through options. Discuss any need for a
+   genuinely separate flow before adding one.
+7. Trust the result of the responsible owner. Validate external input once
+   at its boundary. A later check needs a specific invalidating event,
+   such as a listener replacing the component between two writes.
+
 ## Event Ownership Rule
 
 - Framework event contracts must stay domain-agnostic and must not assume app/preset-specific system-context keys.
