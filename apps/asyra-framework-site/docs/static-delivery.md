@@ -27,6 +27,17 @@ Keep the article files, standalone demo, source downloads and checksum manifests
 together. The examples identify their Framework revision and include their
 local packages for reproducible installs.
 
+`lib/blog-entry.mjs` lists the four public articles, their extensionless
+routes and preview artwork. The sitemap, Next.js rewrites and deployment
+checks use that list. The standalone demo stays out of the sitemap.
+
+During static export, `scripts/export-blog.mjs` verifies each source document
+against the release manifest and sets its absolute canonical URL, Open Graph
+and Twitter card metadata in the exported head. Each card uses the article's
+title and description. The preview images appear only in metadata. Only the
+four HTML checksums change in the exported manifest. Article bodies, examples,
+downloads and the source release in `public/blog/` stay intact.
+
 Each document has an explicit policy for its file URL and its extensionless
 Pages URL. The preview iframe runs scripts in a sandbox without same-origin
 access. The 2D Preset and Design SDK examples use the Pixi shader compiler.
@@ -41,10 +52,12 @@ Original artwork lives in `assets/`, outside the public deployment. Run
 root to regenerate committed delivery assets from those originals. The existing
 Next.js dependency provides Sharp; no additional dependency is required.
 
-The social image uses JPEG at quality 85. Story artwork uses WebP at quality 78
-with lossless alpha. Encoding preserves dimensions and aspect ratios. Formal
-tests cap the social image at 400,000 bytes and the two referenced story images
-at 500,000 bytes combined, compare dimensions and alpha, and bound color error.
+Social images use JPEG at quality 85. The homepage retains its original
+dimensions. Blog previews use a centered 1200 × 630 crop and ship under
+`/illustrations/blog/`. Tests cap each social image at 400,000 bytes.
+Story artwork uses WebP at quality 78 with lossless alpha and retains its
+dimensions. Tests cap the two referenced story images at 500,000 bytes
+combined, compare dimensions and alpha, and bound color error.
 Product screenshots retain their original dimensions and content.
 
 ## Build and inspect

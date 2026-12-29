@@ -5,6 +5,7 @@ import path from 'node:path'
 import process from 'node:process'
 import test from 'node:test'
 import { fileURLToPath, URL } from 'node:url'
+import sharp from 'sharp'
 import { isProductionSite } from '../lib/site-environment.mjs'
 import {
   blogDocumentHeaders,
@@ -14,6 +15,76 @@ import { isIndexingAuthorized, resolveSiteOrigin } from '../lib/site-origin.ts'
 
 const artifactTest =
   process.env.STATIC_EXPORT_TEST_ENABLED === '1' ? test : test.skip
+
+for (const [article, artwork] of [
+  ['How-Much-Asyra', 'toolbox'],
+  ['Q031', 'letterpress'],
+  ['Move-in-Parallel', 'bridge'],
+  ['Input-Bindings', 'ginkgo']
+]) {
+  artifactTest(
+    `${article} shares the ${artwork} image only in metadata`,
+    async () => {
+      const root = path.resolve(import.meta.dirname, '../out')
+      const file = `blog/${article}.html`
+      const source = await readFile(
+        path.resolve(root, '../public', file),
+        'utf8'
+      )
+      const html = await readFile(path.join(root, file), 'utf8')
+      const head = html.slice(0, html.indexOf('</head>'))
+      const tags = [
+        ...head.matchAll(/<meta (property|name)="([^"]+)" content="([^"]*)">/gu)
+      ]
+
+      const meta = (key) => {
+        const matches = tags.filter(([, , name]) => name === key)
+
+        assert.equal(matches.length, 1, `Expected one ${key} in ${article}`)
+        assert.equal(matches[0][1], key.startsWith('og:') ? 'property' : 'name')
+
+        return matches[0][3]
+      }
+
+      const origin = resolveSiteOrigin()
+      const image = `/illustrations/blog/${artwork}.jpg`
+
+      assert.equal(meta('og:image'), origin + image)
+      assert.equal(meta('twitter:image'), origin + image)
+      assert.equal(meta('twitter:card'), 'summary_large_image')
+      assert.equal(meta('og:type'), 'article')
+      assert.equal(meta('og:url'), `${origin}/blog/${article}`)
+      assert.deepEqual(
+        [...head.matchAll(/<link rel="canonical" href="([^"]+)"/gu)].map(
+          ([, url]) => url
+        ),
+        [meta('og:url')]
+      )
+      assert.ok(meta('description').trim())
+      assert.ok(meta('og:image:alt'))
+      assert.equal(meta('twitter:image:alt'), meta('og:image:alt'))
+      for (const prefix of ['og', 'twitter']) {
+        assert.equal(
+          meta(`${prefix}:title`),
+          head.match(/<title>([^<]+)<\/title>/u)[1]
+        )
+        assert.equal(meta(`${prefix}:description`), meta('description'))
+      }
+
+      const bytes = await readFile(path.join(root, image))
+      const { format, width, height } = await sharp(bytes).metadata()
+
+      assert.ok(bytes.byteLength < 400_000)
+      assert.deepEqual([format, width, height], ['jpeg', 1200, 630])
+      assert.equal(meta('og:image:type'), `image/${format}`)
+      assert.equal(meta('og:image:width'), String(width))
+      assert.equal(meta('og:image:height'), String(height))
+      assert.ok(
+        html.slice(head.length) === source.slice(source.indexOf('</head>'))
+      )
+    }
+  )
+}
 
 artifactTest(
   'the static production artifact retains identity, discovery, GA and shared security headers',
@@ -51,6 +122,9 @@ artifactTest(
       '/releases',
       '/roadmap',
       '/blog/How-Much-Asyra',
+      '/blog/Q031',
+      '/blog/Move-in-Parallel',
+      '/blog/Input-Bindings',
       ...manifest.pages.map((page) =>
         page.id === 'overview' ? '/docs' : `/docs/${page.id}`
       )
@@ -72,11 +146,7 @@ artifactTest(
       assert.ok(page.includes('<html'))
       const canonical = page.match(/<link rel="canonical" href="([^"]+)"/u)?.[1]
 
-      if (route === '/blog/How-Much-Asyra') {
-        assert.equal(canonical, route)
-      } else {
-        assert.equal(new URL(canonical).href, url, `Canonical URL for ${route}`)
-      }
+      assert.equal(new URL(canonical).href, url, `Canonical URL for ${route}`)
     }
 
     const robots = await readFile(path.join(root, 'robots.txt'), 'utf8')

@@ -7,6 +7,25 @@ const siteRoot = path.resolve(import.meta.dirname, '..')
 
 const readSiteFile = (file) => readFile(path.join(siteRoot, file), 'utf8')
 
+test('Next serves each canonical blog route from its published document', async () => {
+  const { default: config } = await import('../next.config.ts')
+  const rewrites = await config.rewrites()
+
+  for (const article of [
+    'How-Much-Asyra',
+    'Q031',
+    'Move-in-Parallel',
+    'Input-Bindings'
+  ]) {
+    const route = `/blog/${article}`
+
+    assert.equal(
+      rewrites.find(({ source }) => source === route)?.destination,
+      route + '.html'
+    )
+  }
+})
+
 test('Asyra Design is presented as the official product and an App-owned reference', async () => {
   const page = await readSiteFile('app/asyra-design/page.tsx')
 
