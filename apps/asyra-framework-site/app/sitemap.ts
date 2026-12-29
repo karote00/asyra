@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { blogEntry } from '@/lib/blog-entry.mjs'
+import { blogArticles } from '@/lib/blog-entry.mjs'
 import type { VerifiedPublicContent } from '@/lib/content'
 import { loadVerifiedPublicContent } from '@/lib/content.mjs'
 import { resolveSiteOrigin } from '@/lib/site-origin'
@@ -19,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/asyra-design',
     '/releases',
     '/roadmap',
-    blogEntry,
+    ...blogArticles.map(({ route }) => route),
     ...pages.map(({ href }) => href)
   ]
 

@@ -27,6 +27,9 @@ const publicRoutes = [
   '/releases',
   '/roadmap',
   '/blog/How-Much-Asyra',
+  '/blog/Q031',
+  '/blog/Move-in-Parallel',
+  '/blog/Input-Bindings',
   ...manifest.pages.map(({ id }) => publicPageHref(id))
 ]
 const allowedExternalOrigins = new Set([

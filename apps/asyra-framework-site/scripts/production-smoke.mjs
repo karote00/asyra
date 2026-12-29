@@ -5,7 +5,7 @@ import process from 'node:process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { loadVerifiedPublicContent } from '../lib/content.mjs'
-import { blogEntry } from '../lib/blog-entry.mjs'
+import { blogArticles } from '../lib/blog-entry.mjs'
 
 class PendingDeployment extends Error {}
 
@@ -20,7 +20,7 @@ export async function checkProduction(suppliedUrl, request, deployment) {
   const origin = baseUrl.origin
   const { pages } = await loadVerifiedPublicContent()
   const routes = [
-    [blogEntry, 'How much Asyra do you need?'],
+    ...blogArticles.map(({ route, title }) => [route, title]),
     ['/atlas', 'Don’t take the architecture on faith. Run it.'],
     ['/engineering/ci', 'CI Atlas'],
     ['/asyra-design', 'A complete design tool. Built with Asyra.'],

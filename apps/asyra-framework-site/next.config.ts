@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { NextConfig } from 'next'
-import { blogEntry } from './lib/blog-entry.mjs'
+import { blogArticles, blogEntry } from './lib/blog-entry.mjs'
 import {
   blogDocumentHeaders,
   siteSecurityHeaders
@@ -27,7 +27,10 @@ const nextConfig: NextConfig = {
         },
 
         async rewrites() {
-          return [{ source: blogEntry, destination: blogEntry + '.html' }]
+          return blogArticles.map(({ route }) => ({
+            source: route,
+            destination: route + '.html'
+          }))
         },
 
         async headers() {

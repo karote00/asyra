@@ -9,6 +9,7 @@ import {
   blogDocumentHeaders,
   siteSecurityHeaders
 } from '../lib/site-security-headers.mjs'
+import { exportBlog } from './export-blog.mjs'
 
 const siteRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -16,6 +17,8 @@ const siteRoot = path.resolve(
 )
 const outputRoot = path.join(siteRoot, 'out')
 const headers = siteSecurityHeaders({ ...process.env, NODE_ENV: 'production' })
+
+await exportBlog(siteRoot, outputRoot)
 
 await writeFile(
   path.join(outputRoot, '_redirects'),

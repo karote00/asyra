@@ -3,12 +3,18 @@ import { mkdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { blogArticles, blogPreviewSize } from '../lib/blog-entry.mjs'
 
 const siteRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..'
 )
 const images = [
+  ...blogArticles.map(({ artwork }) => [
+    `illustrations/blog/${artwork}.png`,
+    `illustrations/blog/${artwork}.jpg`,
+    blogPreviewSize
+  ]),
   [
     'brand/asyra-foundation-green-v1.png',
     'brand/asyra-foundation-green-v1.jpg'
@@ -24,12 +30,16 @@ const images = [
 ]
 
 // Always encode from retained sources, never from an already optimized delivery.
-for (const [source, destination] of images) {
+for (const [source, destination, size] of images) {
   const input = path.join(siteRoot, 'assets', source)
   const output = path.join(siteRoot, 'public', destination)
 
   await mkdir(path.dirname(output), { recursive: true })
   const encoder = sharp(input)
+
+  if (size) {
+    encoder.resize(size)
+  }
 
   if (destination.endsWith('.jpg')) {
     encoder.jpeg({ quality: 85, mozjpeg: true })

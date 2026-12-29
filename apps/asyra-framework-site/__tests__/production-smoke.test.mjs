@@ -14,6 +14,12 @@ async function exercise(mutate, deployment, intercept) {
       'An idea worth building. Change the rule. Keep the work. Choose your starting point.'
     ],
     ['/blog/How-Much-Asyra', 'How much Asyra do you need?'],
+    ['/blog/Q031', 'Who gets the drag?'],
+    [
+      '/blog/Move-in-Parallel',
+      'Why should I wait for you to finish your feature before I can start mine?'
+    ],
+    ['/blog/Input-Bindings', 'Can I change Undo halfway through an edit?'],
     ['/atlas', 'Don’t take the architecture on faith. Run it.'],
     ['/engineering/ci', 'CI Atlas'],
     ['/docs', 'Asyra Framework'],
