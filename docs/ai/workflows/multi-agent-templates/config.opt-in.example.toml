@@ -1,3 +1,6 @@
+# Shared model for all roles in an authorized session.
+model = "gpt-6.3-astra"
+
 [agents]
 # Opt-in template only. Do not place this file at .codex/config.toml unless the
 # user explicitly asks to enable multi-agent work for the current task.
