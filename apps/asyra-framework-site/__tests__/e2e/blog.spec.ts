@@ -1,4 +1,8 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
@@ -104,7 +108,32 @@ test('the Blog shortcut opens the first article without an index', async ({
   await expect(page.locator('h1')).toHaveText(firstTitle)
 })
 
+async function exerciseProjects(page: Page, projects: string[]) {
+  for (const [index, project] of projects.entries()) {
+    if (index > 0) {
+      await page.locator('#tab-' + project).click()
+    }
+
+    await expectPreview(page, project, projects.length > 1)
+  }
+}
+
 for (const { file, projects, snippets } of articles) {
+  test(
+    'original single file works offline - ' + file,
+    async ({ page, context }) => {
+      const source = path.resolve(
+        import.meta.dirname,
+        '../../public/blog',
+        file + '.html'
+      )
+
+      await context.setOffline(true)
+      await page.goto(pathToFileURL(source).href)
+      await exerciseProjects(page, projects)
+    }
+  )
+
   test(
     'blog article opens its sandboxed examples and readable code - ' + file,
     async ({ page }, testInfo) => {
@@ -127,13 +156,7 @@ for (const { file, projects, snippets } of articles) {
         'href',
         firstArticle
       )
-      for (const [index, project] of projects.entries()) {
-        if (index > 0) {
-          await page.locator('#tab-' + project).click()
-        }
-
-        await expectPreview(page, project, projects.length > 1)
-      }
+      await exerciseProjects(page, projects)
 
       const manifest = await page.request.get('/blog/Asyra-Examples-v18.json')
       const { checksums } = await manifest.json()
@@ -212,21 +235,84 @@ test('the standalone Design SDK example starts without the editor', async ({
   await expect(page.locator('#live')).toHaveAttribute('data-ready', 'design')
 })
 
-test('Run applies edits in a fresh preview and leaves the article intact', async ({
+test('a corrupt data response cannot start the Playground and readers can retry', async ({
   page
-}) => {
+}, testInfo) => {
+  await page.route(
+    '**/blog/playground-*.json',
+    (route) =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: '{}'
+      }),
+    { times: 1 }
+  )
+  await page.goto(firstArticle)
+  await expect(page.locator('h1')).toHaveText(firstTitle)
+
+  // Next serves the standalone release with no JSON request.
+  if (testInfo.config.configFile?.endsWith('playwright.static.config.ts')) {
+    const retry = page.getByRole('button', { name: 'Retry Playground' })
+
+    await expect(retry).toBeVisible()
+    await expect(page.locator('iframe.current-preview')).toHaveCount(0)
+    await expect(page.locator('#playground-data')).toBeEmpty()
+    await retry.click()
+  }
+
+  await expectPreview(page, 'selection', true)
+})
+
+test('Run and Auto-run isolate edits and download a working offline project', async ({
+  page,
+  context
+}, testInfo) => {
   await page.goto('/blog/Input-Bindings.html')
   await expectPreview(page, 'bindings', false)
   await page.locator('#edit-code').click()
   await page.selectOption('#files', 'app.js')
   const editor = page.locator('.cm-content')
+  const source = await page
+    .locator('#playground-data')
+    .evaluate(
+      (data) => JSON.parse(data.textContent!).list[0].files['app.js'] as string
+    )
+  const edited = source + '\ndocument.body.dataset.edited = "yes"\n'
 
-  await editor.click()
-  await editor.press('ControlOrMeta+End')
-  await page.keyboard.insertText('\ndocument.body.dataset.edited = "yes"\n')
+  await editor.press('ControlOrMeta+a')
+  await page.keyboard.insertText(edited)
   await page.locator('#run-code').click()
   await expect(
     page.frameLocator('iframe.current-preview').locator('body')
   ).toHaveAttribute('data-edited', 'yes')
   await expect(page.locator('body')).not.toHaveAttribute('data-edited')
+  await page.locator('#auto-run').check()
+  await editor.press('ControlOrMeta+a')
+  await page.keyboard.insertText(
+    edited + 'document.body.dataset.automatic = "yes"\n'
+  )
+  await expect(
+    page.frameLocator('iframe.current-preview').locator('body')
+  ).toHaveAttribute('data-automatic', 'yes')
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#download-project').click()
+  ])
+  const zip = await download.path()
+  const file = testInfo.outputPath('standalone.html')
+
+  expect(
+    execFileSync('unzip', ['-p', zip, 'app.js'], { encoding: 'utf8' })
+  ).toContain('document.body.dataset.automatic = "yes"')
+  await writeFile(
+    file,
+    execFileSync('unzip', ['-p', zip, 'standalone.html'], {
+      maxBuffer: 16 * 1024 * 1024
+    })
+  )
+  await context.setOffline(true)
+  await page.goto(pathToFileURL(file).href)
+  await expect(page.locator('body')).toHaveAttribute('data-edited', 'yes')
+  await expect(page.locator('body')).toHaveAttribute('data-automatic', 'yes')
 })

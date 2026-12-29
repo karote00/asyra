@@ -62,6 +62,8 @@ export const siteSecurityHeaders = (environment = process.env) => {
 // Static Pages serves extensionless paths. Next serves the original files.
 // The sandboxed srcdoc inherits the parent policy. Only the two documents
 // running the Pixi renderer need its runtime shader compiler.
+export const blogConnectPolicy = "connect-src blob: 'self'"
+
 export function blogDocumentHeaders(environment = process.env) {
   const documents = [
     { name: 'How-Much-Asyra', pixi: true },
@@ -82,7 +84,7 @@ export function blogDocumentHeaders(environment = process.env) {
       "style-src 'unsafe-inline' blob:",
       'img-src data: blob:',
       'font-src data: blob:',
-      'connect-src blob:',
+      standalone ? 'connect-src blob:' : blogConnectPolicy,
       'worker-src blob:'
     ].join('; ')
 

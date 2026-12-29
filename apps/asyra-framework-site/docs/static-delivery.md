@@ -34,9 +34,16 @@ checks use that list. The standalone demo stays out of the sitemap.
 During static export, `scripts/export-blog.mjs` verifies each source document
 against the release manifest and sets its absolute canonical URL, Open Graph
 and Twitter card metadata in the exported head. Each card uses the article's
-title and description. The preview images appear only in metadata. Only the
-four HTML checksums change in the exported manifest. Article bodies, examples,
-downloads and the source release in `public/blog/` stay intact.
+title and description. The preview images appear only in metadata.
+
+Keep each exported article at or below 1.5 MiB of uncompressed HTML, half
+the LinkedIn preview limit. Export moves the exact embedded Playground JSON
+to `/blog/playground-<sha256>.json`. The article fetches it from the same
+origin with SHA-256 integrity verification before starting the original
+Playground. Readers can retry a failed load without losing the article.
+The exported manifest covers both the HTML and the separate data files.
+The original offline documents, downloads and release manifest in
+`public/blog/` stay intact.
 
 Each document has an explicit policy for its file URL and its extensionless
 Pages URL. The preview iframe runs scripts in a sandbox without same-origin
