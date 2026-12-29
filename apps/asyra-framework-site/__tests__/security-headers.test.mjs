@@ -98,7 +98,12 @@ test('only the two Pixi documents allow runtime compilation on their exact blog 
     ).value
 
     assert.match(policy, /default-src 'none'/u)
-    assert.match(policy, /connect-src blob:;/u)
+    assert.equal(
+      policy.match(/connect-src [^;]+/u)?.[0],
+      page === '/blog/Three-Shapes-SDK'
+        ? 'connect-src blob:'
+        : "connect-src blob: 'self'"
+    )
     assert.equal(policy.includes("'unsafe-eval'"), pixi.includes(page))
     assert.equal(
       policy.includes('sandbox allow-scripts'),

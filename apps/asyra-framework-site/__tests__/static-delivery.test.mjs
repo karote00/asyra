@@ -23,7 +23,25 @@ for (const [article, artwork] of [
   ['Input-Bindings', 'ginkgo']
 ]) {
   artifactTest(
-    `${article} shares the ${artwork} image only in metadata`,
+    `${article} stays within the social preview budget`,
+    async () => {
+      const file = path.resolve(
+        import.meta.dirname,
+        '../out/blog',
+        article + '.html'
+      )
+      const { byteLength } = await readFile(file)
+
+      // Keep half of LinkedIn's 3 MiB HTML limit available for future changes.
+      assert.ok(
+        byteLength <= 1.5 * 1024 * 1024,
+        `${article} uses ${byteLength} bytes`
+      )
+    }
+  )
+
+  artifactTest(
+    `${article} shares the ${artwork} image only in metadata and preserves the Playground`,
     async () => {
       const root = path.resolve(import.meta.dirname, '../out')
       const file = `blog/${article}.html`
@@ -79,8 +97,28 @@ for (const [article, artwork] of [
       assert.equal(meta('og:image:type'), `image/${format}`)
       assert.equal(meta('og:image:width'), String(width))
       assert.equal(meta('og:image:height'), String(height))
+      assert.match(head, /connect-src blob: 'self';/u)
+      const marker = '<script type="application/json" id="playground-data">'
+      const [body, embedded] = source
+        .slice(source.indexOf('</head>'))
+        .split(marker)
+      const [json, runtime] = embedded.split('</script><script>')
+      const script = runtime.slice(0, runtime.indexOf('</script>'))
+      const hash = createHash('sha256').update(json).digest()
+      const payload = `playground-${hash.toString('hex')}.json`
+
+      assert.ok(html.slice(head.length).startsWith(body + marker + '</script>'))
+      assert.ok(html.includes(script) && script.includes('connect-src blob:;'))
+      assert.ok(html.includes('/blog/' + payload))
+      assert.ok(html.includes('sha256-' + hash.toString('base64')))
+      const bytesOnDisk = await readFile(
+        path.join(root, 'blog', payload),
+        'utf8'
+      )
+
       assert.ok(
-        html.slice(head.length) === source.slice(source.indexOf('</head>'))
+        bytesOnDisk === json,
+        'Exported data must match the offline release'
       )
     }
   )
@@ -205,6 +243,31 @@ artifactTest(
     assert.match(redirects, /^\/blog\/ \/blog\/How-Much-Asyra 302$/m)
     const { checksums } = JSON.parse(
       await readFile(path.join(directory, 'Asyra-Examples-v18.json'), 'utf8')
+    )
+    const release = JSON.parse(
+      await readFile(
+        path.resolve(root, '../public/blog/Asyra-Examples-v18.json'),
+        'utf8'
+      )
+    )
+
+    for (const [file, hash] of Object.entries(release.checksums)) {
+      const source = await readFile(path.resolve(root, '../public/blog', file))
+
+      assert.equal(
+        createHash('sha256').update(source).digest('hex'),
+        hash,
+        file
+      )
+      if (!file.endsWith('.html') || file === 'Three-Shapes-SDK.html') {
+        assert.equal(checksums[file], hash, file)
+      }
+    }
+
+    assert.equal(
+      Object.keys(checksums).filter((file) => file.startsWith('playground-'))
+        .length,
+      4
     )
 
     for (const { source, headers: overrides } of blogDocumentHeaders()) {
