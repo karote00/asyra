@@ -1,4 +1,5 @@
 import process from 'node:process'
+import { blogArticles } from './blog-entry.mjs'
 import { isIndexingAuthorized } from './site-origin.ts'
 import { resolveGoogleSiteServices } from './site-google-services.mjs'
 
@@ -66,26 +67,33 @@ export const blogConnectPolicy = "connect-src blob: 'self'"
 
 export function blogDocumentHeaders(environment = process.env) {
   const documents = [
-    { name: 'How-Much-Asyra', pixi: true },
-    { name: 'Q031' },
-    { name: 'Move-in-Parallel' },
-    { name: 'Input-Bindings' },
-    { name: 'Three-Shapes-SDK', pixi: true, standalone: true }
+    ...blogArticles,
+    {
+      route: '/blog/Three-Shapes-SDK',
+      playground: true,
+      pixi: true,
+      standalone: true
+    }
   ]
 
-  return documents.flatMap(({ name, pixi, standalone }) => {
+  return documents.flatMap(({ route, playground, pixi, standalone }) => {
+    const permissions = playground
+      ? [
+          standalone ? 'sandbox allow-scripts' : 'frame-src about:',
+          "script-src 'unsafe-inline' blob:" + (pixi ? " 'unsafe-eval'" : ''),
+          "style-src 'unsafe-inline' blob:",
+          'img-src data: blob:',
+          'font-src data: blob:',
+          standalone ? 'connect-src blob:' : blogConnectPolicy,
+          'worker-src blob:'
+        ]
+      : ["style-src 'unsafe-inline'", 'img-src data:']
     const policy = [
       "default-src 'none'",
       "base-uri 'none'",
       "form-action 'none'",
       "frame-ancestors 'none'",
-      standalone ? 'sandbox allow-scripts' : 'frame-src about:',
-      "script-src 'unsafe-inline' blob:" + (pixi ? " 'unsafe-eval'" : ''),
-      "style-src 'unsafe-inline' blob:",
-      'img-src data: blob:',
-      'font-src data: blob:',
-      standalone ? 'connect-src blob:' : blogConnectPolicy,
-      'worker-src blob:'
+      ...permissions
     ].join('; ')
 
     const headers = [{ key: 'Content-Security-Policy', value: policy }]
@@ -94,7 +102,7 @@ export function blogDocumentHeaders(environment = process.env) {
       headers.push({ key: 'X-Robots-Tag', value: 'noindex, nofollow' })
     }
 
-    return [`/blog/${name}`, `/blog/${name}.html`].map((source) => ({
+    return [route, route + '.html'].map((source) => ({
       source,
       headers
     }))

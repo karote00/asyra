@@ -13,6 +13,7 @@ async function exercise(mutate, deployment, intercept) {
       '/',
       'An idea worth building. Change the rule. Keep the work. Choose your starting point.'
     ],
+    ['/blog/Asyra', 'Asyra'],
     ['/blog/How-Much-Asyra', 'How much Asyra do you need?'],
     ['/blog/Q031', 'Who gets the drag?'],
     [
@@ -91,7 +92,7 @@ test('production smoke follows the current content inventory instead of a frozen
   assert.match(await exercise(), /Production smoke passed: \d+ public pages/u)
 })
 
-test('production smoke verifies the complete first article with its embedded playground', async () => {
+test('production smoke verifies the complete introductory Playground article', async () => {
   const article = readFileSync(
     new URL('../public/blog/How-Much-Asyra.html', import.meta.url),
     'utf8'

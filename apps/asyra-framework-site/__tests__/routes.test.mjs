@@ -11,7 +11,14 @@ test('Next serves each canonical blog route from its published document', async 
   const { default: config } = await import('../next.config.ts')
   const rewrites = await config.rewrites()
 
+  const redirects = await config.redirects()
+
+  assert.equal(
+    redirects.find(({ source }) => source === '/blog')?.destination,
+    '/blog/Asyra'
+  )
   for (const article of [
+    'Asyra',
     'How-Much-Asyra',
     'Q031',
     'Move-in-Parallel',

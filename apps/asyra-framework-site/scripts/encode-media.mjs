@@ -10,8 +10,8 @@ const siteRoot = path.resolve(
   '..'
 )
 const images = [
-  ...blogArticles.map(({ artwork }) => [
-    `illustrations/blog/${artwork}.png`,
+  ...blogArticles.map(({ artwork, source }) => [
+    source ?? `illustrations/blog/${artwork}.png`,
     `illustrations/blog/${artwork}.jpg`,
     blogPreviewSize
   ]),

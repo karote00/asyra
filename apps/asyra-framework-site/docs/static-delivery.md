@@ -19,16 +19,15 @@ with JavaScript disabled.
 
 ## Blog
 
-Blog links open the first article at `/blog/How-Much-Asyra`. The `/blog`
-shortcut redirects there. Each article lists all four entries in its own
-article navigation.
-Use native links so a reader loads a Playground only when opening an article.
+Blog links and both shortcuts (`/blog` and `/blog/`) open `/blog/Asyra`.
+Keep this essay first in each desktop and mobile article list. It has no
+scripts or Playground. Native links open the interactive articles on demand.
 Keep the article files, standalone demo, source downloads and checksum manifests
 together. The examples identify their Framework revision and include their
 local packages for reproducible installs.
 
-`lib/blog-entry.mjs` lists the four public articles, their extensionless
-routes and preview artwork. The sitemap, Next.js rewrites and deployment
+`lib/blog-entry.mjs` lists the public articles, their routes, preview
+artwork and Playground requirements. The sitemap, Next.js rewrites and deployment
 checks use that list. The standalone demo stays out of the sitemap.
 
 During static export, `scripts/export-blog.mjs` verifies each source document
@@ -37,10 +36,11 @@ and Twitter card metadata in the exported head. Each card uses the article's
 title and description. The preview images appear only in metadata.
 
 Keep each exported article at or below 1.5 MiB of uncompressed HTML, half
-the LinkedIn preview limit. Export moves the exact embedded Playground JSON
-to `/blog/playground-<sha256>.json`. The article fetches it from the same
-origin with SHA-256 integrity verification before starting the original
-Playground. Readers can retry a failed load without losing the article.
+the LinkedIn preview limit. For interactive articles, export moves the exact
+embedded Playground JSON to `/blog/playground-<sha256>.json`. The article
+fetches it from the same origin with SHA-256 integrity verification before
+starting the original Playground. Readers can retry a failed load without
+losing the article.
 The exported manifest covers both the HTML and the separate data files.
 The original offline documents, downloads and release manifest in
 `public/blog/` stay intact.

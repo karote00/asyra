@@ -434,14 +434,15 @@
   "checksums": {
     "Three-Shapes-SDK.html": "3c5485ec06a268bf40c95b8c278e7cfedb765fdd64e2fa119036317ca5167527",
     "Three-Shapes-SDK-source.zip": "ab166df4ba41594eeaad34010104fcf28f688609cd682f7a703749e08fbf5b21",
-    "How-Much-Asyra.html": "86e089b0f499e5b791e3df261b9425cff6b89962013b708733dde7aa04ae375e",
-    "Q031.html": "098f9eae8cf3e9c6efdbee9c227f34fd9951551b46afa75686de954bb92dff80",
+    "Asyra.html": "9fe30ab1a424efc1a6beb49a8d3330adc217cbf02fa88841a77b6e507f5795eb",
+    "How-Much-Asyra.html": "98a3b43932a925d65aa0c1647dbb5374c70648eb84d0eb53fae2efc95f374412",
+    "Q031.html": "c4229cb064f4c7c2cd7255df3278e0ec23c504c725c384f5b00a312caa5643b9",
     "Move-only.zip": "68d7124fc3ebb55ed2e1cbf3a2da43f939db5280162c735f8ae14fd3482b3669",
     "Move-and-Select.zip": "6c7c1caba834ce209335a58e1dcfc1ef2987e2e708d9927a4ad9070b012ff330",
     "Move-in-Parallel-v6.json": "15ee71905bd158975163d3540a9a3ba4d3202384a2469a08f61e430f45cd3f51",
-    "Move-in-Parallel.html": "1eba73a8eaf65ff8d2f87afafc0880a49170b9a61ee08d8137537d51027c5cbb",
+    "Move-in-Parallel.html": "60077cc100b276ad75780649f1eff44fe8911d5a672249bfb238532242c315e8",
     "Input-Bindings-source.zip": "52befcf87ff6cfc8fedd5f5563dc7e8f14bcc6a52477ad989ff96e8d44002d6a",
     "Input-Bindings-v12.json": "59c2a07fb105c10046f8c2e6dc3d38fab0faad318331a57c0f308e46b19d4c77",
-    "Input-Bindings.html": "172fe415fc602922a15464d8c6599a2483a760acda4f081b9ce33261114b7855"
+    "Input-Bindings.html": "c2683c329694ae0565d9e9d5eac70b6d12dc3b6112d68aa3a922369d4581d11e"
   }
 }

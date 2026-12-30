@@ -9,17 +9,21 @@ import { resolveSiteOrigin } from '../lib/site-origin.ts'
 
 const checksum = (data) => createHash('sha256').update(data).digest('hex')
 
-function articleMetadata(html, { route, artwork, alt }, origin) {
+function articleMetadata(html, { route, artwork, alt, playground }, origin) {
   const end = html.indexOf('</head>')
 
   assert.ok(end > 0, `Missing document head for ${route}`)
-  const head = html.slice(0, end)
+  let head = html.slice(0, end)
 
-  // Change only the host document. The preview has its own blob-only policy.
-  assert.ok(
-    head.includes('connect-src blob:;'),
-    `Missing article policy for ${route}`
-  )
+  if (playground) {
+    // Change only the host document. The preview has its own blob-only policy.
+    assert.ok(
+      head.includes('connect-src blob:;'),
+      `Missing article policy for ${route}`
+    )
+    head = head.replace('connect-src blob:;', blogConnectPolicy + ';')
+  }
+
   const title = head.match(/<title>([^<]+)<\/title>/u)?.[1]
   const description = head.match(
     /<meta name="description" content="([^"]+)">/u
@@ -59,7 +63,6 @@ function articleMetadata(html, { route, artwork, alt }, origin) {
   // Keep discovery tags ahead of the embedded styles and Playground scripts.
   return (
     head
-      .replace('connect-src blob:;', blogConnectPolicy + ';')
       .replace(/<link rel="canonical" href="[^"]+">\n?/u, '')
       .replace('</title>', () => `</title>\n${metadata}`) + html.slice(end)
   )
@@ -161,18 +164,16 @@ export async function exportBlog(siteRoot, outputRoot) {
     const original = await readFile(path.join(source, file))
 
     assert.equal(checksum(original), manifest.checksums[name], name)
-    const {
-      html,
-      data,
-      file: payload,
-      hash
-    } = splitPlayground(
-      articleMetadata(original.toString('utf8'), article, origin),
-      article.route
-    )
+    let html = articleMetadata(original.toString('utf8'), article, origin)
 
-    await writeFile(path.join(outputRoot, 'blog', payload), data)
-    manifest.checksums[payload] = hash
+    if (article.playground) {
+      const payload = splitPlayground(html, article.route)
+
+      await writeFile(path.join(outputRoot, 'blog', payload.file), payload.data)
+      manifest.checksums[payload.file] = payload.hash
+      html = payload.html
+    }
+
     await writeFile(path.join(outputRoot, file), html)
     manifest.checksums[name] = checksum(html)
   }

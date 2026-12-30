@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Asyra - Asyra Blog</title>
+<link rel="canonical" href="/blog/Asyra">
+<meta name="description" content="I want everyone to be able to focus on what they want to do while benefiting from the work others have already done.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23171c18' rx='5'/%3E%3Cpath d='M7 24L16 7L25 24M11 18H20' stroke='white' stroke-width='3.5' fill='none'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{--paper:#faf9f5;--ink:#1b211d;--quiet:#61665e;--green:#176044;--line:#d6d6cd;--serif:Georgia,"Times New Roman",serif;--mono:"SFMono-Regular",Menlo,Consolas,monospace}
+html{scroll-padding-top:26px}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:#cee3ce}
+a{color:inherit;text-decoration:none}a:hover{color:var(--green);text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid #17785a;outline-offset:4px}
+svg{display:block}
+.defs{position:absolute;width:0;height:0}
+.arrow{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.skip{position:fixed;z-index:10;top:-100px;left:20px;padding:12px 18px;background:var(--paper)}
+.skip:focus{top:16px}
+.frame{width:min(1160px,88%);margin:auto}
+.mast-inner,footer,.meta,.mast nav,.mast nav a,footer a,.by,.eyebrow{display:flex;align-items:center}
+.mast-inner,footer,.meta{justify-content:space-between}
+.mast-inner{height:78px;border-bottom:1px solid var(--line)}
+.word{font:1000 27px/1 -apple-system,BlinkMacSystemFont,"Arial Black",Arial,sans-serif;letter-spacing:-.069em;transform:scaleX(1.09);transform-origin:left}
+.word:hover{text-decoration:none}
+.mast nav{gap:32px;font-weight:500;font-size:14px;letter-spacing:-.015em}
+.mast nav a,footer a{gap:6px}
+.mast nav .arrow,footer .arrow{width:13px}
+.current{color:var(--green);font-weight:650}
+.current:before{content:"";border-radius:50%;height:6px;width:6px;background:currentColor}
+.meta{color:var(--quiet);font-size:14px}
+.eyebrow{gap:10px;text-transform:uppercase;font:500 12px/1.45 var(--mono);letter-spacing:.09em;color:var(--green)}
+.mark{width:14px;height:14px;background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 5px);transform:skew(-15deg);margin-left:2px}
+.by{gap:5px;font-size:14px}
+.by>span{margin:0 5px}
+.by strong{font-weight:550;color:var(--ink)}
+.reading{display:grid;grid-template-columns:21.5% min(75%,660px);gap:3%;margin-top:clamp(42px,5vw,72px)}
+.rail{position:sticky;top:46px}
+article{min-width:0}
+h1{font:400 clamp(64px,7vw,96px)/1.08 var(--serif);color:var(--green);letter-spacing:-.05em;margin:18px 0 28px -.03em}
+.copy{border-top:1px solid var(--line);padding-top:30px;font:400 22px/1.65 var(--serif);letter-spacing:-.007em}
+.copy p{margin:0 0 1em;text-wrap:pretty;overflow-wrap:anywhere}
+.copy p:first-child{font-size:1.2em;font-style:italic;line-height:1.4}
+.copy strong{font-weight:700}
+.copy hr{border:0;border-top:1px solid var(--line);margin:2.25em 0}
+footer.frame{border-top:1px solid var(--line);margin-top:70px;padding:30px 0 48px;color:var(--quiet);font-size:14px}
+@media(max-width:960px){
+.frame{width:91%}
+.reading{display:block;max-width:660px}
+aside{display:none}
+}
+@media(max-width:760px){
+.mast nav{gap:19px}
+.mast-inner{height:64px}
+.word{font-size:24px}
+.copy{font-size:20px}
+}
+@media(max-width:590px){
+.frame{width:90%}
+.mast nav .atlas{display:none}
+.mast nav{gap:16px;font-size:13px}
+.word{font-size:22px}
+.reading{margin-top:30px}
+.eyebrow{font-size:10px;gap:6px}
+.by{font-size:12px;gap:3px}
+.by>span{margin:0 1px}
+h1{margin:14px 0 21px}
+.copy{padding-top:24px;font-size:19px;line-height:1.6}
+footer.frame{margin-top:44px;font-size:13px}
+}
+.library{padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:28px;max-width:234px}
+.library .eyebrow{margin-bottom:15px}
+.library details{font-size:15px;padding:5px 0}
+.library summary{cursor:pointer;display:flex;align-items:center;gap:9px;font-weight:500;letter-spacing:-.02em}
+.library summary::-webkit-details-marker{display:none}
+.library summary:before{content:'';border-right:1.4px solid;border-bottom:1.4px solid;width:6px;height:6px;transform:rotate(-45deg);margin-left:2px;color:#5c675d}
+.library details[open]>summary:before{transform:rotate(45deg) translateY(-2px)}
+.library small{margin-left:auto;font:12px var(--mono);color:var(--quiet)}
+.library a{display:block;margin:9px 0 3px 5px;padding:2px 0 2px 13px;border-left:1.5px solid #d8d8cd;font-size:14px;line-height:1.5;color:var(--quiet);max-width:27ch}
+.library>a{font-size:16px;font-weight:550;margin-bottom:12px;color:var(--ink)}
+.library a[aria-current]{border-color:var(--green);color:var(--green);font-weight:550}
+.mobile-index{display:none}
+.rail{max-height:calc(100vh - 80px);overflow:auto;padding:5px 8px 7px 3px}
+.rail nav{margin-top:15px;gap:8px}
+@media(max-width:960px){
+.mobile-index{display:block;position:relative;margin-left:auto;font-size:14px}
+.mobile-index>summary{cursor:pointer;list-style:none;padding:8px 0}
+.mobile-index>summary::-webkit-details-marker{display:none}
+.mobile-index>summary:after{content:"⌄";margin-left:5px}
+.mobile-index .library{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:18px 20px;width:min(295px,87vw);max-width:295px;max-height:min(75vh,calc(100dvh - 82px));overflow:auto;position:absolute;right:0;top:44px;z-index:20;box-shadow:0 6px 20px #16201812}
+.mast nav{margin-left:auto;margin-right:24px}
+}
+@media(max-width:590px){
+.mast nav .current{display:none}
+.mast nav{margin-right:15px}
+.mobile-index{font-size:13px;margin-left:0}
+}
+@media(min-width:591px){.mobile-index{margin-left:0}}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#article">Skip to the article</a>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="up-right" viewBox="0 0 16 16"><path d="M3 13 13 3M3 3h10v10"></path></symbol>
+<symbol id="back-up" viewBox="0 0 16 16"><path d="M8 15V1m-6 6 6-6 6 6"></path></symbol>
+</defs>
+</svg>
+<header class="mast">
+<div class="frame mast-inner">
+<a class="word" aria-label="Asyra home" href="/">ASYRA</a>
+<nav aria-label="Main"><a class="current" href="/blog/Asyra">Blog</a><a href="/docs">Docs</a><a class="atlas" href="/atlas">Runtime Atlas</a><a target="_blank" rel="noopener noreferrer" href="https://github.com/karote00/asyra">GitHub <svg class="arrow" aria-hidden="true"><use href="#up-right"></use></svg></a></nav><details class="mobile-index"><summary>Articles</summary><div class="library"><div class="eyebrow">Articles</div><a aria-current="page" href="#top">Asyra</a><details open=""><summary>Getting started<small>1</small></summary><a href="How-Much-Asyra.html">How much Asyra do you need?</a></details><details><summary>Feature System<small>2</small></summary><a href="Q031.html">Who gets the drag?</a><a href="Move-in-Parallel.html">Why should I wait for you to finish your feature before I can start mine?</a></details><details><summary>Input System<small>1</small></summary><a href="Input-Bindings.html">Can I change Undo halfway through an edit?</a></details></div></details>
+</div>
+</header>
+<main class="frame reading">
+<aside>
+<div class="rail">
+<div class="library"><div class="eyebrow">Articles</div><a aria-current="page" href="#top">Asyra</a><details open=""><summary>Getting started<small>1</small></summary><a href="How-Much-Asyra.html">How much Asyra do you need?</a></details><details><summary>Feature System<small>2</small></summary><a href="Q031.html">Who gets the drag?</a><a href="Move-in-Parallel.html">Why should I wait for you to finish your feature before I can start mine?</a></details><details><summary>Input System<small>1</small></summary><a href="Input-Bindings.html">Can I change Undo halfway through an edit?</a></details></div>
+</div>
+</aside>
+<article id="article">
+<header class="story-head">
+<div class="meta">
+<span class="eyebrow"><span class="mark" aria-hidden="true"></span> Asyra Blog</span>
+<span class="by">By <strong>Asa Tsai</strong><span>-</span>2 min read</span>
+</div>
+<h1>Asyra</h1>
+</header>
+<div class="copy">
+<p>I know this might sound silly.</p>
+<p>But I’d love to see the day when we no longer need software as we know it.</p>
+<p><strong>Just features.</strong></p>
+<p>I hope Asyra can help us take that first step.</p>
+<p>Why do we keep building features that only work in one app?</p>
+<p>If I switch jobs and end up working on the same kind of product, why do I have to build those features all over again?</p>
+<p>I want people to be able to use what they know and what they’ve built, no matter where they work.</p>
+<p>Everyone can focus on what they do best and make a single feature as good as it can possibly be.</p>
+<p>Those features can exist before the products that use them.</p>
+<p>The people who build those features don’t even need to know where they’ll eventually be used.</p>
+<p>Only when someone needs to solve a particular problem do we put the right features together.</p>
+<p><strong>Products can be temporary. The range of features available to us can keep growing.</strong></p>
+<p>Different combinations of features give us different apps.</p>
+<p>Asyra just gives those features a place to work together.</p>
+<p>We can build on what others have already created.</p>
+<p>All we need to do is build what’s missing.</p>
+<hr>
+<p>I want everyone to be able to create independently and still be able to create together.</p>
+<p>We don’t have to know each other, work for the same company, use the same technology or even share the same ideals.</p>
+<p>If we want the things we build to work together, we can make that happen.</p>
+<p>If we want to work together, we can.</p>
+<p>We only need to agree on how our work fits together.</p>
+<p>The rest is up to each of us.</p>
+<p>Sometimes, we just need to adjust a parameter or change which method the app provides to the feature.</p>
+<p>No one has to be at the center of it all.</p>
+<p>That goes for me, too. And for Asyra.</p>
+<hr>
+<p>I want anyone to be able to focus on building a single feature without having to understand the entire product.</p>
+<p>And I want them to be able to share it with the world without having to build an entire product around it.</p>
+<p>I want people to be able to do all of this even if they never use Asyra.</p>
+<p>These are all really the same thing.</p>
+<p><strong>I want everyone to be able to focus on what they want to do while benefiting from the work others have already done.</strong></p>
+</div>
+</article>
+</main>
+<footer class="frame"><span>Asyra Blog</span><a href="#top">Back to top <svg class="arrow" aria-hidden="true"><use href="#back-up"></use></svg></a></footer>
+</body>
+</html>
