@@ -6,6 +6,7 @@ import process from 'node:process'
 import test from 'node:test'
 import { fileURLToPath, URL } from 'node:url'
 import sharp from 'sharp'
+import { blogArticles } from '../lib/blog-entry.mjs'
 import { isProductionSite } from '../lib/site-environment.mjs'
 import {
   blogDocumentHeaders,
@@ -13,16 +14,19 @@ import {
 } from '../lib/site-security-headers.mjs'
 import { isIndexingAuthorized, resolveSiteOrigin } from '../lib/site-origin.ts'
 
+import { verifyBlogDiscovery } from './blog-discovery.mjs'
+
 const artifactTest =
   process.env.STATIC_EXPORT_TEST_ENABLED === '1' ? test : test.skip
 
-for (const [article, artwork] of [
-  ['Asyra', 'foundation'],
-  ['How-Much-Asyra', 'toolbox'],
-  ['Q031', 'letterpress'],
-  ['Move-in-Parallel', 'bridge'],
-  ['Input-Bindings', 'ginkgo']
-]) {
+artifactTest(
+  'Blog discovery is complete and consistent across public formats',
+  verifyBlogDiscovery
+)
+
+for (const { route, artwork, playground } of blogArticles) {
+  const article = path.basename(route)
+
   artifactTest(
     `${article} stays within the social preview budget`,
     async () => {
@@ -98,12 +102,18 @@ for (const [article, artwork] of [
       assert.equal(meta('og:image:type'), `image/${format}`)
       assert.equal(meta('og:image:width'), String(width))
       assert.equal(meta('og:image:height'), String(height))
-      if (article === 'Asyra') {
+      if (!playground) {
         assert.equal(
           html.slice(head.length),
           source.slice(source.indexOf('</head>'))
         )
-        assert.doesNotMatch(html, /<script|<iframe|playground-data/iu)
+        assert.doesNotMatch(
+          html.replace(
+            /<script type="application\/ld\+json">[^<]*<\/script>/gu,
+            ''
+          ),
+          /<script|<iframe|playground-data/iu
+        )
 
         return
       }
@@ -170,11 +180,7 @@ artifactTest(
       '/asyra-design',
       '/releases',
       '/roadmap',
-      '/blog/Asyra',
-      '/blog/How-Much-Asyra',
-      '/blog/Q031',
-      '/blog/Move-in-Parallel',
-      '/blog/Input-Bindings',
+      ...blogArticles.map(({ route }) => route),
       ...manifest.pages.map((page) =>
         page.id === 'overview' ? '/docs' : `/docs/${page.id}`
       )
@@ -279,7 +285,7 @@ artifactTest(
     assert.equal(
       Object.keys(checksums).filter((file) => file.startsWith('playground-'))
         .length,
-      4
+      blogArticles.filter((article) => article.playground).length
     )
 
     for (const { source, headers: overrides } of blogDocumentHeaders()) {

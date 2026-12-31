@@ -5,7 +5,7 @@ import process from 'node:process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { loadVerifiedPublicContent } from '../lib/content.mjs'
-import { blogArticles } from '../lib/blog-entry.mjs'
+import { blogArticles, blogFeed } from '../lib/blog-entry.mjs'
 
 class PendingDeployment extends Error {}
 
@@ -118,6 +118,49 @@ export async function checkProduction(suppliedUrl, request, deployment) {
   }
 }
 
+function checkBlogResponse(response, route, type) {
+  assert.equal(response.status, 200, route)
+  assert.equal(response.headers.get('content-type')?.split(';')[0], type, route)
+  assert.doesNotMatch(
+    response.headers.get('x-robots-tag') ?? '',
+    /noindex|nosnippet|none/iu,
+    route
+  )
+  assert.notEqual(response.headers.get('cf-mitigated'), 'challenge', route)
+}
+
+async function checkBlogEditions(origin, request, llms) {
+  const response = await request(new URL(blogFeed, origin))
+
+  checkBlogResponse(response, blogFeed, 'application/rss+xml')
+  const feed = await response.text()
+  const links = [...feed.matchAll(/<item>([\s\S]*?)<\/item>/gu)].map(
+    ([, item]) => item.match(/<link>([^<]+)<\/link>/u)?.[1]
+  )
+
+  assert.equal(links.length, blogArticles.length, blogFeed)
+  for (const { route, title } of blogArticles) {
+    const url = origin + route
+    const markdown = url + '.md'
+
+    assert.ok(
+      llms.includes(markdown),
+      `Missing blog discovery entry for ${route}`
+    )
+    assert.ok(links.includes(url), `Missing blog feed entry for ${route}`)
+    const textResponse = await request(new URL(markdown))
+
+    checkBlogResponse(textResponse, markdown, 'text/markdown')
+    const text = await textResponse.text()
+
+    assert.ok(
+      text.startsWith('# ' + title + '\n') && text.includes(url),
+      markdown
+    )
+    assert.doesNotMatch(text, /<script|<iframe|playground-data/iu, markdown)
+  }
+}
+
 async function checkPages(origin, request, routes, expectedUrls) {
   const response = await request(new URL('/', origin), { redirect: 'follow' })
 
@@ -173,12 +216,25 @@ async function checkPages(origin, request, routes, expectedUrls) {
     const routeResponse = await request(new URL(route, origin))
 
     assert.equal(routeResponse.status, 200, route)
-    // Match ASCII script delimiters without Unicode backtracking over the
-    // multi-megabyte playground bundle, which exhausts V8's regexp stack.
-    const html = (await routeResponse.text()).replace(
-      /<script\b[^>]*>[\s\S]*?<\/script>/gi,
-      ''
-    )
+    const source = await routeResponse.text()
+
+    if (blogArticles.some((article) => article.route === route)) {
+      checkBlogResponse(routeResponse, route, 'text/html')
+      const data = source.match(
+        /<script type="application\/ld\+json">([^<]+)<\/script>/u
+      )
+
+      assert.ok(data, `Missing blog metadata for ${route}`)
+      const post = JSON.parse(data[1])
+
+      assert.equal(post['@type'], 'BlogPosting', route)
+      assert.equal(post.url, origin + route, route)
+      assert.equal(post.headline, copy, route)
+      assert.ok(post.description?.trim(), route)
+    }
+
+    // Match ASCII delimiters without Unicode backtracking over the Playground bundle.
+    const html = source.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
 
     for (const [code] of html.matchAll(/<code\b[^>]*>[\s\S]*?<\/code>/giu)) {
       assert.doesNotMatch(
@@ -205,6 +261,8 @@ async function checkPages(origin, request, routes, expectedUrls) {
   assert.match(llms, /^# Asyra Framework/m)
   assert.match(llms, /Public, source-mapped documentation/)
   assert.doesNotMatch(llms, /docs\/ai\//)
+
+  await checkBlogEditions(origin, request, llms)
 
   const missingResponse = await request(
     new URL('/launch-missing-route', origin)

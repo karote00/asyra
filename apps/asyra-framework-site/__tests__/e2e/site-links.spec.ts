@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { access } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { blogArticles } from '../../lib/blog-entry.mjs'
 import { publicPageHref } from '../../lib/content.mjs'
 
 const escapePattern = (value: string) =>
@@ -26,11 +27,7 @@ const publicRoutes = [
   '/asyra-design',
   '/releases',
   '/roadmap',
-  '/blog/Asyra',
-  '/blog/How-Much-Asyra',
-  '/blog/Q031',
-  '/blog/Move-in-Parallel',
-  '/blog/Input-Bindings',
+  ...blogArticles.map(({ route }) => route),
   ...manifest.pages.map(({ id }) => publicPageHref(id))
 ]
 const allowedExternalOrigins = new Set([

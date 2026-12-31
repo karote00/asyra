@@ -80,12 +80,10 @@ test('only the two Pixi documents allow runtime compilation on their exact blog 
   }
   const documents = blogDocumentHeaders(environment)
   const pixi = ['/blog/How-Much-Asyra', '/blog/Three-Shapes-SDK']
+  const { blogArticles } = await import('../lib/blog-entry.mjs')
   const expected = [
-    ...pixi,
-    '/blog/Asyra',
-    '/blog/Q031',
-    '/blog/Move-in-Parallel',
-    '/blog/Input-Bindings'
+    ...blogArticles.map(({ route }) => route),
+    '/blog/Three-Shapes-SDK'
   ]
 
   assert.deepEqual(
@@ -99,7 +97,11 @@ test('only the two Pixi documents allow runtime compilation on their exact blog 
     ).value
 
     assert.match(policy, /default-src 'none'/u)
-    if (page === '/blog/Asyra') {
+    if (
+      blogArticles.some(
+        (article) => article.route === page && !article.playground
+      )
+    ) {
       assert.doesNotMatch(
         policy,
         /script-src|frame-src|worker-src|connect-src|blob:/u

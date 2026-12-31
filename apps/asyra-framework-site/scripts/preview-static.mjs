@@ -5,7 +5,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 import { gzipSync } from 'node:zlib'
-import { blogEntry } from '../lib/blog-entry.mjs'
+import { blogEntry, blogFeed } from '../lib/blog-entry.mjs'
 import {
   blogDocumentHeaders,
   siteSecurityHeaders
@@ -29,6 +29,7 @@ const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
   '.json': 'application/json',
   '.xml': 'application/xml',
@@ -81,7 +82,10 @@ const server = createServer(async (request, response) => {
     const status = selected ? 200 : 404
 
     selected ??= path.join(root, '404.html')
-    const type = types[path.extname(selected)] ?? 'application/octet-stream'
+    const type =
+      route === blogFeed
+        ? 'application/rss+xml; charset=utf-8'
+        : (types[path.extname(selected)] ?? 'application/octet-stream')
     let body = await readFile(selected)
     const headers = Object.fromEntries(
       siteSecurityHeaders({ ...process.env, NODE_ENV: 'production' }).map(
