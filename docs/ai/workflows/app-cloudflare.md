@@ -141,6 +141,11 @@ still match. It skips Wrangler and records `attemptPublished: false` with the
 new verification outcome. See the
 [website recovery procedure](../../../apps/asyra-framework-site/docs/static-delivery.md).
 
+After each verified production deployment of the website, the operator must
+complete the [Search Console checklist](../../../apps/asyra-framework-site/docs/google-services.md#production-indexing-checklist).
+Track sitemap submission, per-page requests and observed indexing separately.
+Resume outstanding requests after recovery.
+
 A later failed upload retains the last known published deployment receipt and its
 verification result. `deploymentId`, `published` and `verified` describe that
 recorded deployment; `status`, `attemptPublished` and `attemptVerified` describe

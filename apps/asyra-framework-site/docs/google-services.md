@@ -36,13 +36,42 @@ subdomains. Keep its `google-site-verification` TXT record in Cloudflare DNS.
 The optional `GOOGLE_SITE_VERIFICATION` HTML token may remain configured for
 existing URL-prefix properties; it is not required for domain verification.
 
-After merging and manually deploying the reviewed origin change, confirm the
-public canonical URLs, robots file and sitemap all use `https://asyra.dev`.
-Then submit `https://asyra.dev/sitemap.xml` in the domain property and inspect
-the homepage and a representative document URL. Retain the old
-`https://asyra-framework.pages.dev/` property and its path-preserving 301
-redirects during migration. Verification and sitemap submission do not
-guarantee indexing or ranking.
+Retain the old `https://asyra-framework.pages.dev/` property and its
+path-preserving 301 redirects during migration.
+
+### Production indexing checklist
+
+The deployment operator must complete this checklist after every production
+website deployment, including manual uploads and recovered deployments.
+The Cloudflare workflow verifies public responses. Search Console requires
+a separate check in the verified `asyra.dev` domain property.
+
+1. Confirm the live revision and production checks. Compare the previous
+   verified deployment with the live site. Identify every new or updated
+   canonical page, including Blog articles whose metadata changed. Carry
+   forward any outstanding indexing requests from the last handoff.
+2. Verify the live `robots.txt` and `https://asyra.dev/sitemap.xml`. Submit
+   the sitemap in Search Console and record Google's response and the last
+   read date separately. Check the homepage and a representative document.
+   If no canonical pages changed, report that explicitly.
+3. For each affected URL, check for HTTP 200, an exact self-canonical, sitemap
+   membership and permission to crawl and index. Use URL Inspection to record
+   the indexed state and test the live URL. Exclude redirects, previews,
+   standalone demos, downloads, feeds and alternate Markdown editions.
+4. For every eligible new or updated page, select **Request indexing** and
+   wait for Google's confirmation. Record the URL, deployment revision,
+   time with time zone and result in the operator handoff. On retry, resume
+   only outstanding items. Avoid duplicate requests for unchanged content.
+5. If access, verification, quota or a failed live test prevents submission,
+   list the affected URLs, reason and remaining action. Keep indexing work
+   open even when deployment succeeded. Keep account details and dashboard
+   captures out of the repository.
+
+Report **requested** only after Google acknowledges a request. Report
+**indexed** only when the indexed URL inspection confirms it. A successful
+live test establishes current access. A missing index entry cannot establish
+whether someone previously submitted the URL. Google controls crawl timing
+and inclusion.
 
 ## GA4 stream
 
@@ -154,17 +183,19 @@ yarn workspace @asyra/asyra-framework-site test:google-services
 
 This command requires the measurement ID and checks the optional verification
 meta tag, Google library request, initialization, internal navigation and custom
-interaction events. Do
-not use the default disabled-services test as evidence that Production collects
-data. Run this gate after the deployment is Ready, then submit `/sitemap.xml` in the
-verified domain property. Report processing is a separate step;
-waiting for reports cannot repair missing deployment configuration.
+interaction events. The default disabled-services test cannot verify production
+data collection. Run the enabled gate after the deployment is Ready, then complete the
+[production indexing checklist](#production-indexing-checklist).
+Report processing is a separate step. Waiting for reports cannot repair
+missing deployment configuration.
 
 For isolated worktrees, supply `SITE_URL` explicitly and use a free port.
 Screenshots belong under Playwright's app-owned output directory.
 
 ## References
 
+- <a href="https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl" target="_blank" rel="noopener noreferrer">Google Search Central - Recrawl requests and sitemaps</a>
+- <a href="https://support.google.com/webmasters/answer/9012289" target="_blank" rel="noopener noreferrer">Search Console - URL Inspection</a>
 - <a href="https://support.google.com/analytics/answer/9216061?hl=en" target="_blank" rel="noopener noreferrer">Google: enhanced measurement events</a>
 - <a href="https://developers.google.com/analytics/devguides/collection/ga4/reference/events" target="_blank" rel="noopener noreferrer">Google: recommended events</a>
 - <a href="https://developers.google.com/analytics/devguides/collection/ga4/single-page-applications" target="_blank" rel="noopener noreferrer">Google: measure single-page applications</a>
