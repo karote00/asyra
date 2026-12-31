@@ -1,10 +1,13 @@
 export const blogEntry = '/blog/Asyra'
+export const blogFeed = '/blog/rss.xml'
 
 // Only articles have canonical routes. The standalone demo stays out of discovery.
 export const blogArticles = [
   {
     route: blogEntry,
     title: 'Asyra',
+    description:
+      'Why rebuild the same feature for every app? Asa Tsai explores how Asyra enables people to build features independently, share them across products, and combine them into different applications.',
     artwork: 'foundation',
     source: 'brand/asyra-foundation-green-v1.png',
     alt: 'Connected green modules support an illustrated house.',

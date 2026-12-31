@@ -5,6 +5,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { blogArticles } from '../../lib/blog-entry.mjs'
 
 const playgroundArticles = [
   {
@@ -78,7 +79,7 @@ test('Blog opens the first article directly on desktop and mobile', async ({
 
       const links = library.locator('a')
 
-      await expect(links).toHaveCount(playgroundArticles.length + 1)
+      await expect(links).toHaveCount(blogArticles.length)
       await expect(links.first()).toHaveText(firstTitle)
       await expect(links.first()).toHaveAttribute('aria-current', 'page')
       for (const article of playgroundArticles) {
@@ -107,7 +108,9 @@ test('the Blog shortcut opens the first article without an index', async ({
     'I know this might sound silly.'
   )
   await expect(page.locator('.copy hr')).toHaveCount(2)
-  await expect(page.locator('script, iframe')).toHaveCount(0)
+  await expect(
+    page.locator('script:not([type="application/ld+json"]), iframe')
+  ).toHaveCount(0)
   const library = page.locator('.library:visible')
 
   await library.scrollIntoViewIfNeeded()

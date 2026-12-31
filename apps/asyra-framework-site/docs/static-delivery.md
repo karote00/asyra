@@ -21,19 +21,37 @@ with JavaScript disabled.
 
 Blog links and both shortcuts (`/blog` and `/blog/`) open `/blog/Asyra`.
 Keep this essay first in each desktop and mobile article list. It has no
-scripts or Playground. Native links open the interactive articles on demand.
+executable scripts or Playground. Native links open the interactive articles on demand.
 Keep the article files, standalone demo, source downloads and checksum manifests
 together. The examples identify their Framework revision and include their
 local packages for reproducible installs.
 
-`lib/blog-entry.mjs` lists the public articles, their routes, preview
-artwork and Playground requirements. The sitemap, Next.js rewrites and deployment
-checks use that list. The standalone demo stays out of the sitemap.
+Append each approved article to `lib/blog-entry.mjs` with its route, title,
+artwork and Playground requirements. Keep the approved offline HTML and its
+checksum in the release together. Include a specific, unique meta description,
+a matching `h1`, the author in `.by strong` and the reading text in `.copy`.
+An optional catalog `description` supplies an approved web summary when the
+offline edition uses different copy. No separate feed or Markdown edits are
+needed. The sitemap and Next.js rewrites use the same article list. The
+standalone demo stays outside article discovery.
 
-During static export, `scripts/export-blog.mjs` verifies each source document
-against the release manifest and sets its absolute canonical URL, Open Graph
-and Twitter card metadata in the exported head. Each card uses the article's
-title and description. The preview images appear only in metadata.
+During `build:static`, `scripts/export-blog.mjs` verifies the release checksums
+and derives the following from each listed article.
+
+- The HTML head carries an absolute canonical URL, description, social cards,
+  non-executable BlogPosting JSON-LD and alternate links for Markdown and RSS.
+  The preview images appear only in metadata.
+- `/blog/<article>.md` preserves the introduction, reading text, code and
+  links to the original examples and downloads without the Playground runtime.
+- `/llms.txt` keeps the generated public documentation index and adds a Blog
+  section with summaries, Markdown and HTML links, and the feed URL.
+- `/blog/rss.xml` lists articles in reverse catalog order with their canonical
+  URLs as stable identifiers. Builds do not assign publication dates.
+
+The production smoke check verifies the public Blog headers, structured data,
+Markdown responses, feed links and discovery entries alongside robots and the
+sitemap. These checks test anonymous access. Use Search Console URL inspection
+for index status and Cloudflare events for crawler-specific access issues.
 
 Keep each exported article at or below 1.5 MiB of uncompressed HTML, half
 the LinkedIn preview limit. For interactive articles, export moves the exact
@@ -41,7 +59,7 @@ embedded Playground JSON to `/blog/playground-<sha256>.json`. The article
 fetches it from the same origin with SHA-256 integrity verification before
 starting the original Playground. Readers can retry a failed load without
 losing the article.
-The exported manifest covers both the HTML and the separate data files.
+The exported manifest covers HTML, Markdown, RSS and separate data files.
 The original offline documents, downloads and release manifest in
 `public/blog/` stay intact.
 

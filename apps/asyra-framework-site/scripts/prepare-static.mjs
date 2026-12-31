@@ -4,11 +4,12 @@ import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { blogEntry } from '../lib/blog-entry.mjs'
+import { blogArticles, blogEntry, blogFeed } from '../lib/blog-entry.mjs'
 import {
   blogDocumentHeaders,
   siteSecurityHeaders
 } from '../lib/site-security-headers.mjs'
+import { isIndexingAuthorized } from '../lib/site-origin.ts'
 import { exportBlog } from './export-blog.mjs'
 
 const siteRoot = path.resolve(
@@ -35,6 +36,15 @@ await writeFile(
       '  ! Content-Security-Policy',
       ...overrides.map(({ key, value }) => `  ${key}: ${value}`),
       '  Cache-Control: public, max-age=0, must-revalidate, no-transform'
+    ]),
+    ...[
+      ...blogArticles.map(({ route }) => [route + '.md', 'text/markdown']),
+      [blogFeed, 'application/rss+xml']
+    ].flatMap(([route, type]) => [
+      route,
+      '  Content-Type: ' + type + '; charset=utf-8',
+      '  Cache-Control: public, max-age=0, must-revalidate, no-transform',
+      ...(isIndexingAuthorized() ? [] : ['  X-Robots-Tag: noindex, nofollow'])
     ]),
     ...['/docs', '/docs/*'].flatMap((route) => [
       route,

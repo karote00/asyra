@@ -3,13 +3,20 @@ import { Buffer } from 'node:buffer'
 import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { blogArticles, blogPreviewSize } from '../lib/blog-entry.mjs'
+import { blogArticles, blogFeed } from '../lib/blog-entry.mjs'
 import { blogConnectPolicy } from '../lib/site-security-headers.mjs'
 import { resolveSiteOrigin } from '../lib/site-origin.ts'
 
+import {
+  blogIndex,
+  blogRss,
+  discoveryTags,
+  readBlogPost
+} from './blog-discovery.mjs'
+
 const checksum = (data) => createHash('sha256').update(data).digest('hex')
 
-function articleMetadata(html, { route, artwork, alt, playground }, origin) {
+function articleMetadata(html, { route, playground }, post) {
   const end = html.indexOf('</head>')
 
   assert.ok(end > 0, `Missing document head for ${route}`)
@@ -24,47 +31,13 @@ function articleMetadata(html, { route, artwork, alt, playground }, origin) {
     head = head.replace('connect-src blob:;', blogConnectPolicy + ';')
   }
 
-  const title = head.match(/<title>([^<]+)<\/title>/u)?.[1]
-  const description = head.match(
-    /<meta name="description" content="([^"]+)">/u
-  )?.[1]
-
-  assert.ok(title && description, `Missing article metadata for ${route}`)
-
-  const url = origin + route
-  const image = `${origin}/illustrations/blog/${artwork}.jpg`
-  const tags = {
-    'og:type': 'article',
-    'og:site_name': 'Asyra',
-    'og:url': url,
-    'og:title': title,
-    'og:description': description,
-    'og:image': image,
-    'og:image:type': 'image/jpeg',
-    'og:image:width': blogPreviewSize.width,
-    'og:image:height': blogPreviewSize.height,
-    'og:image:alt': alt,
-    'twitter:card': 'summary_large_image',
-    'twitter:title': title,
-    'twitter:description': description,
-    'twitter:image': image,
-    'twitter:image:alt': alt
-  }
-  const metadata = [
-    `<link rel="canonical" href="${url}">`,
-    ...Object.entries(tags).map(([key, value]) => {
-      const attribute = key.startsWith('og:') ? 'property' : 'name'
-      const content = String(value).replaceAll('"', '&quot;')
-
-      return `<meta ${attribute}="${key}" content="${content}">`
-    })
-  ].join('\n')
-
   // Keep discovery tags ahead of the embedded styles and Playground scripts.
   return (
     head
       .replace(/<link rel="canonical" href="[^"]+">\n?/u, '')
-      .replace('</title>', () => `</title>\n${metadata}`) + html.slice(end)
+      .replace(/<meta name="description" content="[^"]*">\n?/u, '')
+      .replace(/<title>[^<]+<\/title>/u, () => discoveryTags(post)) +
+    html.slice(end)
   )
 }
 
@@ -157,6 +130,8 @@ export async function exportBlog(siteRoot, outputRoot) {
   )
   const origin = resolveSiteOrigin()
 
+  const posts = []
+
   // Verify the source release before deriving each document and its data.
   for (const article of blogArticles) {
     const file = article.route + '.html'
@@ -164,7 +139,14 @@ export async function exportBlog(siteRoot, outputRoot) {
     const original = await readFile(path.join(source, file))
 
     assert.equal(checksum(original), manifest.checksums[name], name)
-    let html = articleMetadata(original.toString('utf8'), article, origin)
+    const document = original.toString('utf8')
+    const { markdown, ...post } = readBlogPost(document, article, origin)
+    let html = articleMetadata(document, article, post)
+
+    posts.push(post)
+    await writeFile(path.join(outputRoot, article.route + '.md'), markdown)
+    manifest.checksums[path.basename(article.route) + '.md'] =
+      checksum(markdown)
 
     if (article.playground) {
       const payload = splitPlayground(html, article.route)
@@ -177,6 +159,18 @@ export async function exportBlog(siteRoot, outputRoot) {
     await writeFile(path.join(outputRoot, file), html)
     manifest.checksums[name] = checksum(html)
   }
+
+  assert.equal(
+    new Set(posts.map((post) => post.description)).size,
+    posts.length,
+    'Each blog article needs a distinct description'
+  )
+  const feed = blogRss(origin, posts)
+  const docs = await readFile(path.join(source, 'llms.txt'), 'utf8')
+
+  await writeFile(path.join(outputRoot, 'llms.txt'), blogIndex(docs, posts))
+  await writeFile(path.join(outputRoot, blogFeed), feed)
+  manifest.checksums[path.basename(blogFeed)] = checksum(feed)
 
   await writeFile(
     path.join(outputRoot, manifestPath),

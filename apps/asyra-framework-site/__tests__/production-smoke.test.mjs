@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { URL } from 'node:url'
+import { blogArticles } from '../lib/blog-entry.mjs'
 import { loadVerifiedPublicContent } from '../lib/content.mjs'
 import { checkProduction } from '../scripts/production-smoke.mjs'
 
@@ -13,14 +14,7 @@ async function exercise(mutate, deployment, intercept) {
       '/',
       'An idea worth building. Change the rule. Keep the work. Choose your starting point.'
     ],
-    ['/blog/Asyra', 'Asyra'],
-    ['/blog/How-Much-Asyra', 'How much Asyra do you need?'],
-    ['/blog/Q031', 'Who gets the drag?'],
-    [
-      '/blog/Move-in-Parallel',
-      'Why should I wait for you to finish your feature before I can start mine?'
-    ],
-    ['/blog/Input-Bindings', 'Can I change Undo halfway through an edit?'],
+    ...blogArticles.map(({ route, title }) => [route, title]),
     ['/atlas', 'Don’t take the architecture on faith. Run it.'],
     ['/engineering/ci', 'CI Atlas'],
     ['/docs', 'Asyra Framework'],
@@ -47,6 +41,38 @@ async function exercise(mutate, deployment, intercept) {
 
     let body = routes.get(url.pathname)
     let status = 200
+    let type = 'text/html'
+    const article = blogArticles.find(({ route }) => url.pathname === route)
+
+    if (article) {
+      const data = {
+        '@type': 'BlogPosting',
+        url: url.href,
+        headline: article.title,
+        description: 'Article summary'
+      }
+
+      body += `<script type="application/ld+json">${JSON.stringify(data)}</script>`
+    }
+
+    if (url.pathname === '/blog/rss.xml') {
+      body =
+        '<rss><channel>' +
+        blogArticles
+          .map(({ route }) => `<item><link>${origin}${route}</link></item>`)
+          .join('') +
+        '</channel></rss>'
+      type = 'application/rss+xml'
+    }
+
+    if (url.pathname.endsWith('.md') && url.pathname.startsWith('/blog/')) {
+      const page = blogArticles.find(
+        ({ route }) => route + '.md' === url.pathname
+      )
+
+      body = `# ${page.title}\n\nBy Author - [Original article](${origin}${page.route})\n\nArticle text`
+      type = 'text/markdown'
+    }
 
     if (url.pathname === '/robots.txt') {
       body = 'Allow: /'
@@ -60,7 +86,9 @@ async function exercise(mutate, deployment, intercept) {
     }
 
     if (url.pathname === '/llms.txt') {
-      body = '# Asyra Framework\nPublic, source-mapped documentation'
+      body =
+        '# Asyra Framework\nPublic, source-mapped documentation\n' +
+        blogArticles.map(({ route }) => origin + route + '.md').join('\n')
     }
 
     if (url.pathname === '/launch-missing-route') {
@@ -73,7 +101,7 @@ async function exercise(mutate, deployment, intercept) {
     return {
       status,
       url: url.href,
-      headers: { get: () => 'present' },
+      headers: { get: (key) => (key === 'content-type' ? type : 'present') },
 
       text: async () => body
     }
@@ -108,6 +136,30 @@ test('production smoke verifies the complete introductory Playground article', a
     ),
     /\/blog\/How-Much-Asyra/
   )
+})
+
+test('production rejects missing text editions, bot challenges and incomplete discovery', async () => {
+  for (const route of [
+    '/blog/Asyra.md',
+    '/blog/rss.xml',
+    '/llms.txt',
+    '/blog/Asyra'
+  ]) {
+    await assert.rejects(
+      exercise(undefined, undefined, (path) =>
+        path === route
+          ? {
+              status: 200,
+              headers: { get: () => 'text/html' },
+
+              text: async () =>
+                '# Asyra Framework\nPublic, source-mapped documentation\nAsyra'
+            }
+          : undefined
+      ),
+      /blog|discovery/i
+    )
+  }
 })
 
 const sourceSha = 'a'.repeat(40)
