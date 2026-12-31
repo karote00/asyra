@@ -1,0 +1,243 @@
+{
+  "candidate": {
+    "schemaVersion": 1,
+    "status": "CANDIDATE",
+    "owner": "cloudflare/asyra-framework",
+    "sourceSha": "8181a6aba240a0c8d8430371d271c3f91b99b737",
+    "generatedRoots": [],
+    "deliveries": [
+      {
+        "id": "asyra-framework",
+        "roots": [
+          "apps/asyra-framework-site",
+          "docs/public"
+        ],
+        "baseline": {
+          "id": "asyra-framework",
+          "sourceSha": "b2b2f8a9ff5f72fbe34c9e02bc6de87a72a082d3",
+          "deploymentId": "07843194-f742-4188-9b91-6401616f1a1d"
+        },
+        "artifact": {
+          "id": "asyra-framework",
+          "integrity": "sha512-haoJzJJDnTVioXBqUBQipnxOPZ88qELCL3DgdRGWe5P5BsQNGOuikxmay1Nh+p5FJEQdtGNx1+MPCmgtIKiSOw=="
+        },
+        "changes": [
+          "apps/asyra-framework-site/__tests__/blog-discovery.mjs",
+          "apps/asyra-framework-site/__tests__/blog-export.test.mjs",
+          "apps/asyra-framework-site/__tests__/e2e/blog.spec.ts",
+          "apps/asyra-framework-site/__tests__/e2e/site-links.spec.ts",
+          "apps/asyra-framework-site/__tests__/production-smoke.test.mjs",
+          "apps/asyra-framework-site/__tests__/security-headers.test.mjs",
+          "apps/asyra-framework-site/__tests__/static-delivery.test.mjs",
+          "apps/asyra-framework-site/docs/static-delivery.md",
+          "apps/asyra-framework-site/lib/blog-entry.mjs",
+          "apps/asyra-framework-site/scripts/blog-discovery.mjs",
+          "apps/asyra-framework-site/scripts/blog-markdown.mjs",
+          "apps/asyra-framework-site/scripts/export-blog.mjs",
+          "apps/asyra-framework-site/scripts/prepare-static.mjs",
+          "apps/asyra-framework-site/scripts/preview-static.mjs",
+          "apps/asyra-framework-site/scripts/production-smoke.mjs"
+        ],
+        "requirements": [
+          {
+            "name": "@asyra/asyra-framework-site",
+            "version": "0.6.0",
+            "dependencies": {
+              "@asyra/ai-agent-runtime": "workspace:*",
+              "@asyra/collaboration": "workspace:*",
+              "@asyra/factory": "workspace:*",
+              "@asyra/feature-system": "workspace:*",
+              "@asyra/system-context": "workspace:*",
+              "@asyra/utils": "workspace:*",
+              "next": "16.4.6",
+              "react": "19.2.8",
+              "react-dom": "19.2.8",
+              "shiki": "^4.4.3"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/ai-agent-runtime",
+            "version": "0.6.1",
+            "dependencies": {},
+            "peerDependencies": {
+              "lodash": "^4.18.1"
+            }
+          },
+          {
+            "name": "@asyra/collaboration",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/factory": "workspace:*",
+              "@asyra/reactive-events": "workspace:*",
+              "@asyra/utils": "workspace:*"
+            },
+            "peerDependencies": {
+              "@asyra/core": "workspace:^"
+            }
+          },
+          {
+            "name": "@asyra/factory",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/reactive-events": "workspace:*",
+              "@asyra/utils": "workspace:*"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/reactive-events",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/persistence": "workspace:*",
+              "@asyra/utils": "workspace:*",
+              "rxjs": "^7.8.1"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/persistence",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/utils": "workspace:*"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/utils",
+            "version": "0.6.1",
+            "dependencies": {
+              "lodash": "^4.18.1"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/core",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/factory": "workspace:*",
+              "@asyra/feature-system": "workspace:*",
+              "@asyra/input-system": "workspace:*",
+              "@asyra/persistence": "workspace:*",
+              "@asyra/props-manager": "workspace:*",
+              "@asyra/reactive-events": "workspace:*",
+              "@asyra/render": "workspace:*",
+              "@asyra/render-engine": "workspace:*",
+              "@asyra/scene-tree": "workspace:*",
+              "@asyra/selection": "workspace:*",
+              "@asyra/system-context": "workspace:*",
+              "@asyra/ui-context": "workspace:*",
+              "@asyra/utils": "workspace:*",
+              "rxjs": "^7.8.1"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/feature-system",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/reactive-events": "workspace:*",
+              "@asyra/utils": "workspace:*"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/input-system",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/reactive-events": "workspace:*",
+              "@asyra/utils": "workspace:*"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/props-manager",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/reactive-events": "workspace:*",
+              "@asyra/utils": "workspace:*",
+              "lodash": "^4.18.1",
+              "rxjs": "^7.8.1"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/render",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/factory": "workspace:*",
+              "@asyra/reactive-events": "workspace:*",
+              "@asyra/render-engine": "workspace:*",
+              "@asyra/scene-tree": "workspace:*",
+              "@asyra/selection": "workspace:*",
+              "@asyra/utils": "workspace:*",
+              "earcut": "^3.2.3"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/render-engine",
+            "version": "0.6.1",
+            "dependencies": {},
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/scene-tree",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/props-manager": "workspace:*",
+              "@asyra/reactive-events": "workspace:*",
+              "@asyra/utils": "workspace:*",
+              "lodash": "^4.18.1"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/selection",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/utils": "workspace:*"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/system-context",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/utils": "workspace:*",
+              "rxjs": "^7.8.1"
+            },
+            "peerDependencies": {}
+          },
+          {
+            "name": "@asyra/ui-context",
+            "version": "0.6.1",
+            "dependencies": {
+              "@asyra/scene-tree": "workspace:*",
+              "@asyra/selection": "workspace:*",
+              "@asyra/utils": "workspace:*",
+              "lodash": "^4.18.1",
+              "rxjs": "^7.8.1"
+            },
+            "peerDependencies": {}
+          }
+        ]
+      }
+    ]
+  },
+  "result": {
+    "guidance": "6e0d54ce9745e40191a41e8e7c696a1aa2684af664fec23fc5df2642ad9ba8a9",
+    "owner": "cloudflare/asyra-framework",
+    "sourceSha": "8181a6aba240a0c8d8430371d271c3f91b99b737",
+    "outcomes": {
+      "asyra-framework": {
+        "status": "verified",
+        "deploymentId": "4d324ffe-5049-4bcc-8a4d-4701d4c8424e",
+        "published": true,
+        "verified": true,
+        "attemptPublished": false,
+        "attemptVerified": true
+      }
+    }
+  }
+}
