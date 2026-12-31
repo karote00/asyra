@@ -8,6 +8,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Production website indexing
+
+After every production deployment of `asyra.dev`, complete the
+[Search Console checklist](docs/google-services.md#production-indexing-checklist).
+Report the verified deployment, sitemap submission, individual indexing
+requests and observed index status separately. Keep any unconfirmed steps
+open in the handoff.
+
 ## Visual review artifact paths
 
 - Treat this directory as the app root for every site visual test and review.

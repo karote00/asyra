@@ -140,6 +140,11 @@ verify the emitted security/cache headers, and verify GA requests use the new
 page location. Dashboard deployment success alone is not acceptance. The old `asyra-framework.pages.dev` hostname redirects to the custom domain;
 verify path and query preservation after publication.
 
+Complete the [production indexing checklist](google-services.md#production-indexing-checklist)
+after every verified website deployment. Report the sitemap result and
+per-URL confirmations separately from the Cloudflare deployment result.
+List any outstanding URLs before handing off.
+
 References:
 
 - <a href="https://developers.cloudflare.com/pages/get-started/direct-upload/" target="_blank" rel="noopener noreferrer">Cloudflare Direct Upload</a>
