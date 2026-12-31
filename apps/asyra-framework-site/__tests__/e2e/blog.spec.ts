@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-const articles = [
+const playgroundArticles = [
   {
     file: 'How-Much-Asyra',
     projects: ['selection', 'framework', 'preset', 'design'],
@@ -31,12 +31,12 @@ async function expectPreview(page: Page, project: string, shapes: boolean) {
   ).toHaveAttribute('data-ready', shapes ? project : 'true')
 }
 
-const firstArticle = '/blog/How-Much-Asyra'
-const firstTitle = 'How much Asyra do you need?'
+const firstArticle = '/blog/Asyra'
+const firstTitle = 'Asyra'
 
 test('Blog opens the first article directly on desktop and mobile', async ({
   page
-}) => {
+}, testInfo) => {
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 960 })
     for (const route of ['/', '/docs']) {
@@ -65,14 +65,23 @@ test('Blog opens the first article directly on desktop and mobile', async ({
       await expect(page.locator('.library:visible')).toHaveCount(
         width === 320 ? 0 : 1
       )
+      if (route === '/') {
+        await page.screenshot({
+          path: testInfo.outputPath(`article-${width}.png`)
+        })
+      }
       if (width === 320) {
         await page.locator('.mobile-index > summary').click()
       }
 
       const library = page.locator('.library:visible')
 
-      await expect(library.locator('a')).toHaveCount(articles.length)
-      for (const article of articles.slice(1)) {
+      const links = library.locator('a')
+
+      await expect(links).toHaveCount(playgroundArticles.length + 1)
+      await expect(links.first()).toHaveText(firstTitle)
+      await expect(links.first()).toHaveAttribute('aria-current', 'page')
+      for (const article of playgroundArticles) {
         await expect(
           library.locator('a[href="' + article.file + '.html"]')
         ).toHaveCount(1)
@@ -94,7 +103,11 @@ test('the Blog shortcut opens the first article without an index', async ({
     await expect(page.locator('h1')).toHaveText(firstTitle)
   }
 
-  await expectPreview(page, 'selection', true)
+  await expect(page.locator('.copy p').first()).toHaveText(
+    'I know this might sound silly.'
+  )
+  await expect(page.locator('.copy hr')).toHaveCount(2)
+  await expect(page.locator('script, iframe')).toHaveCount(0)
   const library = page.locator('.library:visible')
 
   await library.scrollIntoViewIfNeeded()
@@ -118,7 +131,7 @@ async function exerciseProjects(page: Page, projects: string[]) {
   }
 }
 
-for (const { file, projects, snippets } of articles) {
+for (const { file, projects, snippets } of playgroundArticles) {
   test(
     'original single file works offline - ' + file,
     async ({ page, context }) => {
@@ -156,6 +169,15 @@ for (const { file, projects, snippets } of articles) {
         'href',
         firstArticle
       )
+      const libraries = page.locator('.library')
+
+      await expect(libraries).toHaveCount(2)
+      for (const library of await libraries.all()) {
+        const pinned = library.locator('a').first()
+
+        await expect(pinned).toHaveText(firstTitle)
+        await expect(pinned).toHaveAttribute('href', 'Asyra.html')
+      }
       await exerciseProjects(page, projects)
 
       const manifest = await page.request.get('/blog/Asyra-Examples-v18.json')
@@ -247,8 +269,8 @@ test('a corrupt data response cannot start the Playground and readers can retry'
       }),
     { times: 1 }
   )
-  await page.goto(firstArticle)
-  await expect(page.locator('h1')).toHaveText(firstTitle)
+  await page.goto('/blog/How-Much-Asyra')
+  await expect(page.locator('h1')).toHaveText('How much Asyra do you need?')
 
   // Next serves the standalone release with no JSON request.
   if (testInfo.config.configFile?.endsWith('playwright.static.config.ts')) {

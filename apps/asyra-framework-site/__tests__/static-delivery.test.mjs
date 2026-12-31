@@ -17,6 +17,7 @@ const artifactTest =
   process.env.STATIC_EXPORT_TEST_ENABLED === '1' ? test : test.skip
 
 for (const [article, artwork] of [
+  ['Asyra', 'foundation'],
   ['How-Much-Asyra', 'toolbox'],
   ['Q031', 'letterpress'],
   ['Move-in-Parallel', 'bridge'],
@@ -41,7 +42,7 @@ for (const [article, artwork] of [
   )
 
   artifactTest(
-    `${article} shares the ${artwork} image only in metadata and preserves the Playground`,
+    `${article} shares the ${artwork} image only in metadata and preserves the article`,
     async () => {
       const root = path.resolve(import.meta.dirname, '../out')
       const file = `blog/${article}.html`
@@ -97,6 +98,16 @@ for (const [article, artwork] of [
       assert.equal(meta('og:image:type'), `image/${format}`)
       assert.equal(meta('og:image:width'), String(width))
       assert.equal(meta('og:image:height'), String(height))
+      if (article === 'Asyra') {
+        assert.equal(
+          html.slice(head.length),
+          source.slice(source.indexOf('</head>'))
+        )
+        assert.doesNotMatch(html, /<script|<iframe|playground-data/iu)
+
+        return
+      }
+
       assert.match(head, /connect-src blob: 'self';/u)
       const marker = '<script type="application/json" id="playground-data">'
       const [body, embedded] = source
@@ -159,6 +170,7 @@ artifactTest(
       '/asyra-design',
       '/releases',
       '/roadmap',
+      '/blog/Asyra',
       '/blog/How-Much-Asyra',
       '/blog/Q031',
       '/blog/Move-in-Parallel',
@@ -239,8 +251,8 @@ artifactTest(
     })
     const redirects = await readFile(path.join(root, '_redirects'), 'utf8')
 
-    assert.match(redirects, /^\/blog \/blog\/How-Much-Asyra 302$/m)
-    assert.match(redirects, /^\/blog\/ \/blog\/How-Much-Asyra 302$/m)
+    assert.match(redirects, /^\/blog \/blog\/Asyra 302$/m)
+    assert.match(redirects, /^\/blog\/ \/blog\/Asyra 302$/m)
     const { checksums } = JSON.parse(
       await readFile(path.join(directory, 'Asyra-Examples-v18.json'), 'utf8')
     )

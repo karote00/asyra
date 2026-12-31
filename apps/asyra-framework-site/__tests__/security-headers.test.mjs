@@ -82,6 +82,7 @@ test('only the two Pixi documents allow runtime compilation on their exact blog 
   const pixi = ['/blog/How-Much-Asyra', '/blog/Three-Shapes-SDK']
   const expected = [
     ...pixi,
+    '/blog/Asyra',
     '/blog/Q031',
     '/blog/Move-in-Parallel',
     '/blog/Input-Bindings'
@@ -98,6 +99,18 @@ test('only the two Pixi documents allow runtime compilation on their exact blog 
     ).value
 
     assert.match(policy, /default-src 'none'/u)
+    if (page === '/blog/Asyra') {
+      assert.doesNotMatch(
+        policy,
+        /script-src|frame-src|worker-src|connect-src|blob:/u
+      )
+      assert.equal(
+        headers.some(({ key }) => key === 'X-Robots-Tag'),
+        false
+      )
+      continue
+    }
+
     assert.equal(
       policy.match(/connect-src [^;]+/u)?.[0],
       page === '/blog/Three-Shapes-SDK'

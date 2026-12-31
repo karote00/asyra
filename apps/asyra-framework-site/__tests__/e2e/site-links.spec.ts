@@ -26,6 +26,7 @@ const publicRoutes = [
   '/asyra-design',
   '/releases',
   '/roadmap',
+  '/blog/Asyra',
   '/blog/How-Much-Asyra',
   '/blog/Q031',
   '/blog/Move-in-Parallel',
