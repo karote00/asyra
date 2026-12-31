@@ -206,8 +206,12 @@ test('release history is reachable from discovery and reports declared coverage 
   await expect(
     page.getByText(/Revisit earlier summaries for retained or deferred changes/)
   ).toBeVisible()
-  await page
-    .getByRole('link', { name: 'the update guide', exact: true })
-    .click()
-  await expect(page).toHaveURL(/\/docs\/updates\/index$/)
+  const guide = page.getByRole('link', {
+    name: 'the update guide',
+    exact: true
+  })
+
+  await expect(guide).toHaveAttribute('href', '/docs/updates/')
+  await guide.click()
+  await expect(page).toHaveURL('/docs/updates/')
 })
