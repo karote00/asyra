@@ -60,7 +60,7 @@ for (const source of publicRoutes) {
   test(`public page ${source} and its server-rendered links resolve`, async ({
     request
   }) => {
-    const response = await request.get(source)
+    const response = await request.get(source, { maxRedirects: 0 })
 
     expect(response.status(), source).toBe(200)
     const body = await response.text()

@@ -21,7 +21,7 @@ const publicRoutes = new Set([
 const discovery = ['/robots.txt', '/sitemap.xml', '/llms.txt']
 
 for (const route of [...publicRoutes, ...discovery]) {
-  const response = await fetch(new URL(route, baseUrl))
+  const response = await fetch(new URL(route, baseUrl), { redirect: 'manual' })
 
   assert.equal(response.status, 200, route)
   const body = await response.text()

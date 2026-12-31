@@ -1,4 +1,5 @@
 import { publicSourceDigest } from '../../../scripts/docs/public-source-digest.mjs'
+import { publicPageHref } from '../../../scripts/docs/public-page-href.mjs'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -46,8 +47,7 @@ export const resolvePublicContentPath = (relativePath) => {
   return resolved
 }
 
-export const publicPageHref = (id) =>
-  id === 'overview' ? '/docs' : `/docs/${id}`
+export { publicPageHref }
 
 export async function loadVerifiedPublicContent() {
   const reads = new Map()

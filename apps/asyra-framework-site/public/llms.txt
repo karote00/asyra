@@ -51,7 +51,7 @@ Treat app domain schemas, permissions, migration, retrieval, services, and produ
 - [Build opt-in collaboration](/docs/build/collaboration): Connect deterministic collaboration actors while the app owns transport, authorization, presence, and backend policy.
 - [Build registered AI actions](/docs/build/ai-actions): Expose bounded action schemas and permissions so AI intent uses the same canonical transaction paths as people.
 - [Build app-owned AI retrieval and action](/docs/build/app-retrieval-action): Let the app retrieve domain context and register actions without presenting future Headless support as current behavior.
-- [Update your App with an AI coding agent](/docs/updates/index): Select official update guides, retain App-owned extensions and give a coding agent enough context for first and subsequent integrations.
+- [Update your App with an AI coding agent](/docs/updates/): Select official update guides, retain App-owned extensions and give a coding agent enough context for first and subsequent integrations.
 - [Release History and Update Coverage](/docs/updates/history): Find per-owner release summaries, verified predecessor boundaries, prerequisites and guide corrections; report gaps and revisit deferred adoption.
 - [Adopt Text Across Versions and Resume Partial Adoption](/docs/updates/text-cross-version-example-3): Frozen revision-1 input used in the completed independent modeled Text acceptance; see revision 2 for digest and definition-read clarifications.
 - [Adopt Text Across Versions and Resume Partial Adoption](/docs/updates/text-cross-version-example-3-r2): Revision 2 clarifies digest algorithms and composition-time reads after independent local acceptance with 31 tests; original input and evidence remain preserved.

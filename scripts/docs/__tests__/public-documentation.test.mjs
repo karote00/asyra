@@ -214,7 +214,9 @@ test('website llms links resolve to documentation routes while repository links 
     assert.equal(title, page.title)
     assert.equal(
       new URL(href, 'https://example.invalid/llms.txt').pathname,
-      page.id === 'overview' ? '/docs' : `/docs/${page.id}`
+      page.id === 'overview'
+        ? '/docs'
+        : `/docs/${page.id.replace(/\/index$/u, '/')}`
     )
     assert.equal(repositoryLinks[index][2], page.path)
     assert.ok(

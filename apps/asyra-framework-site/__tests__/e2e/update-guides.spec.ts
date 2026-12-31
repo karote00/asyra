@@ -27,9 +27,18 @@ test('an agent can follow website discovery to the update index and Text guide',
     throw new Error('Website discovery is missing the update guide entry')
   }
 
+  expect(updateLink[1]).toBe('/docs/updates/')
   const response = await page.goto(new URL(updateLink[1], discovery.url()).href)
 
   expect(response?.status()).toBe(200)
+  expect(response?.request().redirectedFrom()).toBeNull()
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    /\/docs\/updates\/$/
+  )
+  await expect(
+    page.locator('a[aria-current="page"][href="/docs/updates/"]').first()
+  ).toBeAttached()
   await expect(
     page.getByRole('heading', {
       level: 1,
@@ -112,7 +121,7 @@ test('the subsequent guide is discoverable and retains its exact artifact and da
   expect(await discovery.text()).toContain(
     '/docs/updates/text-spacing-example-2-r2'
   )
-  await page.goto('/docs/updates/index')
+  await page.goto('/docs/updates/')
   await page
     .getByRole('link', { name: 'subsequent Text update', exact: true })
     .click()
@@ -165,7 +174,7 @@ test('release history is reachable from discovery and reports declared coverage 
 
   expect(discovery.ok()).toBe(true)
   expect(await discovery.text()).toContain('/docs/updates/history')
-  await page.goto('/docs/updates/index')
+  await page.goto('/docs/updates/')
   await page
     .getByRole('link', {
       name: 'Release history and update coverage',
@@ -197,8 +206,12 @@ test('release history is reachable from discovery and reports declared coverage 
   await expect(
     page.getByText(/Revisit earlier summaries for retained or deferred changes/)
   ).toBeVisible()
-  await page
-    .getByRole('link', { name: 'the update guide', exact: true })
-    .click()
-  await expect(page).toHaveURL(/\/docs\/updates\/index$/)
+  const guide = page.getByRole('link', {
+    name: 'the update guide',
+    exact: true
+  })
+
+  await expect(guide).toHaveAttribute('href', '/docs/updates/')
+  await guide.click()
+  await expect(page).toHaveURL('/docs/updates/')
 })

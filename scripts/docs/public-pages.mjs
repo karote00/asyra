@@ -3,6 +3,7 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { readReleaseHistory, renderReleaseHistory } from './release-history.mjs'
 import { publicContentSources } from './public-content-contract.mjs'
+import { publicPageHref } from './public-page-href.mjs'
 import { checkArtifact, serializeJson } from './public-artifacts.mjs'
 export const WEBSITE_LLM_DISCOVERY_PATH =
   'apps/asyra-framework-site/public/llms.txt'
@@ -85,11 +86,7 @@ const serializeLlms = ({ contentIndex, website = false }) => {
   ]
 
   for (const page of contentIndex.pages) {
-    let href = page.path
-
-    if (website) {
-      href = page.id === 'overview' ? '/docs' : `/docs/${page.id}`
-    }
+    const href = website ? publicPageHref(page.id) : page.path
 
     lines.push(`- [${page.title}](${href}): ${page.description}`)
   }

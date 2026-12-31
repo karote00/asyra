@@ -80,6 +80,13 @@ test('the public content adapter verifies the complete generated inventory', asy
 
 test('documentation routes are stable and overview owns the docs root', () => {
   assert.equal(publicPageHref('overview'), '/docs')
+  assert.equal(publicPageHref('updates/index'), '/docs/updates/')
+  assert.equal(publicPageHref('guides/nested/index'), '/docs/guides/nested/')
+  assert.equal(publicPageHref('guides/indexing'), '/docs/guides/indexing')
+  assert.equal(
+    publicPageHref('guides/index/example'),
+    '/docs/guides/index/example'
+  )
   assert.equal(
     publicPageHref('learn/canonical-state'),
     '/docs/learn/canonical-state'
