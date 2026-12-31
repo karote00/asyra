@@ -126,7 +126,8 @@ export function lockedPackages(text, resolutions) {
 
         const spec = peer(
           child,
-          Boolean(entry.peerDependenciesMeta?.[child]?.optional)
+          Boolean(entry.peerDependenciesMeta?.[child]?.optional),
+          name
         )
 
         if (!spec) {

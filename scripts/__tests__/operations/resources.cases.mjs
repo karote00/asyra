@@ -272,6 +272,53 @@ test('local patch bytes only invalidate the installation consuming that patch', 
   assert.equal(key('separate', 'before'), key('separate', 'after'))
 })
 
+test('Node tests ignore the optional Vitest DOM peer but keep explicit tools and workspace dependencies', () => {
+  const before = registry()
+  const lock = read('yarn.lock')
+  const changed = lock.replace(
+    /("ws@npm:[\s\S]*?checksum: )[^\n]+/,
+    '$1modified'
+  )
+
+  assert.notEqual(changed, lock)
+  const after = registry({ 'yarn.lock': changed })
+  const tools = ['vite', 'vitest']
+  const node = {
+    runner: 'vitest',
+    owner: 'packages/utils',
+    environment: 'node',
+    tools
+  }
+  const dom = { ...node, environment: 'jsdom', tools: [...tools, 'jsdom'] }
+  const rows = [
+    node,
+    { ...node, runner: 'supervised' },
+    dom,
+    { ...dom, runner: 'supervised' },
+    { ...node, tools: dom.tools },
+    { ...node, owner: 'apps/asyra-design' }
+  ]
+
+  const resources = rows.map((row) => before.resources(row)[0])
+  const changedRows = rows.map((row) => after.resources(row)[0])
+
+  assert.deepEqual(
+    resources.map((entry, i) => entry.key !== changedRows[i].key),
+    [false, false, true, true, true, true]
+  )
+  assert.equal(new Set(resources.map((r) => r.material)).size, 3)
+  assert.equal(resources[0].project.dependencies.jsdom, undefined)
+  assert.ok(resources[2].project.dependencies.jsdom)
+  assert.ok(resources[5].project.dependencies.ws)
+
+  const config = { runner: 'node', tools: ['vitest'] }
+
+  assert.notEqual(
+    before.resources(config)[0].key,
+    after.resources(config)[0].key
+  )
+})
+
 test('identical locked tools share one physical installation without changing their logical ownership', () => {
   const consumer = { runner: 'dependency', owner: '.', tools: ['typescript'] }
   const builder = {

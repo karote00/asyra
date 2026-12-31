@@ -102,7 +102,15 @@ export function resourceIndex({ files, read, platform, prefetch }) {
       throw new Error('Unregistered operation owner - ' + row.owner)
     }
 
-    function select(name, optional = false) {
+    const testRunner = ['vitest', 'supervised'].includes(row.runner)
+    const nodeTest = testRunner && row.environment === 'node'
+
+    function select(name, optional = false, requester) {
+      // Explicit imports and workspace dependencies are already roots.
+      if (nodeTest && optional && requester === 'vitest' && name === 'jsdom') {
+        return
+      }
+
       if (dedicatedSource(name)) {
         if (optional) {
           return
@@ -164,7 +172,8 @@ export function resourceIndex({ files, read, platform, prefetch }) {
       row.runner === 'tsc'
     const key = JSON.stringify([
       compiles,
-      ['vitest', 'supervised'].includes(row.runner),
+      testRunner,
+      nodeTest,
       Boolean(row.svg),
       local?.file,
       row.tools,
@@ -278,7 +287,7 @@ export function resourceIndex({ files, read, platform, prefetch }) {
         })
       }
 
-      if (['vitest', 'supervised'].includes(row.runner)) {
+      if (testRunner) {
         if (!project.dependencies.vite || !project.dependencies.vitest) {
           throw new Error('Missing Vitest peer provider - ' + row.id)
         }
