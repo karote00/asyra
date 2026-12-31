@@ -184,6 +184,10 @@ full set. Independent observations must still cover the entry's real reads,
 including file membership and metadata. Keep input grants per operation
 even when two roles use one identical locked installation.
 
+For Vitest and supervised tests in the Node environment, Vitest's optional
+`jsdom` peer alone does not add a DOM installation. DOM tests, explicit
+imports and workspace dependencies still include their locked inputs.
+
 Within a group, independent Vitest files and independent builds can run
 concurrently in separate waves. A parallel test wave prioritizes larger
 known registration counts among ready files. Dynamic cases still require
