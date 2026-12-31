@@ -17,6 +17,12 @@ platform's default revalidation behavior. Documentation responses add
 in code blocks and inline commands. Readers can select and copy these commands
 with JavaScript disabled.
 
+Keep each documentation index at its directory URL. For example, the
+`updates/index` manifest entry exports `docs/updates/index.html`. Navigation,
+canonical metadata, the sitemap and website `llms.txt` use `/docs/updates/`.
+Cloudflare Pages redirects a request for the explicit index path. Every
+URL listed in the sitemap must return HTTP 200 without following redirects.
+
 ## Blog
 
 Blog links and both shortcuts (`/blog` and `/blog/`) open `/blog/Asyra`.

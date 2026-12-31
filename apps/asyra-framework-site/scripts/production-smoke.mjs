@@ -162,7 +162,7 @@ async function checkBlogEditions(origin, request, llms) {
 }
 
 async function checkPages(origin, request, routes, expectedUrls) {
-  const response = await request(new URL('/', origin), { redirect: 'follow' })
+  const response = await request(new URL('/', origin), { redirect: 'manual' })
 
   assert.equal(response.status, 200)
   assert.equal(new URL(response.url).origin, origin)
@@ -213,7 +213,9 @@ async function checkPages(origin, request, routes, expectedUrls) {
   )
 
   for (const [route, copy] of routes) {
-    const routeResponse = await request(new URL(route, origin))
+    const routeResponse = await request(new URL(route, origin), {
+      redirect: 'manual'
+    })
 
     assert.equal(routeResponse.status, 200, route)
     const source = await routeResponse.text()

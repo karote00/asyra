@@ -120,6 +120,20 @@ test('production smoke follows the current content inventory instead of a frozen
   assert.match(await exercise(), /Production smoke passed: \d+ public pages/u)
 })
 
+test('production rejects a sitemap route that only succeeds after a redirect', async () => {
+  await assert.rejects(
+    exercise(undefined, undefined, (route, options) => {
+      if (
+        route === '/docs/learn/canonical-state' &&
+        options?.redirect === 'manual'
+      ) {
+        return { status: 308 }
+      }
+    }),
+    /\/docs\/learn\/canonical-state/u
+  )
+})
+
 test('production smoke verifies the complete introductory Playground article', async () => {
   const article = readFileSync(
     new URL('../public/blog/How-Much-Asyra.html', import.meta.url),

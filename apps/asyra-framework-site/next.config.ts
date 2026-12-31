@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { NextConfig } from 'next'
+import manifest from '../../docs/public/content-manifest.json' with { type: 'json' }
+import { publicPageHref } from '../../scripts/docs/public-page-href.mjs'
 import { blogArticles, blogEntry } from './lib/blog-entry.mjs'
 import {
   blogDocumentHeaders,
@@ -18,6 +20,8 @@ const nextConfig: NextConfig = {
   distDir: process.env.SITE_OUTPUT === 'export' ? 'out' : 'dist',
   poweredByHeader: false,
   reactStrictMode: true,
+  // Preserve directory links in Next navigation as well as on Cloudflare Pages.
+  skipTrailingSlashRedirect: true,
   typedRoutes: true,
   ...(process.env.SITE_OUTPUT === 'export'
     ? { output: 'export' as const }
@@ -27,10 +31,20 @@ const nextConfig: NextConfig = {
         },
 
         async rewrites() {
-          return blogArticles.map(({ route }) => ({
-            source: route,
-            destination: route + '.html'
-          }))
+          const directories = manifest.pages
+            .map(({ id }) => publicPageHref(id))
+            .filter((href) => href.endsWith('/'))
+
+          return [
+            ...directories.map((source) => ({
+              source,
+              destination: source + 'index'
+            })),
+            ...blogArticles.map(({ route }) => ({
+              source: route,
+              destination: route + '.html'
+            }))
+          ]
         },
 
         async headers() {

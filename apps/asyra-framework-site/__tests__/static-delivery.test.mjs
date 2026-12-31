@@ -7,6 +7,7 @@ import test from 'node:test'
 import { fileURLToPath, URL } from 'node:url'
 import sharp from 'sharp'
 import { blogArticles } from '../lib/blog-entry.mjs'
+import { publicPageHref } from '../lib/content.mjs'
 import { isProductionSite } from '../lib/site-environment.mjs'
 import {
   blogDocumentHeaders,
@@ -181,11 +182,11 @@ artifactTest(
       '/releases',
       '/roadmap',
       ...blogArticles.map(({ route }) => route),
-      ...manifest.pages.map((page) =>
-        page.id === 'overview' ? '/docs' : `/docs/${page.id}`
-      )
+      ...manifest.pages.map(({ id }) => publicPageHref(id))
     ]
 
+    assert.ok(urls.includes(origin + '/docs/updates/'))
+    assert.ok(!urls.some((url) => url.endsWith('/index')))
     assert.deepEqual(
       [...urls].sort(),
       [
@@ -195,7 +196,8 @@ artifactTest(
     for (const url of urls) {
       assert.ok(url.startsWith(`${origin}/`))
       const route = url.slice(origin.length)
-      const file = route === '/' ? 'index.html' : `${route.slice(1)}.html`
+      const file =
+        route.slice(1) + (route.endsWith('/') ? 'index.html' : '.html')
 
       const page = await readFile(path.join(root, file), 'utf8')
 

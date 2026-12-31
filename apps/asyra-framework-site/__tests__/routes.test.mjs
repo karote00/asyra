@@ -7,6 +7,17 @@ const siteRoot = path.resolve(import.meta.dirname, '..')
 
 const readSiteFile = (file) => readFile(path.join(siteRoot, file), 'utf8')
 
+test('Next keeps public directory URLs and serves their matching document index', async () => {
+  const { default: config } = await import('../next.config.ts')
+  const rewrites = await config.rewrites()
+
+  assert.equal(config.skipTrailingSlashRedirect, true)
+  assert.deepEqual(
+    rewrites.filter(({ source }) => source.startsWith('/docs/')),
+    [{ source: '/docs/updates/', destination: '/docs/updates/index' }]
+  )
+})
+
 test('Next serves each canonical blog route from its published document', async () => {
   const { default: config } = await import('../next.config.ts')
   const rewrites = await config.rewrites()

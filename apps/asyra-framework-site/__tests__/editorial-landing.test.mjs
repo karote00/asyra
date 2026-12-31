@@ -147,7 +147,7 @@ test('the public llms discovery surface mirrors the generated documentation inve
       href,
       repositoryHref === 'index.md'
         ? '/docs'
-        : `/docs/${repositoryHref.slice(0, -3)}`
+        : `/docs/${repositoryHref.slice(0, -3).replace(/\/index$/u, '/')}`
     )
   }
 
